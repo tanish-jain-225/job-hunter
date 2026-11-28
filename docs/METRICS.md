@@ -78,7 +78,7 @@ flowchart LR
 
 ### D. Compute & Automation (GitHub Actions Cloud)
 * **Runner Minutes**: Standard GitHub-hosted Linux runners are **free and unlimited for public repositories** (**2,000 mins/month** on private Free repositories).
-* **Schedule**: Daily cron at **`08:17 UTC` (`01:47 PM IST`)** (`17 8 * * *`) on a best-effort shared queue (delayed under peak load; auto-disabled after 60 days without repo activity).
+* **Schedule**: Daily cron at **`11:23 UTC` (`04:53 PM IST`)** (`23 11 * * *`) on a best-effort shared queue (delayed under peak load; auto-disabled after 60 days without repo activity).
 
 ### E. Quality Assurance & Test Verification
 * **659 automated tests** (**652 unit/integration + 7 Playwright browser E2E**) passing with **0 skipped** (`~92%` statement coverage).

@@ -13,7 +13,7 @@ Job Hunter supports multi-user batch processing on a free-tier stack for develop
 ```text
                                ┌────────────────────────────────┐
                                │  GitHub Actions / Local Cron   │
-                               │  (Scheduled Daily at 01:47 PM IST)│
+                               │  (Scheduled Daily at 04:53 PM IST)│
                                └───────────────┬────────────────┘
                                                │
                                                ▼
@@ -67,7 +67,7 @@ When running in multi-user mode (`python -m jobhunt multi-run`):
 | **Google Gemini AI** | Dynamic per-project AI Studio limits | ~1–2 calls/user/day (single batch + top-1 draft) | Scales via multi-key CSV rotation & BYOK | AIMD adaptive per-key pacing (`5.0s -> 0.05s`) + keyword fallback circuit breaker |
 | **Gmail SMTP** | **500 emails / rolling 24h** (free `@gmail.com`; **2,000/day** Workspace; Bulk SES/Resend) | 1.0 email/day | **500 Free / 2,000 Workspace** | Daily briefing via persistent `SMTPSession` (`MAX_DAILY_SEND=50000` default + quota circuit breaker) |
 | **Supabase PostgreSQL** | 500 MB DB, 50,000 MAU (pauses after **7 days** of zero DB activity) | ~450–600 KB (300-row unapplied cap + `seen_archive`) | ~100–300+ Users on Free 500 MB DB | Tenant-isolated paginated reads (>1,000 rows), & 30-day log pruning (`prune_pipeline_runs`) |
-| **GitHub Actions** | Unlimited (Public) / 2,000 mins/mo (Private Free) | Shared crawl (~3–6 min/day base + per-user batch) | Public unlimited; cron is best-effort | Automated daily radar (`08:17 UTC`, `360m` ceiling + `JOBHUNT_ATS_DISK_CACHE`) |
+| **GitHub Actions** | Unlimited (Public) / 2,000 mins/mo (Private Free) | Shared crawl (~3–6 min/day base + per-user batch) | Public unlimited; cron is best-effort | Automated daily radar (`11:23 UTC`, `360m` ceiling + `JOBHUNT_ATS_DISK_CACHE`) |
 | **Vercel** | Hobby (100 GB bandwidth, Fluid Compute up to `300s` `maxDuration`) | Lightweight API gateway (`45s` TTL cache, `60s` heartbeat) | High request headroom for API routes | Web Dashboard hosting and REST API |
 | **9 ATS Board Crawlers** | Public JSON APIs (111 curated boards) | 0 extra per user (single shared pass) | Independent of user count | Scouts Greenhouse, Lever, Ashby, Workable, SmartRecruiters, etc. |
 
@@ -91,7 +91,7 @@ python -m jobhunt multi-run --user-email candidate@example.com --send
 
 ### Via GitHub Actions:
 - Trigger manually from the **Actions** tab by choosing `multi` mode.
-- Automated daily schedule runs every day at 08:17 UTC (01:47 PM IST).
+- Automated daily schedule runs every day at 11:23 UTC (04:53 PM IST).
 
 The current Supabase schema isolates user rows by normalized email claims. The
 scheduled worker uses the service-role key to enumerate eligible profiles and

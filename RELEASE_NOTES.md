@@ -17,7 +17,7 @@
 
 ### 🏹 End-to-End Pipeline, Multi-Tenant & Cloud Radar Hardening
 * **Scheduled Daily Execution (`.github/workflows/daily.yml`)**:
-  - Scheduled daily automated radar workflow at **`08:17 UTC` (`01:47 PM IST`)** (`cron: '17 8 * * *'`), removed redundant pre-crawl `jobhunt verify`, and hardened Cloud Radar run polling (`per_page=10`, `900s` active timeout, `180s` unconfirmed dispatch timeout).
+  - Scheduled daily automated radar workflow at **`11:23 UTC` (`04:53 PM IST`)** (`cron: '23 11 * * *'`), cleanly past Midnight PT Gemini resets and inside GitHub Actions' low-congestion `11:00–14:00 UTC` window, removed redundant pre-crawl `jobhunt verify`, and hardened Cloud Radar run polling (`per_page=10`, `900s` active timeout, `180s` unconfirmed dispatch timeout).
 * **LLM Screening, Multi-Tenant Filtering & Parser Fixes (`jobhunt/llm.py`, `jobhunt/multi.py`, `jobhunt/cli.py`, `jobhunt/fetch.py`)**:
   - Added `_compact_profile_for_llm()` payload stripping, split micro-batch failover (`err_state`), shared `build_standard_draft_kit()` fallback, bounded concurrent workers, custom board prioritization under `VERCEL=1`, dynamic current-year YoE calculation, international phone extraction, and `111` verified seed boards in `companies.yaml`.
 

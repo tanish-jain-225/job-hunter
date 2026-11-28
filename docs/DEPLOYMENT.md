@@ -23,7 +23,7 @@ Deploy **Job Hunter** as a monitored public-beta cloud application. Capacity, pr
 ┌────────────────────────────────┐       ┌─────────────────────────────────┐
 │ │   Zero-Cost AI Intelligence    │       │       Daily Cron Engine         │
 │ │ Google Gemini Flash (Free)     │       │     GitHub Actions (Free)       │
-│ │  - Dynamic Project Quotas      │       │  - Scheduled 08:17 UTC Cron     │
+│ │  - Dynamic Project Quotas      │       │  - Scheduled 11:23 UTC Cron     │
 │ │  - Gemini Rich Kit Drafting    │       │  - Single-Pass 9-ATS Crawl      │
 │ │  - Automatic Keyword Fallback  │       │  - Daily Automated Email Digest │
 └────────────────────────────────┘       └─────────────────────────────────┘
@@ -41,7 +41,7 @@ limits and pricing with each provider before launch.
 | **Google Gemini API** | Dynamic per-project RPM/TPM/RPD limits in Google AI Studio | Candidate batch fit screening (10 jobs/batch, AIMD `5.0s -> 0.05s`) & top-1 kit drafting | Scales via multi-key CSV rotation, candidate BYOK, or Tier 1 billing | **$0 / mo** |
 | **Gmail SMTP / Resend** | **500 emails/rolling 24h** (free `@gmail.com`) / **2,000/day** (Workspace) / Bulk (SES/Resend) | Personalized daily briefings via persistent `SMTPSession` (`MAX_DAILY_SEND=50000` default + upstream quota circuit breaker) | **500/day personal Gmail cap**; UI digests still save cleanly | **$0 / mo** |
 | **Supabase** | 500 MB Database, 50k MAU (pauses after **7 days** of zero DB activity) | User profiles, auth sessions, paginated >1,000-row sync, 300 unapplied cap (+ all applied jobs), & 30-day log pruning | ~100–300+ users on free 500 MB DB depending on retention | **$0 / mo** |
-| **GitHub Actions** | Unlimited mins (Public) / 2,000 mins/mo (Private Free) | Pip-cached daily (`08:17 UTC`) & on-demand workflow (`360m` ceiling, `JOBHUNT_ATS_DISK_CACHE`) | Cron runs are best-effort on shared queues; 60-day inactivity disables scheduled triggers | **$0 / mo** |
+| **GitHub Actions** | Unlimited mins (Public) / 2,000 mins/mo (Private Free) | Pip-cached daily (`11:23 UTC`) & on-demand workflow (`360m` ceiling, `JOBHUNT_ATS_DISK_CACHE`) | Cron runs are best-effort on shared queues; 60-day inactivity disables scheduled triggers | **$0 / mo** |
 | **Vercel** | Hobby: 100 GB Bandwidth, Fluid Compute up to `300s` `maxDuration` | Web Dashboard & REST API Hosting | Lightweight static/API host; heavy crawls offload to Actions | **$0 / mo** |
 
 ---
@@ -123,9 +123,9 @@ MAX_TRACKED_JOBS_COUNT=300
 
 ---
 
-## Step 5: Configure Automated Daily 1:47 PM IST Cron (GitHub Actions)
+## Step 5: Configure Automated Daily 4:53 PM IST Cron (GitHub Actions)
 
-Job Hunter executes a centralized single-pass crawl across eligible users every day at `08:17 UTC` (`01:47 PM IST`) via GitHub Actions.
+Job Hunter executes a centralized single-pass crawl across eligible users every day at `11:23 UTC` (`04:53 PM IST`) via GitHub Actions.
 
 1. Go to your GitHub repository > **Settings > Secrets and variables > Actions**.
 2. Add the following **Repository Secrets**:

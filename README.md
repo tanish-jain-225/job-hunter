@@ -82,7 +82,7 @@ flowchart TD
 
     subgraph S5["📬 STAGE 5: EXECUTIVE DELIVERY & SYNCHRONIZATION"]
         WEB["💻 Interactive Web Board<br>5-Stage Pipeline Tracking • 4-Day Follow-Up Alerts"]
-        EMAIL["✉️ Daily Automated Briefing<br>08:17 UTC / 01:47 PM IST Schedule • SMTPSession (Env Cap 50k)"]
+        EMAIL["✉️ Daily Automated Briefing<br>11:23 UTC / 04:53 PM IST Schedule • SMTPSession (Env Cap 50k)"]
         DB[("⚡ Supabase PostgreSQL<br>Row-Level Security (RLS) Multi-Tenant Storage")]
         CSV["📊 Instant CSV Export<br>out/tracker.csv Pipeline Mirror"]
     end
@@ -117,7 +117,7 @@ The modern tech job search is high-volume and fragmented across Indian product c
 5. **Models Indian Compensation & Global Remote Workflows**: Tracks notice periods (**Immediate, 15, 30, 60, or 90 days**) alongside **₹ LPA** compensation expectations and **India-Based** / **Remote-Friendly** / **Global** preferences.
 6. **Organizes Everything on a Flask Web Dashboard**: Single-page application with 5-stage pipeline tracking (_To Apply_, _Applied_, _Interviewing_, _Offer_, _Rejected_), live search, ATS board filtering, notes, custom board addition, and 4-day follow-up nudges.
 7. **Delivers HTML Briefings**: Sends responsive HTML digests via persistent `SMTPSession` connection reuse with auto-reconnect, an env-configurable `MAX_DAILY_SEND` (`50000` default so paid SMTP relays need no code change), and an upstream SMTP quota circuit breaker (saves digests in the dashboard even if personal email caps out).
-8. **Runs on Free-Tier Cloud Quotas & Scales With Your Keys**: Designed for `$0` self-hosting on free tiers—**Vercel Hobby** (serverless web UI), **Supabase Free** (`500 MB` PostgreSQL + Auth + RLS, `300`-row unapplied sliding cap + `2,000`-entry FIFO `seen_archive`), **GitHub Actions** (daily `08:17 UTC` batch run; unlimited minutes on public repos / `2,000 mins/mo` on private repos), and your **Gemini / Groq / Claude** keys. Note real external platform limits: personal free `@gmail.com` SMTP caps at **500 emails/rolling 24h** (established Google Workspace allows up to **2,000/day**), and AI Studio project RPM/RPD limits depend on each Google project's active tier.
+8. **Runs on Free-Tier Cloud Quotas & Scales With Your Keys**: Designed for `$0` self-hosting on free tiers—**Vercel Hobby** (serverless web UI), **Supabase Free** (`500 MB` PostgreSQL + Auth + RLS, `300`-row unapplied sliding cap + `2,000`-entry FIFO `seen_archive`), **GitHub Actions** (daily `11:23 UTC` batch run; unlimited minutes on public repos / `2,000 mins/mo` on private repos), and your **Gemini / Groq / Claude** keys. Note real external platform limits: personal free `@gmail.com` SMTP caps at **500 emails/rolling 24h** (established Google Workspace allows up to **2,000/day**), and AI Studio project RPM/RPD limits depend on each Google project's active tier.
 
 > [!IMPORTANT]
 > **The Golden Rule of Job Hunter**: _The Hunter never fires without manual authorization._ **Job Hunter** never automatically submits applications. It scouts, filters, scores, and drafts—leaving final application review and submission strictly under human control.
@@ -132,7 +132,7 @@ The modern tech job search is high-volume and fragmented across Indian product c
 | **AI Scorer & Engine** | Proprietary prompt wrappers | Template form filling | **Multi-Provider** (`gemini-3.5-flash` default, Groq, Anthropic, Ollama, OpenAI-compat) |
 | **Application Kit Output** | Cover letter / resume tailoring | Generic auto-filled forms | **Full Kit**: Cover Note, Recruiter DM, LinkedIn Referral & Bullets |
 | **Account Safety** | Safe (manual) | ⚠️ High risk of LinkedIn account restrictions & ATS spam flags | **The Golden Rule**: Scout & Draft; Human Submits |
-| **Daily Delivery** | Manual dashboard login | Bulk submission logs | **Automated Daily Digest** (`08:17 UTC / 01:47 PM IST` schedule) |
+| **Daily Delivery** | Manual dashboard login | Bulk submission logs | **Automated Daily Digest** (`11:23 UTC / 04:53 PM IST` schedule) |
 | **Data Privacy** | Vendor-hosted databases | Third-party automation servers | **Self-Owned**: Local JSON or your Supabase PostgreSQL with RLS |
 
 ---
@@ -501,7 +501,7 @@ For multi-tenant cloud hosting, **Job Hunter** is designed to run 100% free usin
 
 - **Vercel**: Hosts the Flask WSGI web application (`api/index.py`) and static dashboard assets.
 - **Supabase**: Manages user authentication and PostgreSQL storage with Row-Level Security.
-- **GitHub Actions**: Runs the scheduled daily batch crawler daily at 01:47 PM IST (08:17 UTC).
+- **GitHub Actions**: Runs the scheduled daily batch crawler daily at 04:53 PM IST (11:23 UTC).
 
 ```mermaid
 flowchart TD
@@ -519,7 +519,7 @@ flowchart TD
     end
 
     subgraph GHA["GitHub Actions (Scheduled Worker)"]
-        CRON["daily.yml (01:47 PM IST)"]
+        CRON["daily.yml (04:53 PM IST)"]
         MULTI["jobhunt multi-run"]
     end
 
@@ -560,7 +560,7 @@ flowchart TD
 
 ## Automated Scheduled Execution (GitHub Actions)
 
-The scheduled workflow [`.github/workflows/daily.yml`](.github/workflows/daily.yml) executes daily at **01:47 PM IST (08:17 UTC)**:
+The scheduled workflow [`.github/workflows/daily.yml`](.github/workflows/daily.yml) executes daily at **04:53 PM IST (11:23 UTC)**:
 
 - Uses least-privilege `contents: read` permissions.
 - Centralized multi-user batch pipeline crawls all company boards **once** into a shared pool.
