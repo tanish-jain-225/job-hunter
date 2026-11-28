@@ -30,9 +30,8 @@ def parse_breezy(slug: str, company: str, body: Any) -> list[Job]:
             )
             title = (j.get("name") or j.get("title") or "").strip()
             desc = strip_html(j.get("description") or j.get("summary"))
-            salary = (
-                j.get("type", {}).get("name") if isinstance(j.get("type"), dict) else None
-            ) or extract_salary_hint(title, desc)
+            raw_sal = j.get("salary")
+            salary = str(raw_sal).strip() if raw_sal else extract_salary_hint(title, desc)
             out.append(
                 Job(
                     job_id=f"breezy:{slug}:{jid}",

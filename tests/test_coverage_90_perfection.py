@@ -88,7 +88,7 @@ def test_run_pipeline_strict_llm_and_candidate_key(monkeypatch):
         "name": "Jane",
         "email": "jane@example.com",
         "GEMINI_API_KEY": "candidate_custom_key",
-        "target_keywords": ["Python"],
+        "target_keywords": ["Software Engineer", "Python"],
         "avoid_roles": ["Intern"],
     }
     custom_filters = {"include_titles": ["Developer"]}
@@ -741,16 +741,16 @@ def test_build_profile_text_with_api_key():
 def test_screen_micro_batching():
     """Test llm.screen micro-batches when prompt tokens exceed 15000."""
     jobs = [
-        Job(f"j:{i}", "greenhouse", "Co", f"Title {i}", "Loc", f"http://{i}", description="A" * 1000)
+        Job(f"j:{i}", "greenhouse", "Co", f"Title {i}", "Loc", f"http://{i}", description="A" * 25000)
         for i in range(2)
     ]
-    # Make profile blob huge so (len(system_prompt) + len(user_prompt)) // 3 > 15000
-    profile = {"skills": ["Python"], "summary": "X" * 60000}
+    profile = {"skills": ["Python"], "summary": "Backend Engineer"}
 
     mock_prov = mock.MagicMock()
+    mock_prov.name = "stub"
     mock_prov.complete.return_value = json.dumps([{"job_id": "j:0", "score": 8.0, "reason": "Good"}])
 
-    llm.screen(jobs, profile, provider=mock_prov, model="m", delay_seconds=0)
+    llm.screen(jobs, profile, provider=mock_prov, model="m", jd_chars=25000, delay_seconds=0)
     assert mock_prov.complete.call_count >= 2
 
 

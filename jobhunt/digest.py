@@ -83,7 +83,7 @@ def _card(j: Job) -> str:
     india_badge = d.get("india_eligibility")
     if not india_badge:
         location_lower = (j.location or "").lower()
-        india_keywords = [
+        india_keywords = (
             "india",
             "bengaluru",
             "bangalore",
@@ -95,13 +95,15 @@ def _card(j: Job) -> str:
             "noida",
             "gurugram",
             "gurgaon",
-            "remote",
-            "work from home",
-            "wfh",
-            "anywhere",
-        ]
+            "kolkata",
+            "ahmedabad",
+            "ncr",
+        )
+        remote_keywords = ("remote", "work from home", "wfh", "anywhere", "distributed")
         if any(kw in location_lower for kw in india_keywords):
             india_badge = "India-Based Role"
+        elif any(kw in location_lower for kw in remote_keywords):
+            india_badge = "Remote-Friendly"
         elif not j.location or j.location.strip() == "":
             india_badge = "Location TBD"
         else:
@@ -243,7 +245,7 @@ def build(jobs: list[Job], scanned: int, candidates: int, stats: dict, profile: 
   </table>
 
   <p style="color:#334155;font-size:13.5px;line-height:1.6;margin:0 0 14px 0;word-break:break-word;overflow-wrap:anywhere;">
-    Our autonomous crawler scanned <b>{scanned} postings</b> across <b>114+ curated ATS company boards</b> (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, BambooHR, Recruitee, Breezy HR, Pinpoint).
+    Our autonomous crawler scanned <b>{scanned} postings</b> across <b>111 curated ATS company boards</b> (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, BambooHR, Recruitee, Breezy HR, Pinpoint).
   </p>
 
   <div style="background:#f8fafc;border:1px solid {LINE};border-radius:8px;padding:14px 16px;box-sizing:border-box;width:100%;display:block;margin:0 0 14px 0;">

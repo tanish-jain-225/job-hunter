@@ -34,7 +34,6 @@ companies:
   - {ats: smartrecruiters, slug: Grab, name: Grab India R&D}
   - {ats: smartrecruiters, slug: BoschGroup, name: Bosch India}
   - {ats: smartrecruiters, slug: cars24, name: Cars24}
-  - {ats: greenhouse, slug: thoughtworks, name: Thoughtworks}
   - {ats: greenhouse, slug: rubrik, name: Rubrik India}
   - {ats: greenhouse, slug: hackerrank, name: HackerRank}
   - {ats: ashby, slug: almabase, name: Almabase}
@@ -100,7 +99,6 @@ companies:
   - {ats: ashby, slug: modal, name: Modal Labs}
   - {ats: ashby, slug: dust, name: Dust AI}
   - {ats: ashby, slug: pylon-labs, name: Pylon}
-  - {ats: ashby, slug: tavily, name: Tavily}
   - {ats: ashby, slug: merge, name: Merge}
   - {ats: ashby, slug: midjourney, name: Midjourney}
   - {ats: ashby, slug: anyscale, name: Anyscale}
@@ -118,7 +116,6 @@ companies:
   - {ats: ashby, slug: e2b, name: E2B}
   - {ats: ashby, slug: vapi, name: Vapi}
   - {ats: ashby, slug: composio, name: Composio}
-  - {ats: ashby, slug: browserbase, name: Browserbase}
   - {ats: ashby, slug: inngest, name: Inngest}
   - {ats: ashby, slug: cartesia, name: Cartesia}
   - {ats: ashby, slug: clickhouse, name: ClickHouse}

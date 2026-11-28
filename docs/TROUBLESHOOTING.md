@@ -60,20 +60,20 @@ This guide covers solutions to common errors, configurations, and questions enco
 * **The solution:** Add `SUPABASE_SERVICE_ROLE_KEY` as a GitHub Actions secret and rerun the workflow. Local/single-user runs use the local `profile.json`; cloud users use their Supabase profiles. `PROFILE_JSON` is not consumed by the current workflow.
 
 ### Issue: The daily cron workflow is delayed or runs late
-* **Why it happens:** GitHub Actions runs scheduled cron jobs on a shared queue. On free tiers, scheduled runs can be delayed anywhere from 10 minutes to over an hour depending on global runner load.
-* **The Solution:** This is normal and expected. If you need immediate results, you can always trigger it manually:
-  * Click the **Actions** tab $\rightarrow$ select **daily job digest** $\rightarrow$ click **Run workflow**.
+* **Why it happens:** GitHub Actions runs scheduled `cron` jobs on a shared queue. Under peak load, scheduled runs can be delayed by 15 minutes to several hours (and inactive public repos can have scheduled workflows auto-disabled after 60 days without commits/UI reactivation).
+* **The Solution:** This is expected platform behavior. Trigger an immediate run manually anytime:
+  * Click the **Actions** tab $\rightarrow$ select **Daily Career Intelligence Digest** $\rightarrow$ click **Run workflow**.
 
 ---
 
 ## API Quotas & Rate Limiting
 
 ### Error: `429 Too Many Requests` or Gemini Quota Limit Exceeded
-* **Why it happens:** You are screening jobs on the Google Gemini free tier API (15 RPM ceiling per key, or the daily free limit for Google AI Studio projects).
+* **Why it happens:** Your Google AI Studio project hit its current RPM/TPM/RPD limit (check exact per-project quotas in the AI Studio Rate Limit Console at `aistudio.google.com/usage?tab=rate-limit`).
 * **The Solution:** 
-  * **Multi-Key Acceleration (Recommended):** Pass multiple free Gemini keys as CSV in `GEMINI_API_KEY` (`AIzaSy1,AIzaSy2,AIzaSy3`). For maximum quota scaling, generate each key in a **distinct Google Cloud project** so each key benefits from an independent project quota bucket! Job Hunter automatically alternates requests round-robin and paces each key independently at 12 RPM (5.0s interval).
-  * **Automatic Resilience Cascading & Zero-Latency Alias Caching:** If your `gemini-3.5-flash` primary model encounters rate limits or high demand, Job Hunter's built-in cascade layer automatically routes active requests through Google's production Flash endpoints (`gemini-flash-latest` → `gemini-flash-lite-latest`). Furthermore, any 404 or unsupported alias is dynamically mapped to a working production endpoint on its first call and cached permanently in-memory (`_MODEL_ALIAS_MAP`), ensuring subsequent requests complete with zero fallback latency.
-  * **Pay-As-You-Go ($0.15/1M tokens):** Attaching a billing method in Google Cloud unlocks 1,000 RPM on `gemini-3.5-flash` with virtually unlimited daily volume.
+  * **Multi-Key Acceleration (Recommended):** Pass multiple free Gemini keys as CSV in `GEMINI_API_KEY` (`AIzaSy1,AIzaSy2,AIzaSy3`). Generate each key in a **distinct Google Cloud project** so each key has its own quota bucket. Job Hunter automatically rotates requests round-robin and uses per-key AIMD pacing (`5.0s` baseline accelerating down to `0.05s` on consecutive successes).
+  * **Automatic Resilience Cascading & Zero-Latency Alias Caching:** If your `gemini-3.5-flash` primary model encounters rate limits or high demand, Job Hunter's built-in cascade layer automatically routes active requests through Google's production Flash endpoints (`gemini-flash-latest` → `gemini-flash-lite-latest`). Furthermore, any 404 or unsupported alias is mapped to a working production endpoint on its first call and cached in-memory (`_MODEL_ALIAS_MAP`), avoiding repeated 404 hops.
+  * **Paid Billing (Tier 1+):** Attaching billing in Google Cloud / AI Studio significantly raises project RPM/RPD limits (check current Flash token pricing and Tier 1/2/3 limits directly in Google AI Studio) and turns off free-tier data usage for model improvement.
   * In `config.yaml`, set `llm_max_workers: 1` for free-tier keys and keep `screen_batch_size: 10` for harmonic single-batch throughput.
 
 ### Notice: Gmail SMTP Connection Reconnects & Quota Protection (`MAX_DAILY_SEND = 50000` Default)
@@ -86,7 +86,7 @@ This guide covers solutions to common errors, configurations, and questions enco
   * Job Hunter includes built-in exponential backoff retries, a 60-second read timeout window (`TIMEOUT = 60`), and automatic key cooldown tracking.
   * If an endpoint remains unresponsive or in high demand across all keys, Job Hunter seamlessly cascades through available Flash endpoints (`gemini-flash-latest` → `gemini-flash-lite-latest`).
   * In Profile & Search Settings, even if upstream AI servers experience high demand or fail completely, Job Hunter's **2-tier extraction fallback engine** keeps extraction reliable:
-    1. **Tier 1 (Multi-Provider AI Cascade)**: Automatically cascades across Gemini $\rightarrow$ Groq $\rightarrow$ Claude $\rightarrow$ OpenAI with circular key rotation and an adaptive timeout ceiling (`8.0s` on Vercel serverless to prevent 504 Gateway Timeouts; `14.0s` on standard servers).
+    1. **Tier 1 (Multi-Provider AI Cascade)**: Automatically cascades across Gemini $\rightarrow$ Groq $\rightarrow$ Claude $\rightarrow$ OpenAI-compatible endpoints with circular key rotation and an adaptive timeout ceiling (`8.5s` on Vercel serverless for UI responsiveness; `35.0s` on standard servers).
     2. **Tier 2 (Smart Local Regex Parser)**: If upstream AI providers fail or exceed the adaptive timeout ceiling, a built-in deterministic parser extracts candidate name, title, education, and 100+ skills locally without external API dependencies.
     3. Furthermore, **Step 2 lets you review and manually edit** every extracted field directly before proceeding to Step 3 and saving.
 
@@ -113,7 +113,7 @@ This guide covers solutions to common errors, configurations, and questions enco
 
 ## Documentation Links
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, module breakdown, and data pipelines.
 - **[SETUP.md](SETUP.md)** — Complete step-by-step setup guide.
 - **[GUIDE.md](GUIDE.md)** — Personal utility & cloud automation guide.

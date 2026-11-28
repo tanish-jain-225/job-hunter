@@ -44,13 +44,16 @@ def mock_supabase_env(monkeypatch):
 
 def test_parse_month_year_formats():
     """Verify parse_month_year correctly identifies months, years, and ongoing intervals."""
+    import datetime
+
+    now = datetime.datetime.now()
     assert parse_month_year("Aug 2024") == (2024, 8)
     assert parse_month_year("August 2024") == (2024, 8)
     assert parse_month_year("08/2024") == (2024, 8)
     assert parse_month_year("2024-08") == (2024, 8)
     assert parse_month_year("2024") == (2024, 6)
-    assert parse_month_year("Present") == (2026, 11)
-    assert parse_month_year("Current") == (2026, 11)
+    assert parse_month_year("Present") == (now.year, now.month)
+    assert parse_month_year("Current") == (now.year, now.month)
     assert parse_month_year("") is None
     assert parse_month_year(None) is None
 

@@ -15,7 +15,7 @@
   <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5"><img src="https://img.shields.io/badge/Release-v1.2.5-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 1.2.5"></a>
   <a href="https://job-hunter-web-board.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Web%20Dashboard-4f46e5?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanish-jain-225/job-hunter/ci.yml?branch=main&style=for-the-badge&label=CI&color=success" alt="CI Status"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-650%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-659%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
   <a href="tests/"><img src="https://img.shields.io/badge/coverage-92%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge" alt="License: MIT"></a>
@@ -27,7 +27,7 @@
   <a href="https://job-hunter-web-board.vercel.app"><strong>Explore Web Board &raquo;</strong></a> &bull;
   <a href="RELEASE_NOTES.md"><strong>Release Notes (v1.2.5)</strong></a> &bull;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a> &bull;
-  <a href="docs/PRODUCT_ANALYSIS_WALKTHROUGH.md"><strong>Product Audit &amp; Valuation</strong></a> &bull;
+  <a href="docs/PRODUCT_ANALYSIS_WALKTHROUGH.md"><strong>Technical Audit &amp; Benchmarks</strong></a> &bull;
   <a href="docs/GUIDE.md">Candidate Playbook</a> &bull;
   <a href="docs/SETUP.md">Setup Guide</a> &bull;
   <a href="docs/ARCHITECTURE.md">System Architecture</a> &bull;
@@ -40,17 +40,17 @@
 
 ### 🎨 Brand Identity & Logo Concept
 
-> **The Job Hunter Reticle (🎯)**: The official brand mark portrays an autonomous targeting reticle and precision radar scanner. Rather than passively waiting for third-party recruiters to repost jobs, the reticle symbolizes **direct, active discovery**—probing company ATS backends at sub-second speeds, cutting through aggregate noise, and scoring candidate-role fit with cryptographic accuracy.
+> **The Job Hunter Reticle (🎯)**: The official brand mark portrays an autonomous targeting reticle and precision radar scanner. Rather than passively waiting for third-party recruiters to repost jobs, the reticle symbolizes **direct, active discovery**—probing company ATS backends in parallel, cutting through aggregate noise, and scoring candidate-role fit with structured LLM evaluation.
 
 ---
 
 ## ⚡ The 5-Stage Autonomous Execution Funnel
 
-Job Hunter replaces dozens of hours of manual searching with a high-throughput, deterministic 5-stage automated radar:
+Job Hunter replaces hours of manual searching with an automated 5-stage pipeline:
 
 ```mermaid
 flowchart TD
-    subgraph S1["📡 STAGE 1: AUTONOMOUS SOURCING (114+ Curated Tech Boards)"]
+    subgraph S1["📡 STAGE 1: AUTONOMOUS SOURCING (111 Curated Tech Boards)"]
         ATS1["🌐 Greenhouse Boards<br><i>Stripe, Figma, Databricks</i>"]
         ATS2["🌿 Lever Portals<br><i>Meesho, Netflix, Spotify</i>"]
         ATS3["⚡ Ashby Portals<br><i>OpenAI, Linear, Retool</i>"]
@@ -59,30 +59,30 @@ flowchart TD
     end
 
     subgraph S2["⚡ STAGE 2: DETERMINISTIC $0 PREFILTER (prefilter.py)"]
-        F1["🔍 Regex Title Matching<br>(Backend, Distributed, AI/ML, Full-Stack)"]
-        F2["🚫 Strict Exclusion Filter<br>(Director, VP, Staff, Head of)"]
-        F3["📍 Location & Remote Normalizer<br>(India-Based, Hybrid, Remote)"]
+        F1["🔍 Regex Title Matching<br>(Target Roles & Keywords)"]
+        F2["🚫 Exclusion Filter<br>(Role & Seniority Rules)"]
+        F3["📍 Location & Remote Normalizer<br>(India-Based, Remote, Global)"]
         F4["⏱️ 20-Day Freshness Gate<br>(Drops Stale Postings)"]
-        DROP["🗑️ Drops ~98% of Noise<br><b>$0 Token Spend</b>"]
+        DROP["🗑️ Drops Out-of-Scope Noise<br><b>$0 Token Spend</b>"]
     end
 
     subgraph S3["🤖 STAGE 3: AI CANDIDATE FIT SCORING (llm.py)"]
         BATCH["📦 Harmonic Batching<br>10 Postings / Request (Single-Batch)"]
-        GEMINI["🔷 Google Gemini 3.5 Flash<br>1M Context • 12 RPM (5.0s Pacing)<br>Multi-Key Circular Rotation"]
+        GEMINI["🔷 Google Gemini 3.5 Flash<br>Dynamic AI Studio Quota • 12 RPM (5.0s Pacing)<br>Multi-Key Circular Rotation"]
         SCORE["🎯 Structured Fit Score<br>0.0 to 10.0 Match Rating"]
     end
 
-    subgraph S4["✍️ STAGE 4: HYPER-TAILORED APPLICATION KIT (llm.py)"]
-        QUAL["⭐ Top Match Filter<br>(Score >= 7.5 • #1 Qualifying Job)"]
+    subgraph S4["✍️ STAGE 4: TAILORED APPLICATION KIT (llm.py)"]
+        QUAL["⭐ High-Match Filter<br>(Score >= 7.0 • Top-1 Digest Draft)"]
         KIT1["📝 Tailored Cover Note<br>(120-160 Words Direct Pitch)"]
-        KIT2["💼 Recruiter Cold Outreach DM<br>(<80 Words High Conversion)"]
+        KIT2["💼 Recruiter Cold Outreach DM<br>(<80 Words Concise Message)"]
         KIT3["🤝 LinkedIn Referral Request<br>(<60 Words Alumni / Peer)"]
-        KIT4["🎯 Matching Resume Bullets & Prep Questions<br>(Skill Gaps + Deep Interview Questions)"]
+        KIT4["🎯 Matching Resume Bullets & Prep Questions<br>(Skill Gaps + Interview Questions)"]
     end
 
     subgraph S5["📬 STAGE 5: EXECUTIVE DELIVERY & SYNCHRONIZATION"]
         WEB["💻 Interactive Web Board<br>5-Stage Pipeline Tracking • 4-Day Follow-Up Alerts"]
-        EMAIL["✉️ Daily Automated Briefing<br>01:47 PM IST Inbox Digest • Thread-Safe SMTPSession (Dynamic 50k Cap)"]
+        EMAIL["✉️ Daily Automated Briefing<br>08:17 UTC / 01:47 PM IST Schedule • SMTPSession (Env Cap 50k)"]
         DB[("⚡ Supabase PostgreSQL<br>Row-Level Security (RLS) Multi-Tenant Storage")]
         CSV["📊 Instant CSV Export<br>out/tracker.csv Pipeline Mirror"]
     end
@@ -91,7 +91,7 @@ flowchart TD
     F1 & F2 & F3 & F4 --> DROP
     F1 & F2 & F3 & F4 -->|"Unseen Filtered Opportunities"| BATCH
     BATCH --> GEMINI --> SCORE
-    SCORE -->|"Score >= 7.5"| QUAL
+    SCORE -->|"Score >= 7.0"| QUAL
     QUAL --> KIT1 & KIT2 & KIT3 & KIT4
     KIT1 & KIT2 & KIT3 & KIT4 --> S5
     SCORE -->|"All Tracked Opportunities"| S5
@@ -102,39 +102,38 @@ flowchart TD
 
 ## The Narrative: Why Job Hunter?
 
-The modern tech job search is fundamentally broken, especially across the high-stakes Indian technology landscape and competitive global remote markets:
-* **The Placement-Employability Paradox**: According to the **India Skills Report (ISR) 2026 (13th Edition)**, national engineering employability measures **70.15%** (Computer Science at **80%**, Information Technology at **78%**). Yet **65% to 80% of graduates and engineers** struggle to break into core product development roles within 6 months of searching as legacy IT services mass recruiters slash fresher intake by 30%–50%.
-* **The "Death of the Pedigree Premium"**: **64% of tech employers now prioritize verifiable proof-of-work**, projects, and modern tech stacks (Generative AI, system design, cloud infrastructure) over traditional college pedigree tags (only 31% prioritize premier league tags). Project-based hiring is up **38% YoY**.
-* **The 75% Automated ATS Rejection Filter**: Entry-level postings on Naukri and LinkedIn India receive **312 to 480+ applicants within 48 to 72 hours**. Automated ATS algorithms eliminate **70% to 75% of resumes** before a human recruiter ever sees them, while cold "spray-and-pray" applications face an automated rejection rate as high as **98%**.
-* **The 50%–70% Referral Dominance**: Industry data shows that **50% to 70% of roles** across Indian product startups and 2,100+ Global Capability Centers (GCCs) in Bengaluru, Hyderabad, and Pune are filled via **internal employee referrals** before public job board indexing.
-* **The 90-Day Notice Period Trap**: Indian notice periods of 30, 60, and 90 days create a **40%+ offer-shopping dropout rate**, causing product companies and GCCs to aggressively filter for candidates with **<=30 days notice**, immediate joiners, or buyout eligibility.
+The modern tech job search is high-volume and fragmented across Indian product companies, Global Capability Centers (GCCs), and remote engineering teams:
+* **The Employability vs. Opportunity Gap**: According to the **India Skills Report (ISR) 2026 (Wheebox, 13th Edition)**, national engineering employability is **70.15%** (**Computer Science at 80%**, **IT at 78%**; all-graduate employability at **56.35%**), yet graduating engineers face intense inbound competition on aggregator portals.
+* **Heavy Inbound Volume & Triage Friction**: Popular listings on public job boards attract hundreds of applicants quickly. While independent recruiting studies show that **~92% of ATS systems do not automatically reject resumes on formatting**, human recruiters still rely on keyword search, knockout questions, and fast manual triage to cut overwhelming applicant queues.
+* **The Referral & GCC Hiring Advantage**: Across Indian tech hubs, **Zinnov-NASSCOM (early 2026)** reports **2,117 GCCs operating 3,728 units** (~2.36M professionals) alongside domestic startups—most hiring through direct ATS portals like Greenhouse, Lever, and Ashby. Meanwhile, multi-year **Jobvite / Greenhouse hiring benchmarks** show employee referrals represent roughly **~7% of applicants yet ~30%–40% of hires** (~5x higher likelihood of being hired than cold submissions).
+* **Notice Period Constraints**: Indian hiring pipelines routinely screen candidates by availability (**Immediate, 15, 30, 60, or 90 days**), making structured notice-period and CTC metadata critical during outreach.
 
-**Job Hunter (`job-hunter`)** flips the model completely. It is your private, autonomous career intelligence agent that runs continuously:
+**Job Hunter (`job-hunter`)** automates discovery, filtering, scoring, and preparation from first principles:
 
-1. **Scouts Public ATS Endpoints Directly**: Discovers open positions directly from public, unauthenticated career board APIs across 114+ curated tech companies and 9 major ATS platforms (**Greenhouse**, **Lever**, **Ashby**, **Workable**, **SmartRecruiters**, **BambooHR**, **Recruitee**, **Breezy HR**, and **Pinpoint**) with zero brittle web scraping and zero authentication barriers.
-2. **Eliminates Noise at $0 Cost**: Drops ~98% of out-of-scope, senior executive, or stale postings deterministically using fast regex title, location, and freshness rules **before spending a single AI token**.
-3. **Evaluates Fit via Google Gemini 3.5 Flash**: Pre-ranks unseen jobs and evaluates in clean harmonic batches (**10 jobs/request**, single-batch screening) to compute structured candidate fit scores (0.0 to 10.0) against your parsed resume context using **Google Gemini (`gemini-3.5-flash`)**, featuring 1M free daily tokens per project, circular multi-key rotation, 12 RPM leaky-bucket pacing (`5.0s` intervals), and automated dynamic fallback cascades (`gemini-flash-latest` &rarr; `gemini-flash-lite-latest`).
-4. **Drafts Tailored Application Kits (Unlocking the Referral Channel)**: Produces tailored cover notes, 80-word recruiter outreach messages, **<60-word LinkedIn referral requests** for peer/alumni outreach (specifically crafted to tap into the 50%–70% referral hiring channel), matching resume alignment bullets, and interview prep questions for top-scoring roles (7.5+), optimizing LLM tokens by drafting exclusively for each candidate's #1 match.
-5. **Natively Models Indian Compensation & Notice Dynamics**: Filters candidate availability by **15, 30, 60, or 90 days notice** and target compensation in **₹ Lakhs Per Annum (LPA)** (supporting domestic SDE bands from ₹6L–₹40L+ LPA and USD global remote roles paying $4,000–$8,000/month).
-6. **Organizes Everything on an Executive Web Board**: Interactive single-page web dashboard with 5-stage pipeline tracking (_To Apply_, _Applied_, _Interviewing_, _Offer_, _Rejected_), live search, ATS board filtering, notes, and 4-day follow-up nudge alerts.
-7. **Delivers an Executive Morning Briefing**: Dispatches a clean, responsive HTML email digest to your inbox every morning with direct 1-click application links, using persistent `SMTPSession` connection reuse with auto-reconnect, an env-configurable `MAX_DAILY_SEND` (default `50000` so Google Workspace / Paid SMTP scales with zero code changes), and an upstream SMTP quota circuit breaker (delivers daily matches or a clean zero-match radar scan status).
-8. **Runs 100% Free Forever (300+ DAU) & Scales Codelessly**: Operates within free-tier allowances across Vercel (Hobby, 60s idle-aware heartbeat), Supabase (Free 500 MB PostgreSQL + Auth + paginated reads), Google Gemini / Groq (AIMD adaptive per-key throttling + shared-pool keyword fallback), and GitHub Actions (360m workflow ceiling + cached ATS pool)—supporting **300+ Daily Active Users out-of-the-box** with 30-day log pruning (`prune_pipeline_runs`) and 300-job rolling unapplied retention at **$0.00/month**, and scaling automatically whenever you attach paid provider plans with **0 code or config changes**.
+1. **Scouts Public ATS Endpoints Directly**: Discovers open positions directly from public, unauthenticated career board APIs across **111 curated companies** in [`companies.yaml`](companies.yaml) and **9 supported ATS engines** (**Greenhouse**, **Lever**, **Ashby**, **Workable**, **SmartRecruiters**, **BambooHR**, **Recruitee**, **Breezy HR**, and **Pinpoint**)—with custom board auto-detection on top—without brittle HTML scraping.
+2. **Eliminates Noise at $0 Token Cost**: Filters out mismatched titles, excluded keywords, wrong regions, and stale postings (`>20` days by default) deterministically using safe regex rules before making any LLM API call.
+3. **Evaluates Fit via Google Gemini (`gemini-3.5-flash`)**: Screens unseen roles in bounded batches (**10 jobs/request** by default) to compute candidate fit scores (`0.0` to `10.0`) against your parsed profile, using circular multi-key rotation, adaptive AIMD throttling (`5.0s` baseline pacing accelerating down to `0.05s` on paid tiers), and model fallback cascades (`gemini-flash-latest` &rarr; `gemini-flash-lite-latest`).
+4. **Drafts Tailored Application Kits**: Produces tailored cover notes, `<80`-word recruiter DMs, `<60`-word LinkedIn referral requests, matching resume bullets, and interview prep questions for qualifying matches (`>= 7.0` default threshold / `>= 7.5` web profile default), focusing rich drafting on the top qualifying match per run to stay within free quotas.
+5. **Models Indian Compensation & Global Remote Workflows**: Tracks notice periods (**Immediate, 15, 30, 60, or 90 days**) alongside **₹ LPA** compensation expectations and **India-Based** / **Remote-Friendly** / **Global** preferences.
+6. **Organizes Everything on a Flask Web Dashboard**: Single-page application with 5-stage pipeline tracking (_To Apply_, _Applied_, _Interviewing_, _Offer_, _Rejected_), live search, ATS board filtering, notes, custom board addition, and 4-day follow-up nudges.
+7. **Delivers HTML Briefings**: Sends responsive HTML digests via persistent `SMTPSession` connection reuse with auto-reconnect, an env-configurable `MAX_DAILY_SEND` (`50000` default so paid SMTP relays need no code change), and an upstream SMTP quota circuit breaker (saves digests in the dashboard even if personal email caps out).
+8. **Runs on Free-Tier Cloud Quotas & Scales With Your Keys**: Designed for `$0` self-hosting on free tiers—**Vercel Hobby** (serverless web UI), **Supabase Free** (`500 MB` PostgreSQL + Auth + RLS, `300`-row unapplied sliding cap + `2,000`-entry FIFO `seen_archive`), **GitHub Actions** (daily `08:17 UTC` batch run; unlimited minutes on public repos / `2,000 mins/mo` on private repos), and your **Gemini / Groq / Claude** keys. Note real external platform limits: personal free `@gmail.com` SMTP caps at **500 emails/rolling 24h** (established Google Workspace allows up to **2,000/day**), and AI Studio project RPM/RPD limits depend on each Google project's active tier.
 
 > [!IMPORTANT]
 > **The Golden Rule of Job Hunter**: _The Hunter never fires without manual authorization._ **Job Hunter** never automatically submits applications. It scouts, filters, scores, and drafts—leaving final application review and submission strictly under human control.
 
-### Commercial Alternatives vs. Job Hunter (2026 Market Ground-Truth)
+### Comparison with Job Search Tools (2026 Verified Pricing)
 
-| Dimension | Manual Trackers (Teal+, Huntr Pro) | Auto-Apply Bots (LazyApply, LoopCV) | **Job Hunter (`job-hunter`)** |
+| Dimension | Manual Trackers (`Teal+`, `Huntr Pro`) | Auto-Apply Extensions (`LazyApply`, `LoopCV`) | **Job Hunter (`job-hunter`)** |
 | :--- | :--- | :--- | :--- |
-| **Pricing** | **$29 – $40 / month** ($316 – $480 / year) | **$99 – $149 / year** or $20 – $60 / mo | **$0.00 / month forever** (100% Free Tier Stack) |
-| **Sourcing Method** | Manual Chrome bookmarking only | Portal scraping (LinkedIn/Indeed aggregators) | **Direct Public ATS APIs** (114+ curated boards across 9 engines) |
-| **Ghost Job Protection** | ❌ None (manual user bookmarking) | ❌ None (submits to inactive listings) | **✅ Deterministic 20-Day Gate** (drops stale ghost postings) |
-| **AI Scorer & Engine** | Generic GPT-4o-mini prompt wrappers | Basic template variable substitutions | **Google Gemini 3.5 Flash** (1M token context, multi-key rotation) |
-| **Application Kit Output** | Single basic cover letter | Generic auto-filled forms | **Full Kit**: Cover Note, Recruiter DM, LinkedIn Referral & Bullets |
-| **Account Safety** | Safe (manual) | ⚠️ High risk of LinkedIn account bans & ATS spam penalties | **The Golden Rule**: Scout & Draft; Human Submits (100% Safe) |
-| **Daily Delivery** | Manual dashboard login | Email blast spam | **Automated Daily Digest** (01:47 PM IST in your inbox) |
-| **Data Privacy** | Closed proprietary cloud databases | Third-party bot servers | **100% Private**: Supabase PostgreSQL with Row-Level Security (RLS) |
+| **Pricing** | Teal+: **$29/mo** ($79/qtr, $179/yr); Huntr Pro: **$40/mo** ($90/qtr, $160/6mo) | LazyApply: **$99–$149/yr** ($999/yr Ultimate); LoopCV: ~$19.99–$59.99/mo | **Self-hosted OSS ($0)** using free-tier quotas + your own API/SMTP keys |
+| **Sourcing Method** | Manual Chrome bookmarking only | Portal scraping (LinkedIn/Indeed aggregators) | **Direct Public ATS APIs** (111 curated boards across 9 supported engines) |
+| **Ghost Job Protection** | ❌ None (manual user bookmarking) | ❌ None (submits to inactive listings) | **✅ Deterministic 20-Day Gate** (drops stale postings before scoring) |
+| **AI Scorer & Engine** | Proprietary prompt wrappers | Template form filling | **Multi-Provider** (`gemini-3.5-flash` default, Groq, Anthropic, Ollama, OpenAI-compat) |
+| **Application Kit Output** | Cover letter / resume tailoring | Generic auto-filled forms | **Full Kit**: Cover Note, Recruiter DM, LinkedIn Referral & Bullets |
+| **Account Safety** | Safe (manual) | ⚠️ High risk of LinkedIn account restrictions & ATS spam flags | **The Golden Rule**: Scout & Draft; Human Submits |
+| **Daily Delivery** | Manual dashboard login | Bulk submission logs | **Automated Daily Digest** (`08:17 UTC / 01:47 PM IST` schedule) |
+| **Data Privacy** | Vendor-hosted databases | Third-party automation servers | **Self-Owned**: Local JSON or your Supabase PostgreSQL with RLS |
 
 ---
 
@@ -164,7 +163,7 @@ The modern tech job search is fundamentally broken, especially across the high-s
 - [ATS Quirks &amp; Edge Case Handling](#ats-quirks--edge-case-handling)
 - [Security, Privacy &amp; Compliance](#security-privacy--compliance)
 - [Automated Test Suite &amp; Quality Verification](#automated-test-suite--quality-verification)
-- [Product Audit &amp; Valuation Walkthrough (India-First &amp; Global)](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)
+- [Technical Architecture Audit &amp; Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)
 - [Documentation Index](#documentation-index)
 - [Contributing &amp; License](#contributing--license)
 
@@ -177,7 +176,7 @@ The modern tech job search is fundamentally broken, especially across the high-s
 | 🌐 **Sourcing**           | **9 Native ATS Engines**        | Native JSON parsers for Greenhouse, Lever, Ashby, Workable, SmartRecruiters, BambooHR, Recruitee, Breezy HR, and Pinpoint.               |
 | ➕ **Ingestion**          | **Dynamic + Add Board**         | URL auto-detection identifies ATS engine and company slug from any public careers link with instant HTTP reachability verification.      |
 | ⚡ **Prefilter**          | **$0 Deterministic Regex Gate** | Sub-millisecond deterministic regex filtering for titles, locations, job types, and 20-day listing freshness prior to LLM calls.         |
-| 🔷 **AI Intelligence**    | **Google Gemini 3.5 Flash**     | Default intelligence engine (`gemini-3.5-flash`) with 1M tokens/day free per key, multi-key CSV rotation, and dynamic fallback cascades. |
+| 🔷 **AI Intelligence**    | **Google Gemini 3.5 Flash**     | Default intelligence engine (`gemini-3.5-flash`) with AI Studio free-tier quotas, multi-key CSV rotation, and dynamic fallback cascades. |
 | 📄 **Resume Studio**      | **Multimodal Parsing**          | In-memory PDF, TXT, and Markdown parsing via Gemini/Claude document blocks with fallback to `pypdf` and heuristic extraction.            |
 | 💻 **Interactive Board**  | **Responsive Fluid View**       | High-density card/table list with client-side pagination (10/25/50 per page), instant keyword search, and ATS filter chips.              |
 | 🗂️ **Lifecycle**          | **5 Pipeline Stages**           | Manage opportunities across `to_apply`, `applied`, `interviewing`, `offer`, and `rejected` with automatic stage transition tracking.     |
@@ -375,7 +374,7 @@ llm_delay_seconds: 0.0 # Leaky-bucket pacing enforced at 5.0s (12 RPM) via provi
 | **`draft_jd_chars`**         | `config.yaml`           | **6000**  |  **10**  | Uncapped deep technical context window for top-1 candidate application kits.                             |
 | **`max_per_digest`**         | `config.yaml`           |   **5**   |  **5**   | Curated daily briefing density ensuring maximum candidate engagement without inbox fatigue.              |
 | **`max_age_days`**           | `config.yaml`           |  **20**   |  **10**  | Strict 20-day crawler window dropping stale listings and saving Supabase storage.                        |
-| **`fetch_max_workers`**      | `config.yaml`           |  **20**   |  **10**  | Concurrent async connection pool crawling 114+ ATS endpoints in under 4 seconds.                          |
+| **`fetch_max_workers`**      | `config.yaml`           |  **20**   |  **10**  | Concurrent HTTP thread pool crawling all 111 curated ATS endpoints in parallel. |
 | **`pacing_interval`**        | `providers_throttle.py` | **5.0s→0.05s** | **AIMD** | Starts at safe 12 RPM (`5.0s`) on free keys and automatically accelerates to `0.05s` (1,200 RPM) on paid keys with zero HTTP 429 retries. |
 | **`MAX_DAILY_SEND`**         | `mailer.py`             | **50000** | **Env**  | Default ceiling on persistent `SMTPSession` (env-overridable) with automatic upstream quota breaker (`550 5.4.5` / `421 4.7.0`), scaling Gmail &rarr; Workspace &rarr; SES/Resend codelessly. |
 | **`keep_days` (DB Pruning)** | `memory.py`             |  **30**   |  **10**  | Automated daily cleanup purging execution logs older than 30 days, keeping DB < 30 MB indefinitely.      |
@@ -397,7 +396,7 @@ In the web dashboard, candidates manage their preferences through a privacy-firs
 
 - **Step 1 (Resume Upload & Extraction)**: Drag-and-drop `.pdf` or `.txt` resume upload with 100% in-memory parsing that automatically triggers server-side extraction and advances structured criteria into Step 2.
 - **Step 2 (Candidate Profile & Search Criteria)**: Review and manually refine extracted candidate fields—target roles, skills, experience, notice period, CTC, excluded keywords, job types, and locations—backed by a **2-tier extraction fallback engine** (AI provider cascade $\rightarrow$ deterministic local regex parser with grounded timeline interval math, internship exclusion, student/fresher YoE clamping to 0.0, canonical skill normalization, and headline role synthesis).
-- **Step 3 (Alert Settings & Delivery Modes)**: Minimum AI match score threshold (default: 7.5), email briefing frequency (_Daily 5:00 AM Radar_ vs. _Instant On-Demand Only_), notification email, and the single **Save** action.
+- **Step 3 (Alert Settings & Delivery Modes)**: Minimum AI match score threshold (default: 7.5), email briefing frequency (_Daily Automated Briefing_ vs. _On-Demand Only_), notification email, and the single **Save** action.
 
 ---
 
@@ -406,7 +405,7 @@ In the web dashboard, candidates manage their preferences through a privacy-firs
 Copy `.env.example` to `.env` and fill in your credentials:
 
 ```ini
-# Google Gemini API Key (Default Engine — Free Tier 1M Tokens/Day)
+# Google Gemini API Key (Default Engine — dynamic project quota in Google AI Studio)
 # Supports comma-separated keys for instant circular rotation: key1,key2,key3
 GEMINI_API_KEY=AIzaSy_your_gemini_api_key_here
 
@@ -437,23 +436,22 @@ GITHUB_REPOSITORY=your-username/job-hunter
 
 ## AI Engine: Google Gemini 3.5 Flash (Default & Recommended)
 
-Job Hunter standardizes on **Google Gemini 3.5 Flash (`gemini-3.5-flash`)** as its primary intelligence engine:
+Job Hunter defaults to **Google Gemini 3.5 Flash (`gemini-3.5-flash`)** as its primary intelligence engine:
 
-- **Zero Cost**: 1,000,000+ free tokens per day per project on Google AI Studio.
-- **Massive Context**: 1M+ token context window processes complex job descriptions and technical resumes effortlessly.
+- **AI Studio Free Tier & Billing Scale**: Works with free Google AI Studio project keys (exact RPM/TPM/RPD limits are shown per project in Google AI Studio) and scales up cleanly when billing is enabled.
 - **Multimodal Document Understanding**: Natively analyzes Base64 PDF resumes without requiring third-party OCR tools.
-- **Circular Multi-Key Rotation**: Supports comma-separated keys (`GEMINI_API_KEY=key1,key2,key3`) with independent per-key 12 RPM leaky-bucket pacing (`5.0s` intervals).
+- **Circular Multi-Key Rotation**: Supports comma-separated keys (`GEMINI_API_KEY=key1,key2,key3`) with independent per-key AIMD leaky-bucket pacing (starting at `5.0s` / `12 RPM`).
 - **Dynamic Failover Cascades**: Automatically cascades rate-limited requests (`HTTP 429`) to Google production Flash endpoints (`gemini-flash-latest` &rarr; `gemini-flash-lite-latest`) with temporary cooldown tracking.
 
 ### Supported AI Providers
 
-| Provider                 | Default Model                | Environment Key     | Native PDF | Best For                                                                                  |
-| ------------------------ | ---------------------------- | ------------------- | :--------: | ----------------------------------------------------------------------------------------- |
-| 🔷 **Google Gemini**     | `gemini-3.5-flash`           | `GEMINI_API_KEY`    |    Yes     | **Primary Default Engine** (Free 1M tokens/day, multi-key rotation, 12 RPM / 5.0s pacing) |
-| 🧠 **Anthropic Claude**  | `claude-3-7-sonnet-20250219` | `ANTHROPIC_API_KEY` |    Yes     | High-precision reasoning (`LLM_PROVIDER=anthropic`)                                       |
-| ⚡ **Groq**              | `llama-3.3-70b-versatile`    | `GROQ_API_KEY`      |     No     | Sub-second inference speed (`LLM_PROVIDER=groq`)                                          |
-| 🦙 **Ollama**            | `llama3.1`                   | _(Local instance)_  |     No     | 100% offline air-gapped evaluation (`LLM_PROVIDER=ollama`)                                |
-| 🌐 **OpenAI-Compatible** | `gpt-4o-mini`                | `OPENAI_API_KEY`    |     No     | Any OpenAI `/chat/completions` endpoint (`LLM_PROVIDER=openai-compatible`)                |
+| Provider                 | Default Model                | Environment Key       | Native PDF | Best For                                                                                      |
+| ------------------------ | ---------------------------- | --------------------- | :--------: | --------------------------------------------------------------------------------------------- |
+| 🔷 **Google Gemini**     | `gemini-3.5-flash`           | `GEMINI_API_KEY`      |    Yes     | **Primary Default Engine** (AI Studio free tier, multi-key rotation, AIMD 5.0s→0.05s pacing) |
+| 🧠 **Anthropic Claude**  | `claude-3-7-sonnet-20250219` / `claude-3-5-haiku-20241022` | `ANTHROPIC_API_KEY` | Yes | High-precision reasoning (`LLM_PROVIDER=anthropic`) |
+| ⚡ **Groq**              | `llama-3.3-70b-versatile`    | `GROQ_API_KEY`      |     No     | Fast inference (`LLM_PROVIDER=groq`) |
+| 🦙 **Ollama**            | `llama3.1`                   | _(Local instance)_  |     No     | 100% offline air-gapped evaluation (`LLM_PROVIDER=ollama`) |
+| 🌐 **OpenAI-Compatible** | `gpt-4o-mini` / `gpt-4o`     | `GROQ_API_KEY` + `LLM_BASE_URL` | No | Any `/chat/completions` endpoint (`LLM_PROVIDER=openai-compatible`, override `SCREEN_MODEL`/`DRAFT_MODEL`) |
 
 > [!TIP]
 > Override stages independently: `SCREEN_PROVIDER=gemini`, `DRAFT_PROVIDER=anthropic`, `SCREEN_MODEL=gemini-3.5-flash`, `DRAFT_MODEL=claude-3-7-sonnet-20250219`.
@@ -471,10 +469,10 @@ The web dashboard is an interactive single-page application built with modern va
   - 🎙️ **Interviewing** (`interviewing`): Screening or technical interviews in progress.
   - 🎉 **Offer** (`offer`): Job offer received.
   - 📁 **Rejected / Archived** (`rejected`): Role archived or closed.
-- **Resume Studio**: Drag-and-drop resume upload with automated in-memory PDF/TXT text extraction, structured skill classification, candidate profile setup, and an adaptive 2-tier extraction fallback engine (8s Vercel / 14s standard timeout with deterministic local regex fallback).
+- **Resume Studio**: Drag-and-drop resume upload with automated in-memory PDF/TXT text extraction, structured skill classification, candidate profile setup, and a 2-tier extraction fallback engine (`8.5s` Vercel / `35.0s` standard timeout with deterministic local regex fallback).
 - **Smart Follow-Up Nudges**: Injects `⏳ Xd ago · Follow Up` badges on applied listings and generates context-aware follow-up notes with 1-click clipboard copy.
 - **Live SSE Pipeline Stream**: Streams real-time crawling and screening logs line-by-line via Server-Sent Events (`/api/pipeline/stream`).
-- **Real-Time Zero-Refresh Sync**: Synchronizes state cross-tab and cross-device via an adaptive 15-second heartbeat and version hashing (`/api/sync`), backed by proactive session token refresh and silent 401 retries.
+- **Real-Time Zero-Refresh Sync**: Synchronizes state cross-tab and cross-device via an adaptive 60-second idle-aware heartbeat (`HEARTBEAT_INTERVAL_MS = 60000`) and version hashing (`/api/sync`), backed by proactive session token refresh and silent 401 retries.
 - **CSV Export**: Instant 1-click download of your complete job pipeline (`out/tracker.csv`).
 
 ---
@@ -571,18 +569,18 @@ The scheduled workflow [`.github/workflows/daily.yml`](.github/workflows/daily.y
 
 ---
 
-## 💰 Free-Tier Operational Economics ($0.00 / Month)
+## 💰 Free-Tier Operational Footprint
 
-Job Hunter runs completely **Free ($0.00)** up to **300+ Daily Active Candidates** by operating strictly within free cloud allowances:
+For a **100-user reference deployment** (~1 digest/user/day), Job Hunter fits comfortably inside free-tier limits across core services (actual ceiling depends on each project's Gemini rate limit, and personal free `@gmail.com` SMTP caps at **500 emails/rolling 24h**):
 
-| Infrastructure Service     | Free Tier Allowance                  | Multi-User Consumption (100 Users) | Safety Margin Left      | Total Cost |
-| -------------------------- | ------------------------------------ | ---------------------------------- | ----------------------- | :--------: |
-| 🔷 **Google Gemini API**   | 1,000,000 Tokens/Day (AI Studio)     | ~120,000 Tokens/Day                | **88% Free Headroom**   | **$0.00**  |
-| ⚡ **Supabase PostgreSQL** | 500 MB Free Storage                  | ~48–62 MB (100 users × 300-row cap + `seen_archive`) | **~88% Free Headroom**  | **$0.00**  |
-| 🔐 **Supabase Auth**       | 50,000 Monthly Active Users          | 100 – 300 Active Candidates        | **99.4% Free Headroom** | **$0.00**  |
-| ▲ **Vercel Serverless**    | 100 GB-Hrs / 100K Invocations        | ~15,000 Invocations/Month          | **85% Free Headroom**   | **$0.00**  |
-| 🐙 **GitHub Actions**      | 2,000 Mins/Month (Public: Unlimited) | ~300 Mins/Month (10m/day)          | **85% Free Headroom**   | **$0.00**  |
-| ✉️ **Gmail SMTP Relay**    | 500 Emails/Day                       | ~100 Digest Emails/Day             | **80% Free Headroom**   | **$0.00**  |
+| Infrastructure Service     | Free Tier Allowance                  | Estimated Consumption (100 Users) | Key Bottleneck / Notes | Total Cost |
+| -------------------------- | ------------------------------------ | --------------------------------- | ---------------------- | :--------: |
+| 🔷 **Google Gemini API**   | Dynamic per-project AI Studio limits | ~100–200 requests/day             | Scales via multi-key CSV rotation, candidate BYOK, or Tier 1 billing | **$0.00**  |
+| ⚡ **Supabase PostgreSQL** | 500 MB Database Storage              | ~48–62 MB (100 users × 300-row cap + `seen_archive`) | Free tier pauses after **7 days** of zero DB activity (`daily.yml` runs daily) | **$0.00**  |
+| 🔐 **Supabase Auth**       | 50,000 Monthly Active Users          | 100 Active Candidates             | High MAU headroom on free tier | **$0.00**  |
+| ▲ **Vercel Serverless**    | Hobby (100 GB Bandwidth, Fluid Compute up to `300s` `maxDuration`) | Cached `/api/sync` (`45s` TTL, `60s` heartbeat) | Static UI + API gateway only; batch runs offload to GitHub Actions | **$0.00**  |
+| 🐙 **GitHub Actions**      | Unlimited (Public) / 2,000 mins/mo (Private Free) | Single shared crawl/day (~3–6 min/day) | Cron schedules are best-effort; public repos inactive for 60 days auto-disable | **$0.00**  |
+| ✉️ **Gmail SMTP Relay**    | **500 emails / rolling 24h** (free `@gmail.com`; **2,000/day** Google Workspace) | ~100 Digest Emails/Day | UI digests continue saving even if personal SMTP caps out | **$0.00**  |
 
 ---
 
@@ -653,7 +651,7 @@ job-hunter/
 ├── supabase/
 │   ├── schema.sql            # Atomic PostgreSQL schema with cascading FKs & Row-Level Security (RLS)
 │   └── teardown.sql          # Atomic, cascade-safe reset and migration teardown script
-├── tests/                    # 650 automated test cases (643 unit/integration + 7 Playwright) with 92% coverage
+├── tests/                    # 659 automated tests (652 unit/integration + 7 Playwright) with ~92% coverage
 │   ├── conftest.py           # Shared Pytest fixtures & mock configuration
 │   ├── test_app.py           # Web dashboard routes & error handling tests
 │   ├── test_auth.py          # Supabase auth token verification & protected endpoint tests
@@ -671,7 +669,7 @@ job-hunter/
 │   ├── ci.yml                # CI test matrix (Python 3.9-3.12), linting, typing & coverage gates
 │   └── daily.yml             # Scheduled daily morning batch crawler & email briefing
 ├── config.yaml               # Deterministic filter rules & LLM batch thresholds
-├── companies.yaml            # 114+ curated company boards across 9 ATS engines
+├── companies.yaml            # 111 curated company boards across 4 active seed ATS feeds
 ├── app.py                    # Local WSGI development server
 └── auto.py                   # Master cross-platform pipeline launcher script
 ```
@@ -694,7 +692,7 @@ job-hunter/
 - **Secret Separation**: The administrative `SUPABASE_SERVICE_ROLE_KEY` is reserved exclusively for the scheduled GitHub Actions worker and is never returned by API routes or included in frontend assets.
 - **Memory-Only Processing**: Uploaded resumes are parsed in-memory; raw binary files are not persisted to disk. Extracted text context is stored within the candidate's account.
 - **Automatic Credential Scrubbing**: Profile updates automatically purge sensitive credentials (`api_key`, `token`, `secret`, `password`) to prevent storage in profiles.
-- **Header-Based Secret Transport**: Google Gemini requests transport API keys exclusively via `x-goog-api-key` HTTP request headers rather than URL query parameters, preventing secret exposure in proxy server logs and referrer headers.
+- **Header + REST Credential Transport**: Google Gemini requests send the API key via `x-goog-api-key` headers alongside standard REST query auth (`params={"key": key}`), while Anthropic/Groq/OpenAI-compatible clients transmit credentials strictly via HTTP headers.
 - **Defensive Prompt Injection Mitigation**: Job descriptions are isolated within `<untrusted_job_description>` XML tags in screening and drafting pipelines, paired with strict system prompt defenses that instruct models to treat job text strictly as data and ignore embedded prompt overrides.
 - **Thread-Safe Key Propagation**: In multi-user setups, candidate-specific API keys are passed directly through function parameters rather than mutating process-level `os.environ["GEMINI_API_KEY"]`, guaranteeing thread safety and eliminating cross-tenant key leakage.
 - **RFC-Compliant Email Deliverability**: Digest emails include standard `Message-ID`, `Date`, `Auto-Submitted: auto-generated`, and `Precedence: bulk` headers alongside clean plain-text alternatives to prevent spam classification.
@@ -706,7 +704,7 @@ job-hunter/
 
 ## Automated Test Suite & Quality Verification
 
-Run the **all-in-one unified verification pipeline** locally (**650 automated tests: 643 unit/integration + 7 Playwright**, 92% coverage) in **one single command**:
+Run the **all-in-one unified verification pipeline** locally (**659 automated tests: 652 unit/integration + 7 Playwright**, `~92%` coverage) in **one single command**:
 
 ```bash
 # Unified Pipeline: Runs Ruff Linting + Mypy Static Typing + Full Pytest Suite + Code Coverage in one command:
@@ -747,7 +745,7 @@ python run_tests.py -k "resume"
 | **1. Unified Verification**      | `python run_tests.py`                 | **All 4 gates pass** (Ruff, Mypy, Pytest, Coverage)      | Verified |
 | **2. Static Type Checker**       | `python run_tests.py --mypy-only`     | Zero type errors across all 43 source files              | Verified |
 | **3. Code Style & Linter**       | `python run_tests.py --ruff-only`     | All checks passed (0 errors)                             | Verified |
-| **4. Full Automated Test Suite** | `python run_tests.py --tests-only`    | **650 passed tests** with 100% success rate              | Verified |
+| **4. Full Automated Test Suite** | `python run_tests.py --tests-only`    | **659 passed tests** with 0 skipped, ~92% coverage       | Verified |
 | **5. Offline Smoke Test**        | `jobhunt run --mock --scorer keyword` | Scans 11 mock jobs, writes `out/digest.html`             | Verified |
 | **6. Live ATS Board Auditor**    | `jobhunt verify --workers 10`         | Verifies live HTTP connectivity across `companies.yaml`  | Verified |
 | **7. Live Gemini Screening**     | `jobhunt run --strict-llm`            | Screens top live postings with Google Gemini 3.5 Flash   | Verified |
@@ -759,7 +757,7 @@ python run_tests.py -k "resume"
 
 The repository includes a comprehensive 19-document technical documentation suite (4 root guides + 15 architectural manuals in `docs/`):
 
-- **[Product Audit & Valuation Walkthrough](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)**: Definitive India-first product analysis, 2026 hiring research, hackathon defense scripts, capstone blueprints, and SaaS valuation.
+- **[Technical Architecture Audit & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)**: Codebase-verified technical audit, external 2026 market benchmarks, and real infrastructure constraints.
 - **[Setup Guide](docs/SETUP.md)**: Detailed step-by-step local installation and cloud setup instructions.
 - **[Deployment Guide](docs/DEPLOYMENT.md)**: 100% Free Production Cloud Deployment on Vercel and Supabase.
 - **[User Guide](docs/GUIDE.md)**: Personal utility workflows, daily routines, and configuration recipes.

@@ -524,7 +524,7 @@ def api_resume_upload():
 
     memory = SupabaseMemory(token=token)
 
-    # Perform AI Candidate Profile Extraction with responsive safety timeout (8.5s on Vercel to stay within 10s serverless limit, 35.0s standard)
+    # Perform AI Candidate Profile Extraction with responsive safety timeout (8.5s on Vercel for UI responsiveness, 35.0s standard)
     parsed_profile = None
     is_vercel = os.environ.get("VERCEL") == "1"
     extraction_timeout = 8.5 if is_vercel else 35.0

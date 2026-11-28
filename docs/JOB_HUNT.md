@@ -2,7 +2,7 @@
 
 This document contains the foundational specification prompt for **Job Hunter**, detailing the system requirements, ATS endpoints, prefiltering logic, LLM stages, data schemas, and design constraints.
 
->  *For product analysis & valuation, see [PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md).*  
+>  *For the technical audit & market benchmarks, see [PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md).*  
 >  *For user setup instructions, see [SETUP.md](SETUP.md).*  
 >  *For the personal utility usage guide, see [GUIDE.md](GUIDE.md).*  
 >  *For the web dashboard details, see [DASHBOARD.md](DASHBOARD.md).*  
@@ -90,7 +90,7 @@ jobhunt/
 
 Two stages for token and rate efficiency:
 
-- **Screen** — batch ~8 jobs per call, truncate each JD to ~1000 chars, return JSON array of `{job_id, score, reason}`. Default: **Google Gemini** (`gemini-3.5-flash`, 1M tokens/day free) for high throughput.
+- **Screen** — batch ~10 jobs per call (configured in `config.yaml` via `screen_batch_size: 10`), truncate each JD to ~1000 chars, return JSON array of `{job_id, score, reason}`. Default: **Google Gemini** (`gemini-3.5-flash`).
 - **Draft** — only for jobs above the score threshold. Send ~6000 chars of JD, return `{fit_summary, india_eligibility, job_type, salary_range_inr, best_project, tailored_bullets[], matching_skills[], gaps[], cover_note, cold_outreach, referral_request, questions_to_ask[]}`. Default: **Google Gemini** (`gemini-3.5-flash`).
 
 ### Provider Architecture
@@ -107,13 +107,13 @@ Default engine is **Google Gemini** (`GEMINI_API_KEY`). Override via `LLM_PROVID
 
 - `--mock` flag runs fixtures through real parsers with zero network requests.
 - `--scorer keyword` provides offline dev scoring without API keys.
-- Comprehensive test suite in `tests/` (**650 automated tests: 643 unit/integration + 7 Playwright**, 92% statement coverage) covering batching, parsing, store persistence, prompt injection defense, thread safety, and mock funnel assertions.
+- Comprehensive test suite in `tests/` (**659 automated tests: 652 unit/integration + 7 Playwright**, `~92%` statement coverage) covering batching, parsing, store persistence, prompt injection defense, thread safety, and mock funnel assertions.
 
 ---
 
 ## Documentation Links
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, module breakdown, and data pipelines.
 - **[SETUP.md](SETUP.md)** — Beginner installation guide.
 - **[GUIDE.md](GUIDE.md)** — Personal utility & cloud automation guide.

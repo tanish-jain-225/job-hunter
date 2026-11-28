@@ -21,7 +21,14 @@ def parse_smartrecruiters(slug: str, company: str, body: Any) -> list[Job]:
             continue
         try:
             loc = j.get("location") or {}
-            loc_str = loc.get("city") or loc.get("country") or "" if isinstance(loc, dict) else str(loc or "")
+            if isinstance(loc, dict):
+                city = str(loc.get("city") or "").strip()
+                country = str(loc.get("country") or "").strip()
+                loc_str = ", ".join(p for p in (city, country) if p)
+                if loc.get("remote"):
+                    loc_str = f"{loc_str} (Remote)" if loc_str else "Remote"
+            else:
+                loc_str = str(loc or "")
             jid = j.get("id")
             ad = j.get("jobAd") or {}
             raw_url = (j.get("applyUrl") or ad.get("applyUrl")) if isinstance(ad, dict) else j.get("applyUrl")

@@ -108,8 +108,8 @@ Job Hunter enforces rigorous security controls across every tier of the applicat
 ### 13. Thread-Safe Multi-Tenant API Key Propagation
 - Candidate-specific API keys are passed directly through function call stacks rather than mutating process-level `os.environ["GEMINI_API_KEY"]`, guaranteeing strict thread safety and eliminating cross-tenant key leakage during concurrent web worker requests.
 
-### 14. Header-Based Secret Transport
-- Google Gemini API requests transport credentials exclusively via HTTP request headers (`x-goog-api-key`) rather than URL query parameters, preventing secret exposure in proxy server logs, browser histories, or HTTP referrers.
+### 14. Header & Multi-Provider Secret Transport
+- Google Gemini API requests include the `x-goog-api-key` HTTP request header alongside standard REST key handling (`params={"key": key}` in `GeminiProvider._post`), while Anthropic and Groq/OpenAI-compatible clients transmit credentials strictly via HTTP headers (`x-api-key` / `Authorization: Bearer`) and never mutate process-wide environment variables.
 
 ### 15. Content Security Policy (CSP) & Hardened HTTP Headers
 The Flask backend (`jobhunt/web/__init__.py`) enforces strict HTTP security headers on all responses:
@@ -127,7 +127,7 @@ The Flask backend (`jobhunt/web/__init__.py`) enforces strict HTTP security head
 
 ## Related Documentation
 
-- **[Product Audit & Valuation](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[Technical Architecture Audit & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[System Architecture](docs/ARCHITECTURE.md)** — System architecture, module breakdown, and data pipelines.
 - **[Setup Guide](docs/SETUP.md)** — Step-by-step local and production setup.
 - **[Deployment Guide](docs/DEPLOYMENT.md)** — Free-tier cloud production deployment on Vercel and Supabase.

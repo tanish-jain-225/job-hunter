@@ -117,8 +117,8 @@ def _process_single_user(
         user_targets = user.get("target_keywords") or []
         if user_targets and isinstance(user_targets, list):
             user_filters["include_titles"] = [t for t in user_targets if t]
-        user_excludes = user.get("exclude_keywords") or []
-        if user_excludes and isinstance(user_excludes, list):
+        user_excludes = user.get("exclude_keywords")
+        if isinstance(user_excludes, list) and (user_excludes or (user_targets and isinstance(user_targets, list))):
             user_filters["exclude_titles"] = [t for t in user_excludes if t]
 
         preferred_locs = user.get("preferred_locations") or []
@@ -153,7 +153,7 @@ def _process_single_user(
 
         base_seen_file = cfg.get("seen_file", "state/seen.json")
         if total_users > 1 and memory.is_configured:
-            email_digest = hashlib.sha256(user_email.encode("utf-8")).hexdigest()[:12]
+            email_digest = hashlib.md5(user_email.strip().lower().encode("utf-8")).hexdigest()[:12]
             user_seen_file = str(Path(base_seen_file).parent / f"seen_{email_digest}.json")
         else:
             user_seen_file = str(base_seen_file)
@@ -248,21 +248,25 @@ def _process_single_user(
                     batch_state["shared_llm_exhausted"] and not candidate_api_key and not strict_llm
                 )
             top_draft = [j for j in shortlist[:1] if (j.score or 0) >= 7.5]
-            if top_draft and scorer != "keyword" and not mock and not skip_draft_pool:
-                try:
-                    d_provider, d_model = resolve("draft")
-                    print(f"  Drafting top application kit via {d_provider.name}/{d_model} for #{top_draft[0].job_id}...")
-                    llm.draft(
-                        top_draft,
-                        profile_dict,
-                        jd_chars=int(cfg.get("draft_jd_chars", 7000)),
-                        provider=d_provider,
-                        model=d_model,
-                        delay_seconds=float(cfg.get("llm_delay_seconds", 0.0)),
-                        api_key=candidate_api_key,
-                    )
-                except Exception as e:
-                    print(f"  ! Drafting error ({e}). Using standard kit drafts.")
+            if top_draft and scorer != "keyword" and not mock:
+                if not skip_draft_pool:
+                    try:
+                        d_provider, d_model = resolve("draft")
+                        print(f"  Drafting top application kit via {d_provider.name}/{d_model} for #{top_draft[0].job_id}...")
+                        llm.draft(
+                            top_draft,
+                            profile_dict,
+                            jd_chars=int(cfg.get("draft_jd_chars", 7000)),
+                            provider=d_provider,
+                            model=d_model,
+                            delay_seconds=float(cfg.get("llm_delay_seconds", 0.0)),
+                            api_key=candidate_api_key,
+                        )
+                    except Exception as e:
+                        print(f"  ! Drafting error ({e}). Using standard kit drafts.")
+                for dj in top_draft:
+                    if not isinstance(dj.draft, dict) or not str(dj.draft.get("fit_summary") or "").strip():
+                        dj.draft = llm.build_standard_draft_kit(dj, profile_dict)
 
             st.record(scored_jobs, emailed=False)
         else:
@@ -519,7 +523,7 @@ def run_multi_user_pipeline(
             len(_get_active_api_keys("groq")),
             len(_get_active_api_keys("anthropic")),
         )
-        worker_count = min(12, max(4, key_pool_size * 4))
+        worker_count = min(6, max(2, key_pool_size * 2))
 
     batch_state: dict[str, Any] = {
         "lock": threading.Lock(),

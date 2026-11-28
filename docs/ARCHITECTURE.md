@@ -14,8 +14,8 @@ Welcome to the **Job Hunter** developer architecture and onboarding guide. This 
 
 ### Core Tenets
 1. **The Hunter Never Fires Without Authorization**: The agent scouts, scores, and drafts—it never auto-submits applications. Final submission is always user-authorized.
-2. **Zero-Cost Deterministic Filtering Before AI**: Heavy regex and location filters run before LLM invocation, saving ~99% of LLM token costs.
-3. **Resilient Multi-Tier AI Provider Strategy**: Google Gemini 3.5 Flash is the default intelligence engine with circular multi-key CSV rotation, independent 15 RPM leaky-bucket throttling, and dynamic fallback cascades to `gemini-flash-latest` and `gemini-flash-lite-latest`.
+2. **Zero-Cost Deterministic Filtering Before AI**: Heavy regex and location filters run before LLM invocation, dramatically reducing LLM token spend.
+3. **Resilient Multi-Tier AI Provider Strategy**: Google Gemini 3.5 Flash is the default intelligence engine with circular multi-key CSV rotation, per-key AIMD adaptive throttling (`5.0s` / `12 RPM` baseline ramping down to `0.05s` on paid tiers), and dynamic fallback cascades to `gemini-flash-latest` and `gemini-flash-lite-latest`.
 4. **Responsive Fluid Layout**: The frontend uses responsive Flexbox-based styling and mobile breakpoints for compact viewports.
 5. **Multi-Tenant Security by Default**: PostgreSQL Row-Level Security and authenticated route guards protect tenant data. The current database key is normalized email; immutable user-ID tenancy remains a hardening task.
 6. **Resilient Session & Offline Token Architecture**: The backend supports sub-millisecond offline HMAC-SHA256 signature verification via `SUPABASE_JWT_SECRET` with zero external network hops, immune to rate limits. The frontend client pairs this with proactive token refresh (<90s expiry) and automatic silent 401 retry.
@@ -26,7 +26,7 @@ Welcome to the **Job Hunter** developer architecture and onboarding guide. This 
 
 ```mermaid
 flowchart TD
-    subgraph S1["1. Public ATS Scouting Engine (114+ Boards)"]
+    subgraph S1["1. Public ATS Scouting Engine (111 Curated Boards)"]
         A1["Greenhouse"] & A2["Lever"] & A3["Ashby"]
         A4["Workable"] & A5["SmartRecruiters"] & A6["BambooHR"]
         A7["Recruitee"] & A8["Breezy HR"] & A9["Pinpoint & Custom Boards"]
@@ -104,7 +104,7 @@ job-hunter/
 │   ├── LAUNCH_READINESS.md      # Launch audit and production readiness checklist
 │   ├── METRICS.md               # Capacity, cost, and operational metrics
 │   ├── MULTI_USER.md            # Multi-tenant batch execution architecture
-│   ├── PRODUCT_ANALYSIS_WALKTHROUGH.md # Definitive India-first product audit, 2026 research & SaaS valuation
+│   ├── PRODUCT_ANALYSIS_WALKTHROUGH.md # Technical audit, external benchmarks & infrastructure constraints
 │   ├── SETUP.md                 # Step-by-step installation and configuration guide
 │   └── TROUBLESHOOTING.md       # Diagnostic guide for common errors and rate limits
 ├── jobhunt/                     # Core Python Package (0 Mypy errors across all source files)
@@ -171,7 +171,7 @@ job-hunter/
 │       ├── navbar.html          # Navigation header, brand mark, and user context pill
 │       ├── onboarding.html      # Legacy setup stub maintained for DOM backwards compatibility (wizard removed)
 │       └── profile_settings.html # 3-step settings modal: (1) Resume & automatic AI extraction, (2) Criteria review, (3) Alerts & Save
-├── tests/                       # Automated Test Suite (650 passing tests: 643 unit/integration + 7 Playwright E2E, 92% coverage)
+├── tests/                       # Automated Test Suite (659 passing tests: 652 unit/integration + 7 Playwright E2E, ~92% coverage)
 │   ├── conftest.py              # Pytest fixtures, mock state, and thread-safe provider reset
 │   ├── test_production_readiness_hardening.py # Thread-safe API keys, prompt isolation, alias caching, mailer RFC headers
 │   ├── test_coverage_90_perfection.py # Strict >=90% line coverage enforcement & edge case hardening
@@ -211,28 +211,26 @@ The web backend avoids global application instances by utilizing Flask's Applica
 - Configures security headers (`Content-Security-Policy`, `Permissions-Policy`, `X-Content-Type-Options`) and rate limiters (`flask-limiter`).
 
 ### 2. Strategy Pattern for AI Intelligence (`jobhunt.providers`)
-The `LLMProvider` abstract base class decouples pipeline logic from specific model SDKs:
-- **`GeminiProvider`**: Primary production engine with circular multi-key alternation (`_GEMINI_KEY_COUNTER`), independent per-key 15 RPM leaky-bucket throttling, and dynamic fallback cascades (`gemini-3.5-flash` $\rightarrow$ `gemini-flash-latest` $\rightarrow$ `gemini-flash-lite-latest`).
-- **`ClaudeProvider`**: Optional Anthropic drop-in using native PDF document blocks.
-- **`GroqProvider`**: Ultra-fast Llama-3.3-70B inference.
-- **`OllamaProvider`**: 100% offline, local air-gapped inference.
-- **`OpenAICompatibleProvider`**: Standard `/v1/chat/completions` endpoint integration.
+The `Provider` abstract base class decouples pipeline logic from specific model SDKs:
+- **`GeminiProvider`**: Primary production engine with circular multi-key alternation (`_GEMINI_KEY_COUNTER`), per-key AIMD adaptive throttling (`5.0s` / `12 RPM` baseline), and dynamic fallback cascades (`gemini-3.5-flash` $\rightarrow$ `gemini-flash-latest` $\rightarrow$ `gemini-flash-lite-latest`).
+- **`AnthropicProvider`**: Optional Anthropic Claude integration supporting native PDF document blocks (`LLM_PROVIDER=anthropic`).
+- **`GroqProvider`**: Fast inference via Groq (`LLM_PROVIDER=groq`, subclasses `OpenAICompatProvider`).
+- **`OllamaProvider`**: 100% offline, local inference (`LLM_PROVIDER=ollama`).
+- **`OpenAICompatProvider`**: Standard `/chat/completions` endpoint integration (`LLM_PROVIDER=openai-compatible`, uses `LLM_BASE_URL` + `GROQ_API_KEY`).
 
-### 3. Dual Storage Abstraction (`LocalMemory` vs `SupabaseMemory`)
+### 3. Dual Storage Abstraction (`Store` vs `SupabaseMemory`)
 The storage layer adapts transparently based on environment configuration:
-- **Local Mode** (`seen.json` + `tracker.csv`): 100% database-free, zero-setup JSON store with file-locking semantics for personal desktop workflows.
-- **Cloud Mode** (`SupabaseMemory`): PostgreSQL backend utilizing client JWT tokens for Row-Level Security (RLS), enabling multi-user SaaS deployments where each candidate's data is strictly isolated.
+- **Local Mode (`Store` — `seen.json` + `tracker.csv`)**: Database-free JSON store with atomic swap writes for personal desktop workflows.
+- **Cloud Mode (`SupabaseMemory`)**: PostgreSQL backend utilizing client JWT tokens for Row-Level Security (RLS), enabling multi-user deployments where each candidate's data is isolated.
 
 ### 4. Extensible ATS Crawler Registry (`@register_ats`)
-Adding support for a new ATS requires writing a single parser decorated with `@register_ats("platform_name")`:
+Adding support for a new ATS requires decorating a parser in `jobhunt/parsers/` with `@register_ats(name, url_template)`:
 ```python
-@register_ats("greenhouse")
-def fetch_greenhouse(slug: str, session: requests.Session) -> list[Job]:
-    url = f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true"
-    resp = session.get(url, timeout=15)
+@register_ats("greenhouse", "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true")
+def parse_greenhouse(slug: str, company: str, body: Any) -> list[Job]:
     ...
 ```
-The registry prevents duplicate registrations with warnings, handles URL auto-detection via `detect_ats_from_url()`, and includes built-in pagination support for high-volume enterprise platforms (SmartRecruiters offset pagination, Workable nextPage token cursor) alongside multi-currency salary regex extraction (`extract_salary_hint`).
+The registry prevents unintended duplicate registrations with warnings, handles URL auto-detection via `detect_ats_from_url()`, and supports paginated fetching for enterprise platforms (SmartRecruiters offset pagination, Workable cursor pagination) alongside multi-currency salary extraction (`extract_salary_hint`).
 
 ---
 
@@ -309,7 +307,7 @@ ruff check .
 
 ## Related Documentation
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[README.md](../README.md)** — Project homepage, architecture diagrams & live links.
 - **[GUIDE.md](GUIDE.md)** — Personal utility & cloud automation workflows.
 - **[SETUP.md](SETUP.md)** — Step-by-step local and production setup.

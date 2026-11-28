@@ -154,7 +154,7 @@ def api_sync():
     }
 
     # Fetch active in-memory pipeline state or sync latest remote run from Supabase
-    pipe_state = get_user_pipeline_state(email)
+    pipe_state = get_user_pipeline_state(email, token=token)
     req_dispatched_at = request.args.get("dispatched_at", type=float)
     dispatched_at = req_dispatched_at or pipe_state.get("dispatched_at") or 0.0
     if req_dispatched_at and not pipe_state.get("dispatched_at"):
@@ -188,6 +188,17 @@ def api_sync():
                 remote_status = str(last_run.get("status") or "").lower()
                 remote_is_active = remote_status in {"queued", "running", "dispatched", "in_progress"}
 
+                gh_token = (
+                    os.environ.get("GH_TOKEN")
+                    or os.environ.get("GITHUB_TOKEN")
+                    or os.environ.get("GITHUB_PAT")
+                    or ""
+                ).strip()
+                v_owner = os.environ.get("VERCEL_GIT_REPO_OWNER")
+                v_slug = os.environ.get("VERCEL_GIT_REPO_SLUG")
+                v_repo = f"{v_owner}/{v_slug}" if (v_owner and v_slug) else None
+                repo_name = (os.environ.get("GITHUB_REPOSITORY") or v_repo or "").strip()
+
                 if is_newer and remote_status in {"failed", "error"}:
                     run_logs = last_run.get("logs") or "Cloud Radar failed while processing this run."
                     pipe_state["running"] = False
@@ -211,8 +222,8 @@ def api_sync():
                     pipe_state["step"] = "running"
                     pipe_state["mode"] = "github_actions"
                     pipe_state["message"] = "Cloud Radar is running. Results will appear when screening is complete."
-                elif dispatched_at and (time.time() - dispatched_at) > 180:
-                    # Do not claim success when the worker status cannot be correlated.
+                elif dispatched_at and (time.time() - dispatched_at) > 900:
+                    # Hard ceiling (15 minutes) even if workflow polling still shows active.
                     run_logs = "Cloud Radar status timed out. Check GitHub Actions for the worker result."
                     pipe_state["running"] = False
                     pipe_state["step"] = "error"
@@ -221,104 +232,109 @@ def api_sync():
                     set_user_pipeline_state(email, running=False, step="error", message=run_logs, exit_code=1)
                 elif pipe_state.get("running"):
                     # Check GitHub Actions API for live workflow execution state
-                    gh_token = (
-                        os.environ.get("GH_TOKEN")
-                        or os.environ.get("GITHUB_TOKEN")
-                        or os.environ.get("GITHUB_PAT")
-                        or ""
-                    ).strip()
-                    if gh_token:
-                        v_owner = os.environ.get("VERCEL_GIT_REPO_OWNER")
-                        v_slug = os.environ.get("VERCEL_GIT_REPO_SLUG")
-                        v_repo = f"{v_owner}/{v_slug}" if (v_owner and v_slug) else None
-                        repo_name = (
-                            os.environ.get("GITHUB_REPOSITORY") or v_repo or ""
-                        ).strip()
+                    gh_confirmed = False
+                    if gh_token and repo_name:
+                        try:
+                            import requests
 
-                        if repo_name:
-                            try:
-                                import requests
+                            now_ts = time.time()
+                            cached_ts, cached_runs = _GH_STATUS_CACHE.get(repo_name, (0.0, []))
+                            runs_data = []
 
-                                now_ts = time.time()
-                                cached_ts, cached_runs = _GH_STATUS_CACHE.get(repo_name, (0.0, []))
-                                runs_data = []
-
-                                if now_ts - cached_ts < 15.0 and cached_runs:
-                                    runs_data = cached_runs
-                                else:
-                                    gh_url = (
-                                        f"https://api.github.com/repos/{repo_name}/actions/workflows/daily.yml/runs?per_page=1"
-                                    )
-                                    gh_headers = {
-                                        "Authorization": f"Bearer {gh_token}",
-                                        "Accept": "application/vnd.github+json",
-                                        "User-Agent": "Job-Hunter-Web-App",
-                                    }
-                                    gh_r = requests.get(gh_url, headers=gh_headers, timeout=4)
-                                    if gh_r.status_code == 200:
-                                        runs_data = gh_r.json().get("workflow_runs", [])
-                                        _GH_STATUS_CACHE[repo_name] = (now_ts, runs_data)
-                                    else:
-                                        logger.warning("GitHub Actions run polling returned %s", gh_r.status_code)
-                            except Exception as gh_e:
-                                logger.warning("Could not fetch GitHub Actions status: %s", gh_e)
-
-                            if runs_data:
-                                top_run = runs_data[0]
-                                run_created_raw = str(
-                                    top_run.get("run_started_at") or top_run.get("created_at") or ""
+                            if now_ts - cached_ts < 15.0 and cached_runs:
+                                runs_data = cached_runs
+                            else:
+                                gh_url = (
+                                    f"https://api.github.com/repos/{repo_name}/actions/workflows/daily.yml/runs?per_page=10"
                                 )
-                                is_gh_newer = True
-                                if run_created_raw and dispatched_at:
-                                    try:
-                                        from datetime import datetime
+                                gh_headers = {
+                                    "Authorization": f"Bearer {gh_token}",
+                                    "Accept": "application/vnd.github+json",
+                                    "User-Agent": "Job-Hunter-Web-App",
+                                }
+                                gh_r = requests.get(gh_url, headers=gh_headers, timeout=4)
+                                if gh_r.status_code == 200:
+                                    runs_data = gh_r.json().get("workflow_runs", [])
+                                    _GH_STATUS_CACHE[repo_name] = (now_ts, runs_data)
+                                else:
+                                    logger.warning("GitHub Actions run polling returned %s", gh_r.status_code)
+                        except Exception as gh_e:
+                            logger.warning("Could not fetch GitHub Actions status: %s", gh_e)
 
+                        if runs_data:
+                            from datetime import datetime
+
+                            selected_run = None
+                            if dispatched_at:
+                                matching_runs = []
+                                for r in runs_data:
+                                    run_created_raw = str(
+                                        r.get("run_started_at") or r.get("created_at") or ""
+                                    )
+                                    if not run_created_raw:
+                                        continue
+                                    try:
                                         clean_gh_ts = run_created_raw.replace("Z", "+00:00")
                                         gh_dt = datetime.fromisoformat(clean_gh_ts).timestamp()
-                                        if gh_dt < (dispatched_at - 10):
-                                            is_gh_newer = False
+                                        if gh_dt >= (dispatched_at - 15):
+                                            matching_runs.append((r.get("event") == "workflow_dispatch", gh_dt, r))
                                     except Exception:
-                                        pass
+                                        matching_runs.append((r.get("event") == "workflow_dispatch", 0.0, r))
+                                if matching_runs:
+                                    matching_runs.sort(key=lambda item: (item[0], item[1]), reverse=True)
+                                    selected_run = matching_runs[0][2]
+                            else:
+                                selected_run = runs_data[0]
 
-                                if not is_gh_newer:
+                            if not selected_run:
+                                pipe_state["running"] = True
+                                pipe_state["step"] = "running"
+                                pipe_state["message"] = (
+                                    "Cloud Radar: Workflow dispatching in GitHub Actions cloud..."
+                                )
+                            else:
+                                gh_confirmed = True
+                                top_run = selected_run
+                                gh_status = top_run.get("status")  # queued, in_progress, completed
+                                gh_conclusion = top_run.get("conclusion")  # success, failure, etc.
+                                if gh_status in ("queued", "in_progress"):
                                     pipe_state["running"] = True
                                     pipe_state["step"] = "running"
                                     pipe_state["message"] = (
-                                        "Cloud Radar: Workflow dispatching in GitHub Actions cloud..."
+                                        f"Cloud Radar ({gh_status}): Crawling 111 ATS company boards in GitHub Actions cloud..."
                                     )
-                                else:
-                                    gh_status = top_run.get("status")  # queued, in_progress, completed
-                                    gh_conclusion = top_run.get("conclusion")  # success, failure, etc.
-                                    if gh_status in ("queued", "in_progress"):
-                                        pipe_state["running"] = True
-                                        pipe_state["step"] = "running"
+                                elif gh_status == "completed":
+                                    if gh_conclusion == "success":
+                                        pipe_state["running"] = False
+                                        pipe_state["step"] = "completed"
                                         pipe_state["message"] = (
-                                            f"Cloud Radar ({gh_status}): Crawling 114+ ATS company boards in GitHub Actions cloud..."
+                                            "Cloud Radar completed! 111 company boards crawled and candidate fits evaluated."
                                         )
-                                    elif gh_status == "completed":
-                                        if gh_conclusion == "success":
-                                            pipe_state["running"] = False
-                                            pipe_state["step"] = "completed"
-                                            pipe_state["message"] = (
-                                                "Cloud Radar completed! 114+ company boards crawled and candidate fits evaluated."
-                                            )
-                                            pipe_state.pop("dispatched_at", None)
-                                            set_user_pipeline_state(
-                                                email,
-                                                running=False,
-                                                step="completed",
-                                                message=pipe_state["message"],
-                                            )
-                                        else:
-                                            pipe_state["running"] = False
-                                            pipe_state["step"] = "error"
-                                            pipe_state["message"] = (
-                                                f"GitHub Actions completed with status: {gh_conclusion}"
-                                            )
-                                            pipe_state.pop("dispatched_at", None)
-                                            set_user_pipeline_state(
-                                                email, running=False, step="error", message=pipe_state["message"]
-                                            )
+                                        pipe_state.pop("dispatched_at", None)
+                                        set_user_pipeline_state(
+                                            email,
+                                            running=False,
+                                            step="completed",
+                                            message=pipe_state["message"],
+                                        )
+                                    else:
+                                        pipe_state["running"] = False
+                                        pipe_state["step"] = "error"
+                                        pipe_state["message"] = (
+                                            f"GitHub Actions completed with status: {gh_conclusion}"
+                                        )
+                                        pipe_state.pop("dispatched_at", None)
+                                        set_user_pipeline_state(
+                                            email, running=False, step="error", message=pipe_state["message"]
+                                        )
+
+                    if not gh_confirmed and dispatched_at and (time.time() - dispatched_at) > 180:
+                        run_logs = "Cloud Radar status timed out. Check GitHub Actions for the worker result."
+                        pipe_state["running"] = False
+                        pipe_state["step"] = "error"
+                        pipe_state["message"] = run_logs
+                        pipe_state.pop("dispatched_at", None)
+                        set_user_pipeline_state(email, running=False, step="error", message=run_logs, exit_code=1)
         except Exception:
             pass
 
@@ -687,7 +703,7 @@ def api_run():
             gh_resp = requests.post(gh_url, json=gh_payload, headers=gh_headers, timeout=8)
             if gh_resp.status_code in (200, 204):
                 _GH_STATUS_CACHE.pop(repo_name, None)
-                msg = "Autonomous Radar dispatched to GitHub Actions! Crawling 114+ company boards in the cloud..."
+                msg = "Autonomous Radar dispatched to GitHub Actions! Crawling 111 company boards in the cloud..."
                 dispatched_time = time.time()
                 set_user_pipeline_state(
                     email,
@@ -736,7 +752,7 @@ def api_run():
         gh_actions_url = (
             f"https://github.com/{repo_name}/actions/workflows/daily.yml" if repo_name else "https://github.com"
         )
-        msg = "Cloud Radar: GitHub Actions is ready to crawl 114+ live boards. Triggering workflow..."
+        msg = "Cloud Radar: GitHub Actions is ready to crawl 111 live boards. Triggering workflow..."
         return jsonify(
             {
                 "status": "need_github_dispatch",

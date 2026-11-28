@@ -5,19 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [1.2.5] — 2026-11-14
+## [1.2.5] — 2026-11-28
 
 ### Added & Optimized
-- **Automated Radar Cloud Scheduler Optimization (`.github/workflows/daily.yml`)**:
-  - Re-scheduled daily automated radar workflow to **`08:17 UTC` (`01:47 PM IST`)** via `cron: '17 8 * * *'`, synchronizing runs with the 1:30 PM IST Gemini API 24-hour daily quota renewal window.
-  - Eccentric prime minute offset (`:17`) bypasses top-of-the-hour and half-hour GitHub Actions runner queue spikes.
-  - Aligns delivery with active Indian recruiter afternoon desk review windows (02:00 PM – 04:00 PM IST).
-- **Candidate Profile State Preservation & Narrative Persistence (`jobhunt/memory.py`, `jobhunt/memory_codec.py`, `jobhunt/web/routes/profile.py`)**:
-  - Full bidirectional persistence of candidate contact and narrative fields: Phone, Candidate Email, LinkedIn, GitHub, Profile Summary, Profile Text, and Graduation Year across sessions in both local storage (`profile.json`) and Supabase PostgreSQL.
-- **Universal Multi-Domain Career Intelligence Engine (`jobhunt/llm_utils.py`, `jobhunt/llm.py`)**:
-  - Dynamic multi-domain role synthesis across 10 career families (Product, Design, Data, AI/ML, Marketing, Sales, Finance, HR, Operations, Legal, and Engineering) with domain search isolation.
+- **Automated Radar Cloud Scheduler (`daily.yml`)**:
+  - Scheduled daily automated radar workflow at **`08:17 UTC` (`01:47 PM IST`)** via `cron: '17 8 * * *'`, removed redundant double-crawl `jobhunt verify || true` before `multi-run`, and upgraded GitHub Actions run correlation (`per_page=10`, active run timeout `900s`, unconfirmed dispatch timeout `180s`).
+- **End-to-End Pipeline, Parser & Multi-Tenant Hardening (`jobhunt/llm.py`, `jobhunt/llm_utils.py`, `jobhunt/multi.py`, `jobhunt/cli.py`, `jobhunt/fetch.py`, `jobhunt/memory_codec.py`, `jobhunt/digest.py`, `static/js/app.js`)**:
+  - Compacted LLM profile payloads via `_compact_profile_for_llm()`, added partial split micro-batch failover (`err_state`), unified fallback drafting via `build_standard_draft_kit()`, and bounded multi-tenant worker concurrency.
+  - Dynamic current-year timeline YoE calculation, international phone parsing, clean Breezy/SmartRecruiters metadata, separated remote vs. India badges, prioritized `custom_companies` under `VERCEL=1`, removed 3 dead boards (`111` curated companies), and fixed `mail_mode` precedence & UI profile preservation.
+- **Candidate Profile State Preservation & Universal Multi-Domain Synthesis (`jobhunt/memory.py`, `jobhunt/web/routes/profile.py`, `jobhunt/llm_utils.py`)**:
+  - Full bidirectional persistence of Phone, Candidate Email, LinkedIn, GitHub, Summary, Profile Text, and Graduation Year across sessions, plus multi-domain role synthesis with domain search isolation.
+- **Repository Ground-Truth Documentation Sync**:
+  - Synchronized all 19 `.md` files, `.env.example`, HTML templates, and JS copy with verified codebase metrics and researched external benchmarks (`0` broken links).
 - **Quality & Preflight Test Certification**:
-  - Passed all 650 tests (643 unit/integration + 7 Playwright browser E2E) with 92% statement coverage, 0 Ruff violations, and 0 Mypy type errors across 43 source files.
+  - Passed all **659 tests** (**652 unit/integration + 7 Playwright browser E2E**, `0` skipped) with **~92% statement coverage** (`91.96%`), **0 Ruff violations**, and **0 Mypy type errors** across **43 source files**.
 
 ---
 

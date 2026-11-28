@@ -2,25 +2,24 @@
 
 <p align="center">
   <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5"><img src="https://img.shields.io/badge/Release-v1.2.5-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v1.2.5"></a>
-  <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-650%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-659%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-92%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
 </p>
 
-> **Current Production Version**: `v1.2.5` | **Release Date**: November 14, 2026
+> **Current Production Version**: `v1.2.5` | **Release Date**: November 28, 2026
 >
-> **Quick Links**: [GitHub Release v1.2.5](https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5) &bull; [Changelog](CHANGELOG.md) &bull; [Product Audit & Valuation](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+> **Quick Links**: [GitHub Release v1.2.5](https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5) &bull; [Changelog](CHANGELOG.md) &bull; [Technical Audit & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
 
 ---
 
-## [v1.2.5] - 2026-11-14
+## [v1.2.5] - 2026-11-28
 
-### 🏹 Optimized Cloud Radar Automation & 24-Hour Quota Synchronization (`.github/workflows/daily.yml`)
-* **Synchronized 01:47 PM IST Execution (`cron: '17 8 * * *'`)**:
-  - Re-scheduled daily automated radar workflow to **`08:17 UTC` (`01:47 PM IST`)**, executing 17 minutes after the Google Gemini API daily 1,500 RPD quota reset at Midnight US Pacific Time (`08:00 UTC` / `01:30 PM IST` PST).
-  - Guarantees 100% fresh daily quota allocations across all third-party services (Gemini AI Studio, Gmail SMTP 24h rolling send window, and UTC cloud quotas).
-  - Utilizes eccentric prime minute offset (`:17`) to evade GitHub Actions runner queue spikes at `:00`, `:15`, and `:30`, ensuring instant runner provisioning.
-  - Aligns digest delivery with Indian recruiter active afternoon review windows (02:00 PM – 04:00 PM IST) for maximum application response rates.
+### 🏹 End-to-End Pipeline, Multi-Tenant & Cloud Radar Hardening
+* **Scheduled Daily Execution (`.github/workflows/daily.yml`)**:
+  - Scheduled daily automated radar workflow at **`08:17 UTC` (`01:47 PM IST`)** (`cron: '17 8 * * *'`), removed redundant pre-crawl `jobhunt verify`, and hardened Cloud Radar run polling (`per_page=10`, `900s` active timeout, `180s` unconfirmed dispatch timeout).
+* **LLM Screening, Multi-Tenant Filtering & Parser Fixes (`jobhunt/llm.py`, `jobhunt/multi.py`, `jobhunt/cli.py`, `jobhunt/fetch.py`)**:
+  - Added `_compact_profile_for_llm()` payload stripping, split micro-batch failover (`err_state`), shared `build_standard_draft_kit()` fallback, bounded concurrent workers, custom board prioritization under `VERCEL=1`, dynamic current-year YoE calculation, international phone extraction, and `111` verified seed boards in `companies.yaml`.
 
 ### 💾 Profile Settings State Preservation & Multi-Tenant Persistence
 * **Complete Narrative & Contact Field Persistence (`jobhunt/memory.py`, `jobhunt/memory_codec.py`, `jobhunt/web/routes/profile.py`)**:
@@ -42,8 +41,8 @@
 * **CI Preflight Hardening**:
   - Mocked external LLM preflight requirements in CI unit tests (`test_build_profile_ctc_and_notice_period_fallback`) ensuring 100% green builds across GitHub Actions runners.
   - Non-blocking Playwright test execution with automatic environment detection.
-* **Automated Test Suite Certified**:
-  - **650 passed tests** (643 unit/integration + 7 Playwright E2E) with 92% statement coverage, 0 Ruff violations, and 0 Mypy type errors across 43 source files.
+* **Automated Test Suite**:
+  - **659 passed tests** (652 unit/integration + 7 Playwright E2E, 0 skipped) with `~92%` statement coverage, 0 Ruff violations, and 0 Mypy type errors across 43 source files (`jobhunt/`).
 
 ---
 

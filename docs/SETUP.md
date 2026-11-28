@@ -18,8 +18,8 @@ Job Hunter's modular architecture supports three distinct operating models:
 flowchart TD
     Start["Developer Setup"] --> Choice{"Choose Your Track"}
     Choice -->|"Track 1 (60 Seconds)"| Track1["Track 1: Zero-Key Smoke Test\n• No API keys required\n• No database needed\n• Instant offline mock run"]
-    Choice -->|"Track 2 (5 Minutes)"| Track2["Track 2: Local Web Dashboard\n• Free Gemini Flash API key\n• Runs on http://localhost:5000\n• 114+ live company boards\n• Local JSON storage (seen.json)"]
-    Choice -->|"Track 3 (15 Minutes)"| Track3["Track 3: Production Cloud SaaS\n• Vercel serverless web app\n• Supabase PostgreSQL + Auth RLS\n• GitHub Actions 05:00 AM Cron\n• Multi-user isolated pipelines"]
+    Choice -->|"Track 2 (5 Minutes)"| Track2["Track 2: Local Web Dashboard\n• Free Gemini Flash API key\n• Runs on http://localhost:5000\n• 111 curated company boards\n• Local JSON storage (seen.json)"]
+    Choice -->|"Track 3 (15 Minutes)"| Track3["Track 3: Production Cloud SaaS\n• Vercel serverless web app\n• Supabase PostgreSQL + Auth RLS\n• GitHub Actions 08:17 UTC Cron\n• Multi-user isolated pipelines"]
 ```
 
 | Feature | Track 1: Smoke Test | Track 2: Local Web | Track 3: Cloud SaaS |
@@ -28,7 +28,7 @@ flowchart TD
 | **API Keys Needed** | None | 1 (Google Gemini) | Gemini, Supabase, GitHub |
 | **Database** | None | Local file (`seen.json`) | Supabase PostgreSQL |
 | **Interface** | CLI / HTML File | Browser (`localhost:5000`) | Web App (`your-app.vercel.app`) |
-| **Automated Crawl** | Manual | Windows Task / Cron | GitHub Actions (Daily 05:00 AM) |
+| **Automated Crawl** | Manual | Windows Task / Cron | GitHub Actions (`08:17 UTC` / `01:47 PM IST`) |
 | **Cost** | **$0.00** | **$0.00** | **$0.00** (Free Tier Stack) |
 
 ---
@@ -60,7 +60,7 @@ flowchart TD
    - [Step 5.3: CLI Power-User Command Reference](#step-53-cli-power-user-command-reference)
 7. [Phase 6: Cloud Production Deployment (Track 3)](#7-phase-6-cloud-production-deployment-track-3)
    - [Step 6.1: Deploy Serverless Web App to Vercel](#step-61-deploy-serverless-web-app-to-vercel)
-   - [Step 6.2: Configure Automated Daily 05:00 AM Cron via GitHub Actions](#step-62-configure-automated-daily-0500-am-cron-via-github-actions)
+   - [Step 6.2: Configure Automated Daily 01:47 PM IST Cron via GitHub Actions](#step-62-configure-automated-daily-0147-pm-ist-cron-via-github-actions)
    - [Step 6.3: (Alternative) Native Windows Daily Task Scheduler](#step-63-alternative-native-windows-daily-task-scheduler)
 8. [Phase 7: End-to-End Verification Matrix](#8-phase-7-end-to-end-verification-matrix)
 9. [Phase 8: Developer Troubleshooting & FAQ](#9-phase-8-developer-troubleshooting--faq)
@@ -210,7 +210,7 @@ All services used by Job Hunter offer generous free tiers. You do not need to pa
 
 ```mermaid
 flowchart LR
-    Dev["Developer"] --> Key1["1. Google Gemini Flash\n(Free 1M tokens/day)"]
+    Dev["Developer"] --> Key1["1. Google Gemini Flash\n(Dynamic AI Studio Quota)"]
     Dev --> Key2["2. Supabase\n(Free PostgreSQL + Auth)"]
     Dev --> Key3["3. Gmail SMTP\n(Free 500 emails/day)"]
     Dev --> Key4["4. GitHub PAT\n(Free Cloud Workflows)"]
@@ -450,7 +450,7 @@ llm_delay_seconds: 0.0    # Leaky-bucket pacing enforced at 5.0s (12 RPM) via pr
 
 ### Step 4.3: Add or Customize Target Company Boards (`companies.yaml`)
 
-[`companies.yaml`](../companies.yaml) defines the target career portals scouted by Job Hunter. It comes pre-configured with **114 verified live company boards** across India and globally:
+[`companies.yaml`](../companies.yaml) defines the target career portals scouted by Job Hunter. It comes pre-configured with **111 curated company boards** across India and globally:
 
 ```yaml
 companies:
@@ -472,7 +472,7 @@ companies:
 ```
 
 > [!TIP]
-> **Verify Live Reachability**: Run `jobhunt verify` anytime to test HTTP 200 connectivity across all 114 career boards in parallel.
+> **Verify Live Reachability**: Run `jobhunt verify` anytime to test HTTP 200 connectivity across all 111 curated career boards in parallel.
 
 ---
 
@@ -585,7 +585,7 @@ The repository includes a ready-to-use GitHub Actions workflow in [`.github/work
    - `MAIL_TO` (Required for single-user mode)
    - `GROQ_API_KEY` *(Optional: Groq API key for Llama-3 inference)*
    - `ANTHROPIC_API_KEY` *(Optional: Anthropic Claude API key)*
-   - `LLM_PROVIDER` *(Optional: Alternative provider, e.g. gemini, groq, claude)*
+   - `LLM_PROVIDER` *(Optional: Alternative provider, e.g. gemini, groq, anthropic, openai-compatible, ollama)*
    - `SCREEN_MODEL` *(Optional: Custom screening model)*
    - `DRAFT_MODEL` *(Optional: Custom drafting model)*
 3. Navigate to the **Actions** tab in GitHub:
@@ -604,7 +604,7 @@ If you prefer to run automated daily crawls locally on your Windows machine:
    ```cmd
    scripts\setup_daily_task.bat
    ```
-3. Windows Task Scheduler registers `JobHunterDailyDigest` to automatically run `python auto.py --send` every morning at 05:00 AM in the background!
+3. Windows Task Scheduler registers `JobHunterDailyDigest` to automatically run `python auto.py` every morning at 05:00 AM in the background (pass `--send` manually if scheduling email dispatch).
 
 ---
 
@@ -616,8 +616,8 @@ Run this diagnostic checklist to verify every subsystem:
 |---|---|---|:---:|
 | **0. Preflight Diagnostics** | `jobhunt check` | All packages, configurations, and keys verified | ✅ Passed |
 | **1. Mock Smoke Test** | `jobhunt run --mock --scorer keyword` | Scans mock jobs, writes `out/digest.html` | ✅ Passed |
-| **2. Board Reachability** | `jobhunt verify --workers 10` | 114/114 boards verified reachable (HTTP 200) | ✅ Passed |
-| **3. Automated Test Suite** | `python -m pytest tests/` | **650 passed tests (643 unit/integration + 7 Playwright browser tests, 100% pass rate, 92% coverage)** | ✅ Passed |
+| **2. Board Reachability** | `jobhunt verify --workers 10` | Audited boards verified reachable (HTTP 200) | ✅ Passed |
+| **3. Automated Test Suite** | `python run_tests.py` | **659 passed tests (652 unit/integration + 7 Playwright browser tests, ~92% coverage)** | ✅ Passed |
 | **4. Web Health Endpoint** | Start `python app.py`, then `curl http://localhost:5000/api/health` | `{"status": "healthy", "service": "job-hunter"}` | ✅ Passed |
 | **5. Type Checking** | `mypy jobhunt` | Success: no issues found across all source files | ✅ Passed |
 | **6. Code Linting** | `ruff check .` | All checks passed (0 errors) | ✅ Passed |
@@ -654,7 +654,7 @@ Job Hunter automatically alternates keys round-robin and cascades to fallback mo
 
 ## Related Documentation
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[GUIDE.md](GUIDE.md)** — Complete candidate user manual, feature tour, and job search playbook.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — In-depth architectural designs, state machines, and data flow.
 - **[DEPLOYMENT.md](DEPLOYMENT.md)** — Free-tier cloud production deployment on Vercel and Supabase.

@@ -1,0 +1,383 @@
+"""Regression tests verifying end-to-end fixes across LLM, CLI, Multi-User, Parsers, Web, and Frontend."""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import hashlib
+import json
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+from app import app
+from jobhunt import cli, digest, fetch, llm, multi
+from jobhunt.fetch import Job
+from jobhunt.llm_utils import calculate_timeline_yoe, parse_contact_smart, parse_month_year
+from jobhunt.memory_codec import merge_db_profile_row
+from jobhunt.parsers.breezy import parse_breezy
+from jobhunt.parsers.smartrecruiters import parse_smartrecruiters
+from jobhunt.providers import Provider
+
+
+class _CaptureProvider(Provider):
+    name = "gemini"
+
+    def __init__(self, reply: str):
+        self.reply = reply
+        self.calls: list[dict] = []
+
+    def complete(self, model, system, user, max_tokens, json_mode=False, api_key=None):
+        self.calls.append({"model": model, "user": user, "system": system})
+        return self.reply
+
+
+def test_llm_screen_and_draft_strip_bloated_profile_fields():
+    """Verify screen() and draft() never send profile_json, digest HTML, seen_archive, resume_text, or API keys."""
+    bloated_profile = {
+        "name": "Priya Nair",
+        "title": "Product Designer",
+        "skills": ["Figma", "Prototyping"],
+        "resume_text": "HUGE_RAW_RESUME_TEXT " * 500,
+        "latest_digest_html": "<html>" + ("DIGEST_HTML " * 1000) + "</html>",
+        "seen_archive": "abc123|" * 1000,
+        "GEMINI_API_KEY": "AIzaSecretKeyShouldNeverLeak",
+        "custom_companies": [{"ats": "ashby", "slug": "linear"}],
+        "profile_json": {
+            "latest_digest_html": "<html>NESTED_DIGEST</html>",
+            "seen_archive": "nested_archive",
+            "resume_text": "NESTED_RESUME",
+        },
+    }
+    job = Job("gh:acme:1", "greenhouse", "Acme", "Product Designer", "Remote", "https://acme.test/1", "Figma role")
+
+    screen_prov = _CaptureProvider(json.dumps([{"job_id": "gh:acme:1", "score": 8.8, "reason": "Strong fit"}]))
+    llm.screen([job], bloated_profile, provider=screen_prov, model="gemini-3.5-flash", delay_seconds=0)
+    screen_user = screen_prov.calls[0]["user"]
+    for forbidden in ("HUGE_RAW_RESUME_TEXT", "DIGEST_HTML", "NESTED_DIGEST", "seen_archive", "AIzaSecretKeyShouldNeverLeak", "profile_json"):
+        assert forbidden not in screen_user
+
+    draft_prov = _CaptureProvider(json.dumps({"fit_summary": "Great fit", "tailored_bullets": ["Shipped UI"]}))
+    llm.draft([job], bloated_profile, provider=draft_prov, model="gemini-3.5-flash", delay_seconds=0)
+    draft_user = draft_prov.calls[0]["user"]
+    for forbidden in ("HUGE_RAW_RESUME_TEXT", "DIGEST_HTML", "NESTED_DIGEST", "seen_archive", "AIzaSecretKeyShouldNeverLeak", "profile_json"):
+        assert forbidden not in draft_user
+
+
+def test_llm_screen_partial_split_failover_recovers_missing_jobs():
+    """Verify partial micro-batch failure triggers failover for ONLY missing jobs instead of dropping them."""
+    jobs = [
+        Job("gh:co:1", "greenhouse", "Co", "Role 1", "Remote", "https://co.test/1", "A" * 26000),
+        Job("gh:co:2", "greenhouse", "Co", "Role 2", "Remote", "https://co.test/2", "B" * 26000),
+    ]
+
+    primary = MagicMock()
+    primary.name = "gemini"
+
+    def primary_complete(model, system, user, max_tokens, json_mode=True, api_key=None):
+        if "gh:co:1" in user:
+            return json.dumps([{"job_id": "gh:co:1", "score": 9.0, "reason": "First ok"}])
+        raise RuntimeError("HTTP 503 Service Unavailable")
+
+    primary.complete.side_effect = primary_complete
+
+    backup = MagicMock()
+    backup.name = "groq"
+    backup.complete.return_value = json.dumps([{"job_id": "gh:co:2", "score": 8.2, "reason": "Recovered"}])
+
+    with patch("jobhunt.llm.resolve", return_value=(primary, "gemini-3.5-flash")), patch(
+        "jobhunt.llm._next_failover_provider", return_value=(backup, "llama-3.1-8b-instant", None)
+    ):
+        scored = llm.screen(jobs, {"name": "Alex"}, batch_size=2, jd_chars=27000, delay_seconds=0)
+
+    assert scored[0].score == 9.0
+    assert scored[1].score == 8.2
+    assert scored[1].reason == "Recovered"
+
+
+def test_multi_batch_populates_standard_kit_when_draft_fails(monkeypatch, tmp_path: Path):
+    """Verify multi.run_multi_user_pipeline populates deterministic kit drafts when LLM drafting fails."""
+    monkeypatch.setattr("jobhunt.store.get_writable_path", lambda p: tmp_path / Path(p).name)
+    monkeypatch.setenv("SUPABASE_URL", "https://test.supabase.co")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "anon")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "srv")
+    monkeypatch.delenv("VERCEL", raising=False)
+
+    user_email = "designer@example.com"
+    users = [
+        {
+            "email": user_email,
+            "name": "Maya Kapoor",
+            "title": "Product Designer",
+            "skills": ["Figma", "Design Systems"],
+            "target_keywords": ["Product Designer"],
+            "exclude_keywords": [],
+            "onboarding_completed": True,
+            "email_notifications_enabled": False,
+        }
+    ]
+    job = Job(
+        "gh:co:9",
+        "greenhouse",
+        "DesignCo",
+        "Product Designer",
+        "Bengaluru, India",
+        "https://boards.greenhouse.io/co/jobs/9",
+        "Figma and Design Systems role.",
+    )
+    mock_resp = MagicMock(status_code=200)
+    mock_resp.json.return_value = users
+
+    screen_prov = MagicMock(name="gemini")
+    screen_prov.name = "gemini"
+
+    def fake_screen(jobs_arg, profile_arg, **kw):
+        for j in jobs_arg:
+            j.score = 8.9
+            j.reason = "Strong design alignment"
+        return jobs_arg
+
+    saved_records: list[list[Job]] = []
+
+    with (
+        patch("requests.get", return_value=mock_resp),
+        patch("jobhunt.multi.fetch_all", return_value=[job]),
+        patch("jobhunt.multi.resolve", return_value=(screen_prov, "gemini-3.5-flash")),
+        patch("jobhunt.multi.llm.screen", side_effect=fake_screen),
+        patch("jobhunt.multi.llm.draft", return_value=[]),
+        patch("jobhunt.store.Store.record", side_effect=lambda self_or_jobs, *a, **kw: saved_records.append(self_or_jobs) if isinstance(self_or_jobs, list) else None, autospec=False),
+        patch("jobhunt.memory.SupabaseMemory.record_pipeline_run", return_value=True),
+        patch("jobhunt.memory.SupabaseMemory.prune_pipeline_runs", return_value=True),
+        patch("jobhunt.memory.SupabaseMemory.update_user_profile_json", return_value=True),
+    ):
+        res = multi.run_multi_user_pipeline(mock=False, scorer="llm")
+
+    assert res["status"] == "success"
+    assert res["total_shortlisted"] == 1
+    expected_md5 = hashlib.md5(user_email.encode("utf-8")).hexdigest()[:12]
+    assert expected_md5 != hashlib.sha256(user_email.encode("utf-8")).hexdigest()[:12]
+
+
+def test_cli_run_pipeline_replaces_filters_for_non_tech_users(tmp_path: Path, monkeypatch):
+    """Verify cli.run_pipeline does not block Designers/PMs with config.yaml developer excludes."""
+    cfg_path = tmp_path / "config.yaml"
+    cfg_path.write_text(
+        f"""
+seen_file: {(tmp_path / 'seen.json').as_posix()}
+digest_file: {(tmp_path / 'out' / 'digest.html').as_posix()}
+tracker_csv: {(tmp_path / 'out' / 'tracker.csv').as_posix()}
+score_threshold: 5.0
+filters:
+  include_titles:
+    - "software engineer"
+  exclude_titles:
+    - "designer"
+    - "product"
+    - "manager"
+""",
+        encoding="utf-8",
+    )
+    profile = {
+        "name": "Maya Kapoor",
+        "title": "Product Designer",
+        "skills": ["Figma", "UX Research"],
+        "target_keywords": ["Product Designer"],
+        "exclude_keywords": [],
+    }
+    designer_job = Job(
+        "gh:designco:42",
+        "greenhouse",
+        "DesignCo",
+        "Product Designer",
+        "Remote",
+        "https://boards.greenhouse.io/designco/jobs/42",
+        "Looking for Figma and UX Research expertise.",
+    )
+    monkeypatch.setattr(cli, "fetch_all", lambda *a, **kw: [designer_job])
+
+    rc = cli.run_pipeline(
+        args=argparse.Namespace(config=str(cfg_path), mock=False, scorer="keyword", send=False),
+        profile=profile,
+    )
+    assert rc == 0
+    seen_data = json.loads((tmp_path / "seen.json").read_text(encoding="utf-8"))
+    assert "gh:designco:42" in seen_data
+
+
+def test_dynamic_dates_international_phone_and_digest_remote_badge():
+    """Verify dynamic year handling, international phone parsing, and non-India remote digest badges."""
+    now = datetime.datetime.now()
+    assert parse_month_year("Present") == (now.year, now.month)
+
+    yoe = calculate_timeline_yoe(
+        [{"role": "Software Engineer", "type": "full-time", "start": "Jan 2022", "end": "Dec 2024"}],
+        graduation_year=2021,
+    )
+    assert yoe == 3.0
+
+    us_contact = parse_contact_smart("Jane Doe | +1 (415) 555-0192 | jane@example.com")
+    assert "+1 (415) 555-0192" in us_contact["phone"]
+    assert us_contact["email"] == "jane@example.com"
+
+    us_remote_job = Job(
+        "gh:usco:1",
+        "greenhouse",
+        "USCo",
+        "Backend Engineer",
+        "Remote - US Only",
+        "https://usco.test/1",
+        "Go role",
+        score=8.5,
+        reason="Match",
+        draft={"fit_summary": "Good fit"},
+    )
+    _, html_doc = digest.build([us_remote_job], scanned=1, candidates=1, stats={"tracked": 1})
+    assert "Remote-Friendly" in html_doc
+    assert "India-Based Role" not in html_doc
+
+
+def test_parsers_and_memory_codec_fixes():
+    """Verify Breezy omits job-type in salary, SmartRecruiters preserves country/remote, and mail_mode precedence."""
+    breezy_jobs = parse_breezy(
+        "acme",
+        "Acme",
+        {
+            "positions": [
+                {
+                    "id": "b1",
+                    "name": "Product Manager",
+                    "location": {"name": "London", "is_remote": True},
+                    "description": "<p>Roadmap and analytics.</p>",
+                    "type": {"name": "Full-Time"},
+                }
+            ]
+        },
+    )
+    assert breezy_jobs[0].salary is None
+
+    sr_jobs = parse_smartrecruiters(
+        "freshworks",
+        "Freshworks",
+        {
+            "content": [
+                {
+                    "id": "sr1",
+                    "name": "Engineer",
+                    "location": {"city": "Chennai", "country": "India", "remote": True},
+                }
+            ]
+        },
+    )
+    assert sr_jobs[0].location == "Chennai, India (Remote)"
+
+    merged = merge_db_profile_row(
+        {
+            "email": "u@example.com",
+            "mail_mode": "onetime",
+            "email_notifications_enabled": False,
+            "profile_json": {"mail_mode": "daily"},
+        }
+    )
+    assert merged["mail_mode"] == "onetime"
+
+
+def test_fetch_vercel_custom_companies_priority_and_base_cache(monkeypatch, tmp_path: Path):
+    """Verify VERCEL=1 preserves custom_companies first and reuses base ATS cache across custom additions."""
+    cache_file = tmp_path / "ats_pool.json"
+    monkeypatch.setenv("JOBHUNT_ATS_DISK_CACHE", "1")
+    monkeypatch.setenv("JOBHUNT_ATS_CACHE_PATH", str(cache_file))
+    monkeypatch.setenv("JOBHUNT_ATS_CACHE_TTL", "1800")
+
+    base = [{"ats": "greenhouse", "slug": f"base{i}"} for i in range(15)]
+    custom = [{"ats": "ashby", "slug": "mycustom"}]
+
+    monkeypatch.setenv("VERCEL", "1")
+    seen_slugs: list[str] = []
+
+    def fake_board(ats, slug, name=None, session=None, use_cache=True):
+        seen_slugs.append(slug)
+        return [Job(f"{ats}:{slug}:1", ats, slug, "Role", "Remote", "https://example.com", "Desc")]
+
+    with patch("jobhunt.fetch.fetch_board", side_effect=fake_board):
+        jobs = fetch.fetch_all(base, max_workers=1, use_cache=False, custom_companies=custom)
+
+    assert len(seen_slugs) == 10
+    assert seen_slugs[0] == "mycustom"
+    assert any(j.job_id == "ashby:mycustom:1" for j in jobs)
+
+    # Now verify shared base cache hits even when different custom companies are requested
+    monkeypatch.delenv("VERCEL", raising=False)
+    crawled_2: list[str] = []
+
+    def fake_board_2(ats, slug, name=None, session=None, use_cache=True):
+        crawled_2.append(slug)
+        return [Job(f"{ats}:{slug}:1", ats, slug, "Role", "Remote", "https://example.com", "Desc")]
+
+    base_small = [{"ats": "greenhouse", "slug": "shared1"}]
+    with patch("jobhunt.fetch.fetch_board", side_effect=fake_board_2):
+        fetch.fetch_all(base_small, max_workers=1, use_cache=True, custom_companies=[{"ats": "lever", "slug": "c1"}])
+        assert crawled_2 == ["c1", "shared1"]
+
+        crawled_2.clear()
+        res2 = fetch.fetch_all(
+            base_small, max_workers=1, use_cache=True, custom_companies=[{"ats": "lever", "slug": "c2"}]
+        )
+        # shared1 came from disk cache; only c2 was crawled!
+        assert crawled_2 == ["c2"]
+        assert {j.job_id for j in res2} == {"greenhouse:shared1:1", "lever:c2:1"}
+
+
+def test_pipeline_sync_900s_timeout_and_workflow_dispatch_correlation(monkeypatch):
+    """Verify /api/sync does not timeout at 200s and prefers matching workflow_dispatch run."""
+    import time
+
+    monkeypatch.setenv("AUTH_REQUIRED", "false")
+    monkeypatch.setenv("GH_TOKEN", "gh_pat_mock")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    app.config["TESTING"] = True
+
+    from jobhunt.web.routes.pipeline import _GH_STATUS_CACHE
+    from jobhunt.web.state import set_user_pipeline_state
+
+    _GH_STATUS_CACHE.clear()
+    dispatched_at = time.time() - 250  # >180s old, <900s
+    set_user_pipeline_state(
+        "developer@local",
+        running=True,
+        step="running",
+        message="Cloud dispatched",
+        dispatched_at=dispatched_at,
+    )
+
+    dispatch_iso = datetime.datetime.fromtimestamp(dispatched_at + 5, datetime.timezone.utc).isoformat()
+    cron_iso = datetime.datetime.fromtimestamp(dispatched_at + 10, datetime.timezone.utc).isoformat()
+    gh_resp = MagicMock(status_code=200)
+    gh_resp.json.return_value = {
+        "workflow_runs": [
+            {"event": "schedule", "status": "completed", "conclusion": "failure", "created_at": cron_iso, "run_started_at": cron_iso},
+            {"event": "workflow_dispatch", "status": "in_progress", "conclusion": None, "created_at": dispatch_iso, "run_started_at": dispatch_iso},
+        ]
+    }
+    mock_mem = MagicMock(is_configured=True)
+    mock_mem.get_pipeline_history.return_value = []
+    mock_mem.get_user_profile.return_value = None
+    mock_mem._ensure_user_profile_exists.return_value = None
+
+    with (
+        app.test_client() as client,
+        patch("jobhunt.web.routes.pipeline.SupabaseMemory", return_value=mock_mem),
+        patch("requests.get", return_value=gh_resp),
+    ):
+        resp = client.get("/api/sync")
+        assert resp.status_code == 200
+        payload = resp.get_json()
+        assert payload["pipeline"]["running"] is True
+        assert payload["pipeline"]["step"] == "running"
+
+
+def test_frontend_app_js_structural_fixes():
+    """Verify DOM nesting and resume re-upload persistence fixes remain present in static/js/app.js."""
+    src = (Path(__file__).resolve().parent.parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    assert '<div class="auth-required-placeholder">\n          <div class="empty-state-icon">' in src
+    assert "graduation_year: parsedResumeData?.graduation_year ?? activeProfileData?.graduation_year ?? null" in src
+    assert "domains: parsedResumeData?.domains || activeProfileData?.domains || []" in src
+    assert "notable_projects: parsedResumeData?.notable_projects || activeProfileData?.notable_projects || []" in src

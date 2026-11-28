@@ -6,7 +6,7 @@
 
 Thank you for your interest in contributing to `jobhunt`! This guide covers local development setup, test execution, code quality standards, and architectural conventions.
 
->  *For product analysis & valuation, see [PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md).*  
+>  *For the technical audit & market benchmarks, see [PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md).*  
 >  *For user setup instructions, see [SETUP.md](SETUP.md).*  
 >  *For the personal utility usage guide, see [GUIDE.md](GUIDE.md).*  
 >  *For the web dashboard and REST API, see [DASHBOARD.md](DASHBOARD.md).*  
@@ -47,7 +47,7 @@ Thank you for your interest in contributing to `jobhunt`! This guide covers loca
 ## Running Tests & Quality Checks
 
 ### 1. Test Suite (pytest)
-Run the full unit and integration test suite without any network requests or API keys (643 tests with 92% coverage, or 650 tests including Playwright):
+Run the full unit and integration test suite without any network requests or API keys (652 unit/integration tests, or 659 tests including Playwright E2E, ~92% coverage):
 ```bash
 pytest
 ```
@@ -116,7 +116,7 @@ jobhunt/
 
 1. **Separation of Parsing and I/O**:
    - HTTP fetching must be kept separate from ATS response parsing.
-   - Parsers in `fetch.py` take decoded JSON data structures (`dict`/`list`) and return `list[Job]`. This allows offline testing via `mock.py`.
+   - Parsers in `jobhunt/parsers/` accept decoded JSON data structures (`dict`/`list`) and return `list[Job]`. This allows offline testing via `mock.py`.
 
 2. **Cost & Rate Guardrails**:
    - Never call an LLM before passing deterministic regex and location filtering in `prefilter.py`.
@@ -127,16 +127,15 @@ jobhunt/
    - Parse functions handle malformed JSON and model preamble noise forgivingly (`llm.parse_json`).
 
 4. **Adding an ATS Adapter**:
-   - Implement `parse_<ats_name>(slug: str, company: str, body: Any) -> list[Job]` in `fetch.py`.
-   - Add endpoint mapping in `ENDPOINTS` dictionary in `fetch.py`.
-   - Add fixtures in `mock.py`.
-   - Write tests in `tests/test_parsers.py`.
+   - Create `jobhunt/parsers/<ats_name>.py` and decorate `parse_<ats_name>(slug: str, company: str, body: Any) -> list[Job]` with `@register_ats("<ats_name>", "<url_template>")`.
+   - Import the module in `jobhunt/parsers/__init__.py` (or rely on auto-discovery) and register any URL sniffing pattern in `jobhunt/parsers/detector.py`.
+   - Add fixtures in `mock.py` and tests in `tests/test_parsers.py`.
 
 ---
 
 ## Documentation Links
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, module breakdown, and data pipelines.
 - **[SETUP.md](SETUP.md)** — Beginner installation guide.
 - **[GUIDE.md](GUIDE.md)** — Personal utility & cloud automation guide.

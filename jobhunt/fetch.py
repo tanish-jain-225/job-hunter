@@ -289,40 +289,65 @@ def fetch_all(
     elif isinstance(companies, Iterable):
         company_list = [c for c in companies if isinstance(c, dict)]
 
-    # Merge optional custom companies without mutating original references
+    # Deduplicate base vs custom companies while preserving order
+    base_list: list[dict] = []
+    seen_base_keys: set[str] = set()
+    for c in company_list:
+        if isinstance(c, dict) and c.get("ats") and c.get("slug"):
+            ck = f"{str(c['ats']).lower()}:{str(c['slug']).lower()}"
+            if ck not in seen_base_keys:
+                seen_base_keys.add(ck)
+                base_list.append(c)
+
+    custom_list: list[dict] = []
     if custom_companies:
-        existing_keys = {f"{str(c.get('ats')).lower()}:{str(c.get('slug')).lower()}" for c in company_list}
         for cc in custom_companies:
             if isinstance(cc, dict) and cc.get("ats") and cc.get("slug"):
                 ck = f"{str(cc['ats']).lower()}:{str(cc['slug']).lower()}"
-                if ck not in existing_keys:
-                    company_list.append(cc)
-                    existing_keys.add(ck)
+                if ck not in seen_base_keys:
+                    seen_base_keys.add(ck)
+                    custom_list.append(cc)
 
-    if not company_list:
+    if not base_list and not custom_list:
         return []
 
+    # On Vercel serverless, prioritize user custom boards before capping to 10 endpoints
     if os.environ.get("VERCEL") == "1":
-        company_list = company_list[:10]
+        active_custom = custom_list[:10]
+        remaining_slots = max(0, 10 - len(active_custom))
+        active_base = base_list[:remaining_slots]
+        total_throttled = len(active_custom) + len(active_base)
         print(
-            f"  [vercel] serverless environment detected — throttling crawl to first {len(company_list)} companies to prevent timeout."
+            f"  [vercel] serverless environment detected — throttling crawl to first {total_throttled} companies to prevent timeout."
         )
-
-    cache_key = _ats_pool_cache_key(company_list) if use_cache else ""
-    if use_cache:
-        cached_jobs = _load_disk_ats_cache(cache_key)
-        if cached_jobs is not None:
-            print(f"  [ats-cache] hit ({len(cached_jobs)} jobs across {len(company_list)} companies)")
-            return cached_jobs
+    else:
+        active_base = base_list
+        active_custom = custom_list
 
     jobs: list[Job] = []
+    base_cache_key = _ats_pool_cache_key(active_base) if (use_cache and active_base) else ""
+    base_cached_hit = False
+    if use_cache and active_base:
+        cached_jobs = _load_disk_ats_cache(base_cache_key)
+        if cached_jobs is not None:
+            print(f"  [ats-cache] hit ({len(cached_jobs)} jobs across {len(active_base)} companies)")
+            jobs.extend(cached_jobs)
+            base_cached_hit = True
+
+    crawl_base = [] if base_cached_hit else active_base
+    to_crawl = list(active_custom) + list(crawl_base)
+    if not to_crawl:
+        return jobs
+
+    base_keys_set = {f"{str(c['ats']).lower()}:{str(c['slug']).lower()}" for c in crawl_base}
+    fresh_base_jobs: list[Job] = []
 
     with requests.Session() as session:
         retries = Retry(total=3, backoff_factor=0.3, status_forcelist=[502, 503, 504], raise_on_status=False)
         adapter = HTTPAdapter(max_retries=retries)
         session.mount("http://", adapter)
         session.mount("https://", adapter)
-        if max_workers > 1 and len(company_list) > 1:
+        if max_workers > 1 and len(to_crawl) > 1:
 
             def worker(c: dict) -> tuple[dict, list[Job]]:
                 try:
@@ -331,8 +356,8 @@ def fetch_all(
                     res = fetch_board(c["ats"], c["slug"], c.get("name"), session=session)
                 return c, res
 
-            with ThreadPoolExecutor(max_workers=min(max_workers, len(company_list))) as executor:
-                futures = [executor.submit(worker, c) for c in company_list]
+            with ThreadPoolExecutor(max_workers=min(max_workers, len(to_crawl))) as executor:
+                futures = [executor.submit(worker, c) for c in to_crawl]
                 try:
                     for future in as_completed(futures, timeout=120):
                         try:
@@ -340,12 +365,15 @@ def fetch_all(
                             if got:
                                 print(f"  {c.get('name') or c['slug']:<28} {len(got):>4} jobs  ({c['ats']})")
                             jobs.extend(got)
+                            ck = f"{str(c['ats']).lower()}:{str(c['slug']).lower()}"
+                            if ck in base_keys_set:
+                                fresh_base_jobs.extend(got)
                         except Exception as e:
                             print(f"  ! worker error: {e}")
                 except Exception as te:
                     print(f"  ! fetch pool finished with timeout guard ({te})")
         else:
-            for c in company_list:
+            for c in to_crawl:
                 try:
                     got = fetch_board(c["ats"], c["slug"], c.get("name"), session=session, use_cache=use_cache)
                 except TypeError:
@@ -353,11 +381,14 @@ def fetch_all(
                 if got:
                     print(f"  {c.get('name') or c['slug']:<28} {len(got):>4} jobs  ({c['ats']})")
                 jobs.extend(got)
+                ck = f"{str(c['ats']).lower()}:{str(c['slug']).lower()}"
+                if ck in base_keys_set:
+                    fresh_base_jobs.extend(got)
                 if sleep > 0:
                     time.sleep(sleep)
 
-    if use_cache and jobs:
-        _save_disk_ats_cache(cache_key, jobs)
+    if use_cache and not base_cached_hit and fresh_base_jobs and base_cache_key:
+        _save_disk_ats_cache(base_cache_key, fresh_base_jobs)
 
     return jobs
 

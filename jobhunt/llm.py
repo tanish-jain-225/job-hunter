@@ -659,6 +659,43 @@ def _parse_score(val: Any) -> float:
     return 0.0
 
 
+_PROFILE_EXCLUDED_LLM_KEYS = {
+    "resume_text",
+    "raw_resume",
+    "raw_text",
+    "resume_bytes",
+    "profile_json",
+    "latest_digest_html",
+    "latest_digest_subject",
+    "latest_digest_at",
+    "latest_digest_shortlisted",
+    "latest_digest_job_ids",
+    "seen_archive",
+    "custom_companies",
+    "GEMINI_API_KEY",
+}
+
+
+def _compact_profile_for_llm(profile: dict | None) -> dict[str, Any]:
+    """Strip bloated DB blobs, digests, archives, and secrets before sending profile to LLM."""
+    if not isinstance(profile, dict):
+        return {}
+    compact: dict[str, Any] = {}
+    for k, v in profile.items():
+        norm_k = str(k).lower().replace("-", "_")
+        if k in _PROFILE_EXCLUDED_LLM_KEYS or "api_key" in norm_k or "token" in norm_k or "secret" in norm_k or "password" in norm_k:
+            continue
+        if v is None or v == "" or v == []:
+            continue
+        if k in ("summary", "profile_text") and isinstance(v, str):
+            compact[k] = v[:800]
+        elif k == "notable_projects" and isinstance(v, list):
+            compact[k] = [str(p)[:220] for p in v[:5] if p]
+        else:
+            compact[k] = v
+    return compact
+
+
 def screen(
     jobs: list[Job],
     profile: dict,
@@ -677,7 +714,7 @@ def screen(
         provider, model = resolve("screen")
 
     batch_size = max(1, int(batch_size))
-    clean_profile = {k: v for k, v in (profile or {}).items() if k not in ("resume_text", "raw_resume", "raw_text", "resume_bytes")}
+    clean_profile = _compact_profile_for_llm(profile)
     profile_blob = json.dumps(clean_profile, ensure_ascii=False)
     batches = [jobs[i : i + batch_size] for i in range(0, len(jobs), batch_size)]
     system_prompt = _build_screen_system(profile)
@@ -698,6 +735,7 @@ def screen(
         prov: Provider | None = None,
         mdl: str | None = None,
         key: str | None = None,
+        err_state: list[bool] | None = None,
     ) -> dict[str, dict[str, Any]]:
         """Attempt batch; on a too-large error split in half and retry recursively (min batch=1)."""
         prefix = "<untrusted_job_description>"
@@ -740,8 +778,8 @@ def screen(
             print(
                 f"  ! batch {n} prompt token count ({approx_tokens} tokens) > budget — pre-emptively micro-batching ({half}/{len(batch) - half})"
             )
-            left = process_batch_with_split(n, batch[:half], cur_prov, cur_model, cur_key)
-            right = process_batch_with_split(n, batch[half:], cur_prov, cur_model, cur_key)
+            left = process_batch_with_split(n, batch[:half], cur_prov, cur_model, cur_key, err_state=err_state)
+            right = process_batch_with_split(n, batch[half:], cur_prov, cur_model, cur_key, err_state=err_state)
             results.update(left)
             results.update(right)
             return results
@@ -775,11 +813,13 @@ def screen(
                 print(
                     f"  ! batch {n} too large ({len(batch)} jobs) — splitting into halves of {half}/{len(batch) - half}"
                 )
-                left = process_batch_with_split(n, batch[:half], cur_prov, cur_model, cur_key)
-                right = process_batch_with_split(n, batch[half:], cur_prov, cur_model, cur_key)
+                left = process_batch_with_split(n, batch[:half], cur_prov, cur_model, cur_key, err_state=err_state)
+                right = process_batch_with_split(n, batch[half:], cur_prov, cur_model, cur_key, err_state=err_state)
                 results.update(left)
                 results.update(right)
             else:
+                if err_state is not None:
+                    err_state[0] = True
                 print(f"  ! screen batch {n} failed ({type(e).__name__}: {e}) — skipping")
         return results
 
@@ -789,8 +829,15 @@ def screen(
             attempt_prov = provider
             attempt_model = model
             attempt_key = active_api_key
-        results = process_batch_with_split(n, batch, attempt_prov, attempt_model, attempt_key)
-        while not results and attempt_prov is not None and getattr(attempt_prov, "name", "") != "stub":
+        combined_results: dict[str, dict[str, Any]] = {}
+        remaining = list(batch)
+        err_state = [False]
+        if attempt_prov is not None:
+            initial_res = process_batch_with_split(n, remaining, attempt_prov, attempt_model, attempt_key, err_state=err_state)
+            combined_results.update(initial_res)
+            remaining = [j for j in batch if j.job_id not in combined_results]
+        # Fail over on empty results OR when an error caused dropped jobs in a split micro-batch
+        while remaining and (not combined_results or err_state[0]) and attempt_prov is not None and getattr(attempt_prov, "name", "") != "stub":
             with provider_lock:
                 if provider is None:
                     break
@@ -820,8 +867,11 @@ def screen(
                     attempt_prov = provider
                     attempt_model = model
                     attempt_key = active_api_key
-            results = process_batch_with_split(n, batch, attempt_prov, attempt_model, attempt_key)
-        return results
+            err_state = [False]
+            fb_res = process_batch_with_split(n, remaining, attempt_prov, attempt_model, attempt_key, err_state=err_state)
+            combined_results.update(fb_res)
+            remaining = [j for j in batch if j.job_id not in combined_results]
+        return combined_results
 
     if max_workers > 1 and len(batches) > 1:
         from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -873,7 +923,8 @@ def screen(
                     j.reason = str(rec.get("reason", "")).strip()
 
             processed_count = min((idx + 1) * batch_size, len(jobs))
-            print(f"  screened {processed_count}/{len(jobs)}")
+            scored_in_batch = sum(1 for j in batch if j.score is not None)
+            print(f"  screened {processed_count}/{len(jobs)} ({scored_in_batch}/{len(batch)} scored)")
             if not quota_circuit_broken and idx < len(batches) - 1 and delay_seconds > 0:
                 time.sleep(delay_seconds)
 
@@ -947,7 +998,7 @@ def draft(
         return []
     if provider is None or model is None:
         provider, model = resolve("draft")
-    profile_blob = json.dumps(profile, ensure_ascii=False)
+    profile_blob = json.dumps(_compact_profile_for_llm(profile), ensure_ascii=False)
     system_prompt = _build_draft_system(profile)
     cand_projects = (profile or {}).get("notable_projects") or []
     default_proj = cand_projects[0] if cand_projects else "Key Project & Deliverables"
@@ -1031,6 +1082,83 @@ def draft(
 # ------------------------------------------------- offline scorer (no API) ---
 
 
+def build_standard_draft_kit(j: Job, profile: dict | None, matched_skills: list[str] | None = None) -> dict[str, Any]:
+    """Build a deterministic, non-empty application kit from profile and job context."""
+    prof = profile or {}
+    raw_skills = prof.get("skills") or prof.get("core_skills") or []
+    if matched_skills is not None:
+        hits = list(matched_skills)
+    else:
+        blob = f"{j.title} {j.description}".lower()
+        hits = sorted(str(s) for s in raw_skills if s and str(s).lower() in blob)
+
+    matched_str = ", ".join(hits[:5]) if hits else "relevant competencies"
+    cand_name = _get_candidate_name(prof)
+    edu_str = str(prof.get("education") or "Professional Background")
+    cand_projects = prof.get("notable_projects") or []
+    first_project = cand_projects[0] if cand_projects else "Key Project & Deliverables"
+    github_link = str(prof.get("github") or "")
+    github_suffix = f"\nPortfolio / Links: {github_link}" if github_link else ""
+
+    blob = f"{j.title} {j.description}".lower()
+    project_highlight = first_project
+    for p in cand_projects:
+        p_words = [w.lower() for w in str(p).split() if len(w) > 2]
+        if any(w in blob for w in p_words):
+            project_highlight = p
+            break
+
+    lead_skill_1 = hits[0] if len(hits) > 0 else (raw_skills[0] if raw_skills else "Core Domain")
+    lead_skill_2 = hits[1] if len(hits) > 1 else (raw_skills[1] if len(raw_skills) > 1 else "Execution")
+
+    loc_lower = (j.location or "").lower()
+    is_ind = any(
+        c in loc_lower or c in blob
+        for c in ("india", "bengaluru", "bangalore", "pune", "hyderabad", "mumbai", "delhi", "gurgaon", "gurugram", "noida", "chennai")
+    )
+    is_rem = any(h in loc_lower or h in blob for h in ("remote", "wfh", "work from home", "anywhere"))
+    india_elig = "India-Based Role" if is_ind else ("Remote-Friendly" if is_rem else "Global (Verify Location)")
+    job_type = "remote" if is_rem else ("hybrid" if "hybrid" in loc_lower or "hybrid" in blob else "onsite")
+
+    sal_m = re.search(
+        r"(\b\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?\s*(?:LPA|lpa|Lakh|lakhs|Lac|lacs)\b)",
+        f"{j.title} {j.description}",
+    ) or re.search(
+        r"(₹\s*[\d,]+(?:\s*-\s*₹?\s*[\d,]+)?(?:\s*\/\s*(?:mo|month|yr|year|annum))?)",
+        f"{j.title} {j.description}",
+    )
+    extracted_sal = sal_m.group(1).strip() if sal_m else getattr(j, "salary", "")
+
+    fit_summary = (
+        j.reason.strip()
+        if isinstance(j.reason, str) and j.reason.strip() and not j.reason.strip().startswith("[keyword stub]")
+        else f"Strong alignment for {j.title} at {j.company} with matching background ({matched_str})."
+    )
+    return {
+        "fit_summary": fit_summary,
+        "india_eligibility": india_elig,
+        "job_type": job_type,
+        "salary_range_inr": str(extracted_sal or ""),
+        "best_project": str(project_highlight),
+        "tailored_bullets": [
+            f"Delivered impactful outcomes leveraging expertise in {lead_skill_1} and {lead_skill_2}.",
+            "Spearheaded execution, cross-functional collaboration, and strategic deliverables.",
+            "Maintained rigorous quality, metrics tracking, and continuous improvement standards.",
+        ],
+        "matching_skills": hits[:6]
+        if hits
+        else (list(raw_skills[:6]) if raw_skills else ["Strategic Planning", "Execution", "Collaboration"]),
+        "gaps": ["Verify specific domain/experience requirements mentioned in the job description."],
+        "cover_note": f"Hi Hiring Team,\n\nI am {cand_name}, with a background in {edu_str}. I led {project_highlight}. My competencies in {matched_str} align directly with your {j.title} position at {j.company}.\n\nBest regards,\n{cand_name}",
+        "cold_outreach": f"Hi! I saw your {j.title} opening at {j.company}. I'm {cand_name} ({edu_str}) and delivered {project_highlight} with {matched_str}. Would love to connect!{github_suffix}",
+        "referral_request": f"Hi! I noticed the {j.title} role at {j.company} and would be grateful for a referral — I have experience with {matched_str} ({project_highlight}). Happy to share my resume!",
+        "questions_to_ask": [
+            f"What are the primary milestones and deliverables for the {j.title} in their first 90 days?",
+            "How does your team measure impact and collaborate across functional stakeholders?",
+        ],
+    }
+
+
 def keyword_screen(jobs: list[Job], profile: dict, **_) -> list[Job]:
     """DEV ONLY. High-fidelity offline keyword stand-in for testing/dry-runs."""
     raw_skills = profile.get("skills") or profile.get("core_skills") or []
@@ -1064,54 +1192,7 @@ def keyword_screen(jobs: list[Job], profile: dict, **_) -> list[Job]:
         matched_str = ", ".join(hits[:5]) if hits else "relevant competencies"
         j.reason = f"[keyword stub] skills matched: {matched_str}" if hits else "[keyword stub] general professional match"
 
-        # Populate offline draft stand-in for dry-run rendering
-        cand_name = _get_candidate_name(profile)
-        edu_str = str((profile or {}).get("education") or "Professional Background")
-        cand_projects = (profile or {}).get("notable_projects") or []
-        first_project = cand_projects[0] if cand_projects else "Key Project & Deliverables"
-        github_link = str((profile or {}).get("github") or "")
-        github_suffix = f"\nPortfolio / Links: {github_link}" if github_link else ""
-
-        project_highlight = first_project
-        for p in cand_projects:
-            p_words = [w.lower() for w in p.split() if len(w) > 2]
-            if any(w in blob for w in p_words):
-                project_highlight = p
-                break
-
-        lead_skill_1 = hits[0] if len(hits) > 0 else (raw_skills[0] if raw_skills else "Core Domain")
-        lead_skill_2 = hits[1] if len(hits) > 1 else (raw_skills[1] if len(raw_skills) > 1 else "Execution")
-
-        loc_lower = (j.location or "").lower()
-        is_ind = any(c in loc_lower or c in blob for c in ("india", "bengaluru", "bangalore", "pune", "hyderabad", "mumbai", "delhi", "gurgaon", "gurugram", "noida", "chennai"))
-        is_rem = any(h in loc_lower or h in blob for h in ("remote", "wfh", "work from home", "anywhere"))
-        india_elig = "India-Based Role" if is_ind else ("Remote-Friendly" if is_rem else "Global (Verify Location)")
-
-        sal_m = re.search(r"(\b\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?\s*(?:LPA|lpa|Lakh|lakhs|Lac|lacs)\b)", f"{j.title} {j.description}") or \
-                re.search(r"(₹\s*[\d,]+(?:\s*-\s*₹?\s*[\d,]+)?(?:\s*\/\s*(?:mo|month|yr|year|annum))?)", f"{j.title} {j.description}")
-        extracted_sal = sal_m.group(1).strip() if sal_m else getattr(j, "salary", "")
-
-        j.draft = {
-            "fit_summary": f"Strong alignment for {j.title} at {j.company} with matching background ({matched_str}).",
-            "india_eligibility": india_elig,
-            "salary_range_inr": str(extracted_sal or ""),
-            "best_project": project_highlight,
-            "tailored_bullets": [
-                f"Delivered impactful outcomes leveraging expertise in {lead_skill_1} and {lead_skill_2}.",
-                "Spearheaded execution, cross-functional collaboration, and strategic deliverables.",
-                "Maintained rigorous quality, metrics tracking, and continuous improvement standards.",
-            ],
-            "matching_skills": hits[:6]
-            if hits
-            else (raw_skills[:6] if raw_skills else ["Strategic Planning", "Execution", "Collaboration"]),
-            "gaps": ["Verify specific domain/experience requirements mentioned in the job description."],
-            "cover_note": f"Hi Hiring Team,\n\nI am {cand_name}, with a background in {edu_str}. I led {project_highlight}. My competencies in {matched_str} align directly with your {j.title} position at {j.company}.\n\nBest regards,\n{cand_name}",
-            "cold_outreach": f"Hi! I saw your {j.title} opening at {j.company}. I'm {cand_name} ({edu_str}) and delivered {project_highlight} with {matched_str}. Would love to connect!{github_suffix}",
-            "questions_to_ask": [
-                f"What are the primary milestones and deliverables for the {j.title} in their first 90 days?",
-                "How does your team measure impact and collaborate across functional stakeholders?",
-            ],
-        }
+        j.draft = build_standard_draft_kit(j, profile, matched_skills=hits)
 
     return jobs
 

@@ -60,7 +60,7 @@ development reports `"environment":"local"`. The `database_status` field returns
 ### GET /logo.png & GET /favicon.ico
 Serves the official brand logo (`image/png`) and multi-resolution binary favicon (`image/x-icon`).
 
-Employs an automated 4-tier directory search cascade (`static/assets/`, `assets/`, `static/`, project root) with dynamic MIME type detection (`image/png`, `image/x-icon`, `image/svg+xml`) to guarantee 100% asset delivery across local dev, Docker containers, and Vercel serverless deployments.
+Employs an automated 4-tier directory search cascade (`static/assets/`, `assets/`, `static/`, project root) with dynamic MIME type detection (`image/png`, `image/x-icon`, `image/svg+xml`) to guarantee asset delivery across local dev and Vercel serverless deployments.
 
 **Auth:** Public  
 **Response:** `image/png` / `image/x-icon`
@@ -315,7 +315,7 @@ Upload and extract structured candidate profile data from a resume document (PDF
 
 **Auth:** Required  
 **Content-Type:** `multipart/form-data` (file field: `file`) OR `application/json` (`{"resume_text": "...", "filename": "resume.pdf"}`)  
-**Timeout & Resilience:** Adaptive backend execution ceiling (`8.0s` on Vercel serverless to guarantee completion before Vercel's 10s gateway timeout; `14.0s` on standard/local servers) backed by a 2-tier fallback engine: Tier 1 multi-provider AI cascade (Gemini $\rightarrow$ Groq $\rightarrow$ Claude $\rightarrow$ OpenAI with circular key rotation) $\rightarrow$ Tier 2 high-speed smart local regex parser. Both tiers run through an automated deterministic accuracy pipeline:
+**Timeout & Resilience:** Adaptive backend execution ceiling (`8.5s` on Vercel serverless to keep interactive resume uploads snappy alongside Vercel's `maxDuration`, `35.0s` on standard/local servers) backed by a 2-tier fallback engine: Tier 1 multi-provider AI cascade (Gemini $\rightarrow$ Groq $\rightarrow$ Claude $\rightarrow$ OpenAI-compatible with circular key rotation) $\rightarrow$ Tier 2 smart local regex parser. Both tiers run through an automated deterministic accuracy pipeline:
 - **Timeline YoE Math (`calculate_timeline_yoe`)**: Merges overlapping intervals without double-counting; strictly excludes internships/traineeships from full-time tenure; clamps college students/freshers (graduation $\ge 2025$) to 0.0 YoE.
 - **Canonical Skill Normalization (`normalize_technical_skills`)**: Maps synonyms (`React.js` $\rightarrow$ `React`, `Postgres` $\rightarrow$ `PostgreSQL`, `Python3` $\rightarrow$ `Python`, `Golang` $\rightarrow$ `Go`) and strips 22+ soft-skill buzzwords.
 - **Headline Role Synthesis (`synthesize_headline_and_targets`)**: Dynamically derives stack-based engineering titles (e.g., `Full Stack Developer`, `Backend Engineer`), replacing non-professional labels (`Student`, `Fresher`, `Intern`, `Candidate`).
@@ -407,7 +407,7 @@ All errors follow this shape:
 
 ## Related Documentation
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, module breakdown, and data pipelines.
 - **[DASHBOARD.md](DASHBOARD.md)** — Web dashboard features and interactive UI guide.
 - **[SETUP.md](SETUP.md)** — Local development and cloud configuration guide.

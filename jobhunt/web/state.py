@@ -121,7 +121,7 @@ def _prune_pipeline_states_locked() -> None:
             _USER_LOG_BUFFERS.pop(k, None)
 
 
-def get_user_pipeline_state(email: str | None) -> dict:
+def get_user_pipeline_state(email: str | None, token: str | None = None) -> dict:
     """Retrieve thread-safe pipeline execution state for a specific user."""
     key = (email or "anonymous").lower().strip()
     with _PIPELINE_LOCK:
@@ -140,9 +140,9 @@ def get_user_pipeline_state(email: str | None) -> dict:
     # for seamless multi-worker / serverless instance state synchronization.
     if not state.get("running") and state.get("last_run") is None and email and email != "anonymous":
         try:
-            memory = SupabaseMemory()
+            memory = SupabaseMemory(token=token)
             if memory.is_configured:
-                history = memory.get_pipeline_history(email, limit=1)
+                history = memory.get_pipeline_history(email, limit=1, token=token)
                 if history and isinstance(history, list) and len(history) > 0:
                     latest = history[0]
                     with _PIPELINE_LOCK:

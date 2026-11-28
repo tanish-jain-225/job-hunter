@@ -544,9 +544,11 @@ def parse_month_year(s: str) -> tuple[int, int] | None:
     if not s or not isinstance(s, str):
         return None
     cleaned = s.strip().lower()
-    # Fixed base year for 2026/2027 context
     if any(k in cleaned for k in ("present", "current", "now", "ongoing")):
-        return (2026, 11)
+        import datetime
+
+        now = datetime.datetime.now()
+        return (now.year, now.month)
     month_map = {
         "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
         "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
@@ -674,7 +676,10 @@ def calculate_timeline_yoe(
     total_months = sum(e - s + 1 for s, e in merged)
     yoe = round(total_months / 12.0, 1)
 
-    if grad_yr and grad_yr >= 2026:
+    import datetime
+
+    current_yr = datetime.datetime.now().year
+    if grad_yr and grad_yr >= current_yr:
         yoe = min(yoe, 1.0)
 
     return max(0.0, yoe)
@@ -1117,6 +1122,8 @@ def parse_contact_smart(text: str) -> dict[str, str]:
         return {"phone": "", "email": "", "github": "", "linkedin": ""}
 
     phone_m = re.search(r"(?:\+?91[\-\s]?)?[6789](?:[\-\s]?\d){9}\b", text)
+    if not phone_m:
+        phone_m = re.search(r"(?:\+\d{1,3}[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b", text)
     email_m = re.search(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", text)
     gh_m = re.search(r"(?i)github\.com/([A-Za-z0-9\-_]+)(?:/(?:[ \t\n\"']|$)|[ \t\n\"']|$)", text)
     if not gh_m:

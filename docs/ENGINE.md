@@ -76,14 +76,14 @@ The LLM returns a JSON list:
 Only jobs that score at or above the **`score_threshold`** (default `7.0/10`) progress to this stage. To optimize token economy across multi-tenant cohorts, application kits are drafted exclusively for the single #1 top match with `score >= 7.5`. Lower-scoring matches display clean titles, scores, and links without consuming drafting tokens.
 
 ### High-Context Evaluation
-The engine sends the full job description (up to **7,000 characters**, configured via `draft_jd_chars`) along with your full candidate profile. It routes to the configured AI provider (default: **Google Gemini `gemini-3.5-flash`**) to generate a complete application kit:
+The engine sends the full job description (up to **6,000 characters** by default, configured via `draft_jd_chars`) along with your compact candidate profile. It routes to the configured AI provider (default: **Google Gemini `gemini-3.5-flash`**) to generate a complete application kit:
 
 * **Fit Summary:** A brief 2-sentence summary of why this role is a strong match.
 * **Tailored Resume Bullets:** 3 high-impact bullet points demonstrating skills matching the job requirements that you can insert into your resume.
 * **Gaps Analysis:** An honest assessment of missing requirements and how to address them.
 * **Cover Note:** A direct, professional outreach letter tailored directly to the hiring team.
 * **Cold Outreach:** A concise (<80 words) recruiter outreach message referencing the exact role title, tech match, and candidate availability.
-* **Referral Request:** A short (<60 words) LinkedIn message asking an engineering peer or alumnus for an internal referral with key tech alignment (designed specifically to tap into the 50%–70% referral hiring channel across Indian product startups and GCCs).
+* **Referral Request:** A short (<60 words) LinkedIn message asking an engineering peer or alumnus for an internal referral with key tech alignment (Jobvite/Greenhouse hiring benchmarks show referrals make up ~7% of applicants yet ~30%–40% of hires).
 * **Salary Range (INR/USD):** Extracted compensation formatted as `₹X-Y LPA` for full-time Indian roles, `₹Xk/mo` for internships, or `USD $X-Y`.
 * **Interview Questions:** 2 sharp technical questions showing thorough reading of the JD.
 
@@ -119,7 +119,7 @@ To eliminate LLM hallucinations, experience miscalculations, and skill clutter, 
 Job Hunter routes all intelligence phases through the configured AI provider — **Google Gemini (`gemini-3.5-flash`)** by default, with Anthropic Claude, Groq, Ollama, and any OpenAI-compatible endpoint supported via env var overrides.
 
 ```env
-GEMINI_API_KEY=AIzaSy_...        # Default: batch screening & rich drafting (1M tokens/day)
+GEMINI_API_KEY=AIzaSy_...        # Default: batch screening & rich drafting (dynamic AI Studio quota)
 # LLM_PROVIDER=anthropic         # Optional override (requires ANTHROPIC_API_KEY)
 # LLM_PROVIDER=groq              # Optional override (requires GROQ_API_KEY)
 # LLM_PROVIDER=ollama            # Local, no key needed
@@ -129,8 +129,8 @@ GEMINI_API_KEY=AIzaSy_...        # Default: batch screening & rich drafting (1M 
 
 | Feature | Default Model | Config Key | Role in Job Hunter |
 | :--- | :--- | :--- | :--- |
-| **Stage 1: Fit Screening** | `gemini-3.5-flash` | `GEMINI_API_KEY` | High-throughput batch candidate screening (10 jobs/call, 12 RPM per-key pacing, multi-key rotation). |
-| **Stage 2: Kit Drafting** | `gemini-3.5-flash` | `GEMINI_API_KEY` | Rich context window (7,000 chars) for personalized cover notes, cold DMs, & matching bullets (top match). |
+| **Stage 1: Fit Screening** | `gemini-3.5-flash` | `GEMINI_API_KEY` | High-throughput batch candidate screening (10 jobs/call, AIMD `5.0s -> 0.05s` pacing, multi-key rotation). |
+| **Stage 2: Kit Drafting** | `gemini-3.5-flash` | `GEMINI_API_KEY` | Full context window (`draft_jd_chars: 6000`) for personalized cover notes, cold DMs, & matching bullets (top match). |
 | **Native PDF Analysis** | `gemini-3.5-flash` | `GEMINI_API_KEY` | Base64 multimodal document parsing for resume profile extraction (also supported by Anthropic Claude). |
 
 ---
@@ -153,17 +153,17 @@ LLMs often wrap JSON outputs in Markdown code blocks (````json ... ````) or incl
 * **Zero-Latency Model Alias Caching**: Any initial 404 response on any model permanently caches the working fallback model in `_MODEL_ALIAS_MAP`, ensuring subsequent pipeline requests route to the fallback instantly without repeating failed requests or incurring latency.
 * **Thread-Safe Key Alternation & Parameter Passing**: In multi-tenant environments, candidate API keys are passed directly through function parameters rather than mutating process-level `os.environ["GEMINI_API_KEY"]`. Global requests alternate across configured keys via `_GEMINI_KEY_COUNTER`.
 * **Defensive Prompt Injection Mitigation**: All candidate screening and drafting job text has any raw closing `</untrusted_job_description>` XML tags cleanly stripped before being wrapped inside `<untrusted_job_description>` XML tags, neutralizing breakout escape attacks. This is paired with explicit system-level instructions commanding the LLM to treat content within tags purely as evaluation data and ignore any embedded prompt overrides.
-* **Per-Key Independent 12 RPM Throttling**: Rather than stalling all keys under a shared timer, each key tracks its own last invocation timestamp (`_enforce_key_throttle(key, min_interval=5.0)`). During automated test execution (`PYTEST_CURRENT_TEST`), physical sleeps are cleanly bypassed, accelerating test suite execution by >80% while keeping production throttling 100% intact.
+* **Per-Key Independent AIMD Throttling**: Each key tracks its own invocation timing (`providers_throttle.py`: starts at `5.0s` / `12 RPM` baseline and accelerates via AIMD down to `0.05s` on consecutive `200 OK` responses, backing off on `429`). During automated test execution (`PYTEST_CURRENT_TEST`), physical sleeps are skipped for fast offline test execution.
 * **Extended 60s Generation Timeout**: Generous 60s read timeout (`TIMEOUT = 60`) prevents premature cutoffs on long JSON kits during upstream latency.
 * **Automatic Model Cascading**: When `gemini-3.5-flash` hits Google AI Studio project limits (`HTTP 429: Resource Exhausted`) or transient high demand (`HTTP 503`), the engine automatically cascades the active payload through Google's production Flash endpoints (`gemini-flash-latest` → `gemini-flash-lite-latest`), with temporary cooldown tracking (`_MODEL_COOLDOWN_MAP`) ensuring continuous real-time execution without dropping candidates.
-* **Header-Based Secret Transport**: Google Gemini requests transport API keys securely via `x-goog-api-key` HTTP request headers rather than URL query parameters, preventing secret exposure in proxy server logs and referrer headers.
+* **Header + REST Credential Transport**: Google Gemini requests include the `x-goog-api-key` HTTP header alongside standard REST key params (`params={"key": key}`), while Anthropic/Groq/OpenAI-compatible requests send secrets solely via HTTP headers.
 * **Deterministic Provider State Isolation**: The engine exports `reset_provider_state()` to atomically clear throttles, key counters, and model cooldowns, ensuring complete state isolation across production runs and automated tests (`tests/conftest.py`).
 
 ---
 
 ## Documentation Links
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, module breakdown, and data pipelines.
 - **[SETUP.md](SETUP.md)** — Complete step-by-step setup guide.
 - **[GUIDE.md](GUIDE.md)** — Personal utility & cloud automation guide.

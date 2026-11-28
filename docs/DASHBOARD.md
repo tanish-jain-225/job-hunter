@@ -58,12 +58,12 @@ The dashboard is designed as a single-page application with a premium Light Mode
     - Email Briefing Mode: *Daily Briefing* (automated morning briefings delivered every single day with matched roles or clean zero-match radar scan status) vs. *On-Demand Only* (briefings dispatched only when manually clicking "Run Job Hunt Now").
     - Target notification email input and the single **Save** action that persists profile & alert settings.
 * **2-Tier Extraction Fallback Architecture**:
-  * **Tier 1 (Multi-Provider AI Cascade)**: Server-side AI cascade (**Google Gemini** `gemini-3.5-flash` $\rightarrow$ **Groq** $\rightarrow$ **Anthropic Claude** $\rightarrow$ **OpenAI**) with circular multi-key rotation and an adaptive timeout ceiling (`8.0s` on Vercel serverless to guarantee completion before Vercel's 10s gateway timeout; `14.0s` on standard/local servers).
-  * **Tier 2 (Smart Local Regex Parser)**: If upstream AI providers experience rate limits (HTTP 429), high demand (HTTP 503), or exceed the adaptive timeout ceiling, Job Hunter's built-in deterministic parser takes over seamlessly, extracting candidate name, title, education, experience years, and 100+ technical skills locally without external API dependencies.
+  * **Tier 1 (Multi-Provider AI Cascade)**: Server-side AI cascade (**Google Gemini** `gemini-3.5-flash` $\rightarrow$ **Groq** $\rightarrow$ **Anthropic Claude** $\rightarrow$ **OpenAI-compatible**) with circular multi-key rotation and a responsive timeout ceiling (`8.5s` on Vercel serverless for fast interactive uploads alongside Fluid Compute `maxDuration`; `35.0s` on standard/local servers).
+  * **Tier 2 (Smart Local Regex Parser)**: If upstream AI providers experience rate limits (HTTP 429), high demand (HTTP 503), or exceed the timeout ceiling, Job Hunter's built-in deterministic parser extracts candidate name, title, education, experience years, and 150+ cross-domain keywords locally without external API dependencies.
 
 ### 3.  Zero-Refresh Real-Time State Sync
 * Changes made in any tab (stage updates, notes, manual additions, applied toggles) automatically sync across all open browser windows and devices via `/api/sync` heartbeat version hashing.
-* **15-Second Adaptive Heartbeat**: Periodically checks for remote updates and active pipeline runs without overloading serverless instances or triggering API rate limits.
+* **60-Second Idle-Aware Heartbeat**: Polls `/api/sync` every `60s` (`HEARTBEAT_INTERVAL_MS = 60000`) when active, pausing in hidden tabs without overloading serverless instances (`5s` cloud poller while GitHub Actions Radar runs).
 * **Resilient Session Management**: Client `authFetch` automatically inspects token lifetime, proactively refreshing expiring tokens within 90 seconds, and safely refreshes upon waking from background tabs or device sleep.
 * Deterministic version tokens dynamically hash job stages, private notes, fit scores, and timestamps.
 * A **Live Synced** status pill in the top header provides visual pulse indicators and one-click manual synchronization.
@@ -258,7 +258,7 @@ Removes a job entry completely from the tracking store.
 
 ## Related Documentation
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, module breakdown, and data pipelines.
 - **[SETUP.md](SETUP.md)** — Beginner installation and local quickstart guide.
 - **[GUIDE.md](GUIDE.md)** — Personal utility & cloud automation workflows.

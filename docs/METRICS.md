@@ -20,89 +20,70 @@ planning estimates, not guarantees.
 
 ```mermaid
 flowchart LR
-    A["114+ ATS Boards across 9 Engines (Single Crawl)"] --> B["Global Pool (~2,000 Raw Postings)"]
+    A["111 ATS Boards across 4 Seed Feeds + Custom Boards (Single Crawl)"] --> B["Global Pool (~1,500–2,000+ Raw Postings)"]
     B --> C["Deterministic Filter (Per User)"]
-    C --> D["Stage 1: Gemini Screening (1.2s)"]
-    D --> E["Stage 2: Gemini Kit Drafting (2.0s)"]
-    E --> F["100-750 Morning HTML Briefings"]
-    E --> G["Supabase PostgreSQL (Auto-Pruned)"]
+    C --> D["Stage 1: Gemini Batch Screening"]
+    D --> E["Stage 2: Gemini Top-1 Kit Drafting"]
+    E --> F["HTML Briefings (UI + Email)"]
+    E --> G["Supabase PostgreSQL (300-Row Sliding Window)"]
 ```
 
 ---
 
-## 2. Multi-User Scale & Workload Matrix
+## 2. Multi-User Scale & Workload Model
 
 | Metric | 100 Users | 250 Users | 500 Users | 750 Users | 1,500 Users |
 |---|:---:|:---:|:---:|:---:|:---:|
-| **Daily Discovered Jobs** | ~2,000 | ~2,000 | ~2,000 | ~2,000 | ~2,000 |
-| **ATS Crawl Requests** | ~114 | ~114 | ~114 | ~114 | ~114 |
-| **Stage 1 Screening Calls (Gemini)** | ~300 | ~750 | ~1,500 | ~2,250 | ~4,500 |
-| **Stage 2 Kit Drafting Calls (Gemini)** | ~300 | ~750 | ~1,500 | ~2,250 | ~4,500 |
-| **Emails Dispatched / Day** | 100 | 250 | 500 | 750 | 1,500 |
-| **Daily Cron Runtime (GitHub Actions)** | ~2.5 mins | ~4.5 mins | ~8.5 mins | ~14 mins | ~25 mins |
-| **Permanent DB Size Plateau** | ~25 MB | ~62.5 MB | ~125 MB | ~187.5 MB | ~375 MB |
-| **Total Monthly Running Cost** | **$0.00** | **$0.00** | **$0.00** | **$0.00** | **~$10 – $15** |
-| **Free Tier Status** |  100% Free (1 Key) |  100% Free (1 Key) |  100% Free (2 CSV Keys) |  100% Free (3 Keys + Free Multi-SMTP) |  Paid Expansion |
+| **Daily Discovered Jobs (Shared)** | ~1,500–2,000+ | ~1,500–2,000+ | ~1,500–2,000+ | ~1,500–2,000+ | ~1,500–2,000+ |
+| **ATS Crawl Requests (Shared)** | ~111 | ~111 | ~111 | ~111 | ~111 |
+| **LLM Calls / User / Day (Steady State)** | ~1–2 | ~1–2 | ~1–2 | ~1–2 | ~1–2 |
+| **Emails Dispatched / Day** | 100 | 250 | 500 *(Gmail cap)* | 750 *(Needs Workspace/SES)* | 1,500 *(Needs Workspace/SES)* |
+| **Permanent DB Size Plateau (Est.)** | ~45–62 MB | ~115–155 MB | ~225–310 MB | ~340–465 MB | >500 MB *(Needs Supabase Pro)* |
+| **External Hosting Tier Needed** | Free Tiers | Free Tiers | Multi-key / BYOK | Multi-SMTP / Workspace | Paid DB + LLM + Email |
 
 ---
 
 ## 3. Component-by-Component Infrastructure Breakdown & Bottlenecks
 
-### Summary Service Capacity Audit (Lowest to Highest)
+### Summary Service Capacity Audit
 
-| Service / Infrastructure | Free Quota | Consumption / User | Hard Free User Cap | Bottleneck Status |
+| Service / Infrastructure | Verified Plan Limits | Consumption / User | Primary Bottleneck | Implementation Notes |
 |---|---|---|:---:|---|
-| **Google Gemini AI (1 Key)** | 1,500 req/day & 1M tokens/day | ~1.2 requests/day (single batch + top-1 draft) | **300+ Users** | ✅ Auto-accelerates from `5.0s` &rarr; `0.05s` via AIMD on paid keys; fast keyword fallback circuit breaker if shared quota exhausts |
-| **Gmail SMTP** | 500 emails / 24 hours (or 2,000+ Workspace / Bulk) | 1.0 email/day (daily briefing or zero-match radar) | **500 Free / Unbounded Paid** | ✅ Dynamic `MAX_DAILY_SEND=50000` default + automatic upstream quota breaker (`550 5.4.5` / `421 4.7.0`) |
-| **Supabase PostgreSQL** | 500 MB DB disk & 50,000 MAU | ~450 KB (300-job unapplied FIFO window + 30d run log pruning) | **300–1,000 Free Users** | ✅ Paginated >1,000-row reads + lightweight projection scale seamlessly upon Pro upgrade |
-| **GitHub Actions** | 2,000 mins/mo (or unlim. if public) | Pip-cached ~4s/user concurrent batch execution | **1,500+ Users** | ✅ `360m` ceiling + `JOBHUNT_ATS_DISK_CACHE=1` |
-| **Vercel Hobby** | 100 GB bandwidth / 1M invocations | ~15 MB / user / month | **300–6,600 Users** | ✅ High headroom (60s idle-aware sync + 45s cache TTL) |
-| **9 ATS Board Crawlers** | Public JSON endpoints (114+ boards) | 0 extra (single global pass) | **Unlimited** | ✅ Completely independent of user volume |
+| **Google Gemini AI** | Dynamic per-project limits in Google AI Studio Console | ~1–2 requests/day (batch screen + top-1 draft) | Project RPM / RPD | ✅ AIMD accelerates `5.0s` &rarr; `0.05s` on consecutive `200 OK`; multi-key CSV, BYOK, & keyword fallback circuit breaker |
+| **Gmail SMTP** | **500 emails / rolling 24h** (free `@gmail.com`; **2,000/day** Google Workspace) | 1.0 email/day | **500 Free / 2,000 Workspace** | ✅ `MAX_DAILY_SEND=50000` default + automatic upstream quota breaker (`550 5.4.5` / `421 4.7.0`); UI digests still save |
+| **Supabase PostgreSQL** | 500 MB DB disk & 50,000 MAU (pauses after **7 days** of zero DB activity) | ~450–620 KB (`300` unapplied cap + `2,000`-hash `seen_archive` + 30d run pruning) | **500 MB DB** | ✅ Paginated `>1,000`-row reads + profile-first `/api/sync` |
+| **GitHub Actions** | Unlimited (Public) / 2,000 mins/mo (Private Free) | Shared ATS crawl + concurrent per-user batching | Public unlimited; cron best-effort | ✅ `360m` ceiling + `JOBHUNT_ATS_DISK_CACHE=1`; 60d inactivity disables scheduled workflows |
+| **Vercel Hobby** | 100 GB bandwidth / Fluid Compute up to `300s` `maxDuration` | Lightweight API + `60s` heartbeat / `45s` cache TTL | Serverless HTTP only | ✅ Crawls offload to GitHub Actions |
+| **ATS Board Crawlers** | Public JSON endpoints (`111` curated boards, `9` engines) | 0 extra per user (single global pass) | Upstream rate limits | ✅ Completely independent of user volume in shared crawl |
 
 ### A. Primary AI Engine: Google Gemini Flash (`gemini-3.5-flash`)
 * **Default Model**: `gemini-3.5-flash`
-* **Batch Size**: 10 jobs per screening request (single-batch screening for Top 10 pre-ranked roles).
-* **Batch Pacing**: 5.0s pacing interval between requests per key = 12 RPM exact speed matching (safely below 15 RPM free tier ceiling; dynamically accelerated via multi-key round-robin rotation `_GEMINI_KEY_COUNTER` and independent per-key tracking).
-* **Multi-Key CSV Rotation**: Instant zero-downtime rotation across comma-separated keys (`GEMINI_API_KEY=key1,key2,key3`).
-* **Daily Free Quota**: **1,500 requests / day** and **1,000,000+ tokens / day** per project key.
-* **Per-User Daily Consumption**: ~3–5 API calls at steady state (1–2 screening batches for incremental daily roles + 1–3 kit drafts for top matches).
-* **Capacity**:
-  * **1 Gemini API Key**: 300 Daily Active Users (**100% Free Forever**)
-  * **2 Gemini API Keys**: 500 Daily Active Users (**100% Free Forever**)
-  * **3 Gemini API Keys**: 750 Daily Active Users (**100% Free Forever**)
+* **Batch Size**: 10 jobs per screening request (`screen_batch_size: 10`, single-batch screening for Top 10 pre-ranked roles).
+* **Batch Pacing**: AIMD throttling in `providers_throttle.py` starts at `5.0s` (`12 RPM` baseline) and accelerates toward `0.05s` on consecutive HTTP 200 responses, backing off on HTTP 429; optional `GEMINI_API_KEY=key1,key2,key3` rotates keys across projects.
+* **Daily Free Quota**: Varies dynamically per Google Cloud / AI Studio project (check `aistudio.google.com/usage?tab=rate-limit`). Attaching paid billing removes free-tier quota ceilings and disables free-tier data use for model improvement.
+* **Resilience**: Multi-key CSV rotation, per-user BYOK isolation, fallback cascade (`gemini-flash-latest` &rarr; `gemini-flash-lite-latest`), and offline keyword fallback if upstream quotas exhaust.
 
 ### B. Database & Multi-Tenant Storage (Supabase PostgreSQL)
-* **Free Tier Quota**: **500 MB Database Storage**, **50,000 Monthly Active Users**, and **5 GB Egress Bandwidth**.
-* **Storage Invariant**: Every user profile is capped at a rolling retention window of **300 unapplied jobs** (`jobhunt/store.py:prune_old_jobs`, override via `MAX_TRACKED_JOBS_COUNT`).
+* **Free Tier Quota**: **500 MB Database Storage**, **50,000 Monthly Active Users** (Note: free projects pause after **7 consecutive days of zero Postgres DB activity** — `daily.yml` prevents this during active use).
+* **Storage Invariant**: Every user profile is capped at a rolling retention window of **300 unapplied jobs** (`jobhunt/store.py:prune_old_jobs`, override via `MAX_TRACKED_JOBS_COUNT`) plus up to `2,000` SHA-1 hashes in `seen_archive`.
 * **Protected Records**: Jobs marked `Applied`, `Interviewing`, or `Offer` are **never pruned**.
-* **Storage Plateau**:
-  * Average size per stored job kit: **~1.5 KB**
-  * 300 jobs $\times$ 1.5 KB = **~450 KB per user**
-  * 100 Users = **~45 MB total** (Uses **9%** of 500 MB free tier).
-  * 500 Users = **~225 MB total** (Uses **45%** of 500 MB free tier).
-  * 1,000 Users = **~450 MB total** (Uses **90%** of 500 MB free tier, comfortably accommodating the multi-key ceiling).
+* **Storage Plateau Estimate**:
+  * ~`450–620 KB` per user at full 300-row cap + profile + `seen_archive`.
+  * ~`45–62 MB` at 100 active users (leaving wide headroom inside 500 MB free storage).
 
 ### C. Daily Briefing Dispatch (Gmail SMTP)
-* **Free Outbound Limit**: **500 emails / 24 hours** per Google Account.
-* **Capacity**:
-  * 100 Users: 100 emails (**20%** of limit)
-  * 300 Users: 300 emails (**60%** of limit)
-  * 500 Users: 500 emails (**100%** of limit — hard ceiling for 1 standard Gmail account).
-  * *Scaling beyond 500*: Add free SMTP services (Brevo: 300 emails/day free; Resend: 3,000 emails/mo free).
+* **Personal Free `@gmail.com` Limit**: **500 messages/recipients per rolling 24 hours** (100 recipients per SMTP message; requires 2SV + App Password).
+* **Established Google Workspace Limit**: Up to **2,000 emails/day**.
+* **Scaling Beyond Gmail**: Configure any transactional SMTP relay (`Amazon SES`, `Resend`, `Brevo`, `Postmark`) via `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS` — `MAX_DAILY_SEND` defaults to `50000` with zero code changes needed.
 
 ### D. Compute & Automation (GitHub Actions Cloud)
-* **Free Monthly Minutes**: **2,000 minutes / month** (or unlimited if repository is public).
-* **Schedule**: Daily at **01:47 PM IST** (`17 8 * * *`).
-* **Capacity**:
-  * 100 Users: ~2.5 min/day $\times$ 30 = **75 mins/mo** (**3.75%** of quota)
-  * 250 Users: ~4.5 min/day $\times$ 30 = **135 mins/mo** (**6.75%** of quota)
-  * 500 Users: ~8.5 min/day $\times$ 30 = **255 mins/mo** (**12.75%** of quota)
+* **Runner Minutes**: Standard GitHub-hosted Linux runners are **free and unlimited for public repositories** (**2,000 mins/month** on private Free repositories).
+* **Schedule**: Daily cron at **`08:17 UTC` (`01:47 PM IST`)** (`17 8 * * *`) on a best-effort shared queue (delayed under peak load; auto-disabled after 60 days without repo activity).
 
 ### E. Quality Assurance & Test Verification
-* **650 automated tests** (643 unit/integration + 7 Playwright browser E2E) passing with 100% success rate (`92%` statement coverage).
-* Strict test coverage enforced in CI (`pytest --cov=jobhunt --cov-report=term-missing`).
-* Runtime varies by machine and test environment (~55–90s full suite).
-* **Python Runtime Matrix**: Continuously tested and certified across Python 3.9, 3.10, 3.11, and 3.12.
+* **659 automated tests** (**652 unit/integration + 7 Playwright browser E2E**) passing with **0 skipped** (`~92%` statement coverage).
+* Unified 4-gate pipeline via `python run_tests.py` (Ruff, Mypy across 43 source files, Pytest, Coverage >= 90%).
+* **Python Runtime Matrix**: Declared across Python 3.9, 3.10, 3.11, and 3.12 (`pyproject.toml`).
 
 ---
 
@@ -158,46 +139,43 @@ Commercial job search platforms charge substantial recurring subscription fees w
 
 | Platform | Model / Category | User Pricing | Annual Cost / User | Sourcing Method | Application Safety | AI Intelligence |
 |---|---|:---:|:---:|---|---|---|
-| **Job Hunter** | **Autonomous Career Intelligence** | **$0.00 / mo** | **$0.00** | **Direct Public ATS APIs** (114+ boards across 9 engines) | **The Golden Rule** (Scout & Draft; Human Submits) | **Google Gemini 3.5 Flash** (1M context, multi-key rotation, 0% fallback) |
-| **Teal (`tealhq.com`)** | Manual Tracker & Resume Builder | $29 / mo ($13/wk, $79/qtr) | $316 – $348 | ❌ None (Manual Chrome extension bookmarking) | Human Submits | Standard GPT-4o-mini |
-| **Huntr (`huntr.co`)** | Kanban Board & AI Tailor | $40 / mo ($90/qtr, $160/6mo) | $320 – $480 | ❌ None (Manual Chrome extension bookmarking) | Human Submits | Standard GPT-4o-mini |
-| **LoopCV (`loopcv.pro`)** | Auto-Apply Bot | €10 – €40 / mo | ~$130 – $500 | ⚠️ Aggregator scraping (LinkedIn, Indeed) | ⚠️ Spray-and-Pray Bot (High ATS blacklist risk) | Heuristic template filler |
-| **LazyApply (`lazyapply.com`)** | Chrome Auto-Apply Bot | $19 – $39 / mo or $249 life | ~$230 – $470 | ⚠️ Aggregator scraping (LinkedIn, Indeed) | ⚠️ Bot auto-submit (LinkedIn ban risk) | Simple form filler |
-| **Jobscan (`jobscan.co`)** | ATS Keyword Scanner | $49.95 / mo ($89.95/qtr) | $360 – $600 | ❌ None (Manual copy-paste JD) | Manual only | Legacy keyword frequency counter |
+| **Job Hunter** | **Autonomous Career Intelligence** | **$0 (Self-Hosted Free Tiers)** | **$0.00 + Own APIs** | **Direct Public ATS APIs** (111 curated boards, 9 engines) | **The Golden Rule** (Scout & Draft; Human Submits) | **Multi-Provider** (`gemini-3.5-flash` default, rotation, fallback) |
+| **Teal (`tealhq.com`)** | Manual Tracker & Resume Builder | Free tier / Teal+ **$29/mo** ($79/qtr, $179/yr) | $179 – $348 (if paid) | ❌ None (Manual bookmarking/search) | Human Submits | AI resume & cover letter builder |
+| **Huntr (`huntr.co`)** | Kanban Board & AI Tailor | Free (100 jobs) / Pro **$40/mo** ($90/qtr, $160/6mo) | $320 – $480 (if paid) | ❌ None (Manual Chrome extension bookmarking) | Human Submits | AI resume tailoring & match tools |
+| **LoopCV (`loopcv.pro`)** | Auto-Apply Bot | ~€10 – €40 / mo | ~$130 – $500 | ⚠️ Aggregator scraping (LinkedIn, Indeed) | ⚠️ Automated apply bot (ATS/account risks) | Template matching |
+| **LazyApply (`lazyapply.com`)** | Chrome Auto-Apply Bot | **$99/yr** Basic, **$149/yr** Premium, **$999/yr** Ultimate | $99 – $999 / yr | ⚠️ Aggregator scraping (LinkedIn, Indeed) | ⚠️ Bot auto-submit (platform ban risk) | Automated form filler |
+| **Jobscan (`jobscan.co`)** | ATS Keyword Scanner | ~$49.95 / mo ($89.95/qtr) | ~$360 – $600 | ❌ None (Manual copy-paste JD) | Manual only | Keyword comparison & AI tools |
 
 ---
 
-## 8. The Master Scaling Spectrum (Free Baseline $\rightarrow$ Maximum Enterprise Limit)
+## 8. The Scaling Spectrum (Free Baseline $\rightarrow$ Commercial Scale)
 
-| Tier / Range | Active Users | Monthly Operating Cost | Infrastructure Blueprint | Primary Bottleneck & Action Required | Code Changes |
+| Tier / Range | Active Users | Monthly Infra Cost | Infrastructure Blueprint | Primary Bottleneck & Action Required | Code Changes |
 |---|:---:|:---:|---|---|:---:|
-| **Tier 1: Free Baseline** | **1 – 300** | **$0.00** | • 1 Free Gemini Key<br>• 1 Free Gmail Account<br>• Supabase Free (500 MB)<br>• GitHub Actions Free (2,000m) | **Gemini Free Quota (1,500 RPD)**<br>Zero maintenance out-of-the-box. | **0 Lines** |
-| **Tier 2: Multi-Key Free**<br>*(Active 3-Key Setup)* | **300 – 500** | **$0.00** | • **3 Gemini Keys (CSV Rotation)**<br>• 1 Free Gmail Account<br>• Supabase Free (500 MB)<br>• GitHub Actions Free | **Gmail 500 Email Daily Cap**<br>AI handled easily at 45 RPM; capped by single Gmail account. | **0 Lines** |
-| **Tier 3: Absolute Free Ceiling** | **500 – 1,040** | **$0.00** | • 4 Free Gemini Keys (CSV)<br>• Free Multi-SMTP (Gmail + Brevo/Resend)<br>• Supabase Free (500 MB)<br>• GitHub Actions Free | **Supabase 500 MB Storage Plateau**<br>Hard ceiling of free database disk (~450 KB/user at default `MAX_TRACKED_JOBS_COUNT=300`, comfortably covering 300–1,040 DAU free). | **0 Lines** |
-| **Tier 4: Pro Scale** | **1,040 – 5,000** | **~$35 – $50 / mo** | • Gemini Pay-As-You-Go ($5–$15)<br>• Supabase Pro ($25/mo for 8 GB disk)<br>• Amazon SES / Resend ($5–$10 for bulk)<br>• GitHub Actions Free (or matrix runner) | **Daily Job Runtime**<br>Split GitHub Actions worker into 2 parallel matrix jobs via workflow YAML. | **0 Lines** |
-| **Tier 5: Enterprise Fleet** | **5,000 – 25,000+** | **~$150 – $300 / mo** | • Dedicated Postgres Cluster<br>• Gemini Enterprise API (1,000+ RPM)<br>• Dedicated Worker Nodes<br>• Amazon SES Dedicated IP | **Database Connection Limits**<br>Enable Supabase PgBouncer connection pooling. | **0 Lines** |
+| **Tier 1: Free Baseline** | **~1 – 100+** | **$0.00** | • Gemini free key(s)<br>• 1 Free Gmail Account<br>• Supabase Free (500 MB)<br>• GitHub Actions Free + Vercel Hobby | **AI Studio Project Rate Limits** (vary per project)<br>Optional BYOK / keyword fallback. | **0 Lines** |
+| **Tier 2: Multi-Key Free** | **Up to ~500** | **$0.00** | • **Multiple Gemini Keys across distinct GCP projects (CSV)** or BYOK<br>• 1 Free Gmail Account<br>• Supabase Free (500 MB)<br>• GitHub Actions Public Repo | **Gmail 500 Emails / Rolling 24h Cap**<br>UI digests continue saving even if personal SMTP caps. | **0 Lines** |
+| **Tier 3: Free DB + Email Relay** | **~500 – 800** | **$0.00 – Low** | • Multi-key / paid Gemini + BYOK<br>• Google Workspace (**2,000/day**) or free-tier SMTP relay<br>• Supabase Free (`500 MB` DB, `300` unapplied cap) | **Supabase 500 MB Storage Plateau**<br>~450–620 KB/user at full 300-row retention. | **0 Lines** |
+| **Tier 4: Pro Scale** | **800 – 5,000** | **~$35 – $60+ / mo** | • Gemini Pay-As-You-Go<br>• Supabase Pro ($25/mo base, 8 GB disk)<br>• Amazon SES / Resend bulk relay<br>• GitHub Actions matrix workers | **Daily Job Runtime**<br>Split GitHub Actions worker into parallel matrix jobs via workflow YAML. | **0 Lines** |
+| **Tier 5: Enterprise Fleet** | **5,000+** | **Custom** | • Dedicated Postgres + PgBouncer<br>• Tier 1/2/3 Gemini Enterprise API<br>• Dedicated Queue Workers<br>• Dedicated Transactional IP | **Queue & Connection Limits**<br>Offload from cron to dedicated worker fleet. | **Infra Config** |
 
 ---
 
-## 9. Commercial SaaS Business Model & Unit Economics Blueprint
+## 9. Unit Economics Blueprint (If Commercialized)
 
-Should Job Hunter transition from a free self-hosted/community tool to a commercial SaaS, its unique single-pass architecture produces extraordinary unit economics:
+If operated as a commercial SaaS product instead of self-hosted open source:
 
-### A. Unit Economics Comparison
-* **Commercial Competitor Cost Structure:** Competitors incur heavy server-side browser scraping overhead, proxy rotation expenses, and retail OpenAI API fees (~$0.50 – $1.50 per user per month).
-* **Job Hunter Cost Structure:**
-  * Single-pass crawl amortizes 114+ ATS boards across all users ($0.00).
-  * Deterministic regex gate drops 98% of jobs prior to LLM invocation ($0.00).
-  * Gemini 3.5 Flash batch screening costs ~$0.0001 per evaluated job.
-  * **Total infrastructure cost per active user:** **~$0.01 / month**.
+### A. Cost Amortization Characteristics
+* Single-pass ATS crawl amortizes fetching **111 boards** once across all candidates.
+* Deterministic regex & freshness gates prune non-matching roles at `$0` LLM cost before batch screening.
+* Paid Flash-tier LLM calls and Amazon SES (~$0.10 per 1,000 emails) keep marginal per-user compute/email cost low while Supabase Pro ($25/mo base) anchors fixed database overhead.
 
-### B. Monetization Model & Pricing Strategy
+### B. Illustrative Commercial Tiers
 
-| Plan Tier | Target Audience | Proposed Pricing | Key Value Proposition | Gross Margin |
-|---|---|:---:|---|:---:|
-| **Community (Free Forever)** | Students, junior devs, open-source | **$0.00** | Daily morning briefing, 114 ATS boards, 5-stage tracking, 1 resume | 100% Free |
-| **Pro Career Accelerator** | Active job seekers, career switchers | **$9 – $15 / mo**<br>*(vs. Teal/Huntr $30–$40)* | Instant on-demand radar, unlimited custom company boards, multi-persona resumes (e.g. Frontend vs. Fullstack), priority AI drafting | **>98%** |
-| **University / Bootcamp Cohorts** | Career services, bootcamp placement teams | **$199 – $499 / mo** | Administrative cohort dashboard, placement velocity tracking, student compliance analytics | **>95%** |
+| Plan Tier | Target Audience | Illustrative Pricing | Features |
+|---|---|:---:|---|
+| **Community (Free)** | Students, junior devs, open-source | **$0.00** | Scheduled briefing, 111 curated ATS boards, 5-stage tracking |
+| **Pro Accelerator** | Active job seekers, career switchers | **$9 – $15 / mo** | Instant on-demand radar, custom company boards, paid LLM SLA, custom SMTP domain |
+| **University / Bootcamp** | Career services, placement cohorts | **$199 – $499 / mo** | Multi-cohort administration, placement reporting |
 
 ### C. Commercial Hardening Gates (Before Paid Launch)
 1. **Billing Gateway**: Integrate Stripe Checkout / LemonSqueezy for subscription management and recurring webhooks.
@@ -209,7 +187,7 @@ Should Job Hunter transition from a free self-hosted/community tool to a commerc
 
 ## Related Documentation
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, module breakdown, and data pipelines.
 - **[SETUP.md](SETUP.md)** — Beginner installation and local quickstart guide.
 - **[DEPLOYMENT.md](DEPLOYMENT.md)** — Free-tier cloud production deployment guide.

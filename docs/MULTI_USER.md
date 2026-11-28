@@ -62,16 +62,16 @@ When running in multi-user mode (`python -m jobhunt multi-run`):
 
 ## Zero-Cost Infrastructure Breakdown & Free Capacity
 
-| Service | Free Tier Allocation | Per-User Consumption | Hard Free User Limit | Role in Job Hunter |
+| Service | Tier Limits / Quotas | Per-User Consumption | Bottleneck & Notes | Role in Job Hunter |
 | :--- | :--- | :--- | :---: | :--- |
-| **Google Gemini AI** | 15 RPM, 1M TPM, 1,500 RPD (per project) | ~1.2 calls/user/day (single batch + top-1 draft) | **300+ Users / Key** | AIMD adaptive per-key pacing (`5.0s -> 0.05s`) + shared pool keyword fallback circuit breaker |
-| **Gmail SMTP** | 500 emails / 24 hours (or 2,000+ Workspace / Bulk SES) | 1.0 email/day (daily briefing or zero-match radar) | **500 Free / Unbounded Paid** | Daily briefing via thread-safe `SMTPSession` (`MAX_DAILY_SEND=50000` default + upstream quota circuit breaker) |
-| **Supabase PostgreSQL** | 500MB DB, 50,000 MAU | <450 KB (300-job rolling unapplied window) | **300–1,000 Free Users** (Scales codelessly on Pro) | Tenant-isolated paginated reads (>1,000 rows), & automated 30-day log pruning (`prune_pipeline_runs`) |
-| **GitHub Actions** | 2,000 free runner mins / month | Pip-cached ~4s/user concurrent batch execution | **1,500+ Users** | Automated scheduled morning radar execution (`360m` ceiling + `JOBHUNT_ATS_DISK_CACHE`) |
-| **Vercel** | 100GB bandwidth, 1M Hobby invocations | ~15 MB / user / month (60s idle-aware sync + 45s cache TTL) | **300–6,600 Users** | Web Dashboard hosting and REST API |
-| **9 ATS Board Crawlers** | Public JSON APIs (114+ boards) | 0 extra (single global pass) | **Unlimited** | Scouts Greenhouse, Lever, Ashby, Workable, SmartRecruiters, etc. |
+| **Google Gemini AI** | Dynamic per-project AI Studio limits | ~1–2 calls/user/day (single batch + top-1 draft) | Scales via multi-key CSV rotation & BYOK | AIMD adaptive per-key pacing (`5.0s -> 0.05s`) + keyword fallback circuit breaker |
+| **Gmail SMTP** | **500 emails / rolling 24h** (free `@gmail.com`; **2,000/day** Workspace; Bulk SES/Resend) | 1.0 email/day | **500 Free / 2,000 Workspace** | Daily briefing via persistent `SMTPSession` (`MAX_DAILY_SEND=50000` default + quota circuit breaker) |
+| **Supabase PostgreSQL** | 500 MB DB, 50,000 MAU (pauses after **7 days** of zero DB activity) | ~450–600 KB (300-row unapplied cap + `seen_archive`) | ~100–300+ Users on Free 500 MB DB | Tenant-isolated paginated reads (>1,000 rows), & 30-day log pruning (`prune_pipeline_runs`) |
+| **GitHub Actions** | Unlimited (Public) / 2,000 mins/mo (Private Free) | Shared crawl (~3–6 min/day base + per-user batch) | Public unlimited; cron is best-effort | Automated daily radar (`08:17 UTC`, `360m` ceiling + `JOBHUNT_ATS_DISK_CACHE`) |
+| **Vercel** | Hobby (100 GB bandwidth, Fluid Compute up to `300s` `maxDuration`) | Lightweight API gateway (`45s` TTL cache, `60s` heartbeat) | High request headroom for API routes | Web Dashboard hosting and REST API |
+| **9 ATS Board Crawlers** | Public JSON APIs (111 curated boards) | 0 extra per user (single shared pass) | Independent of user count | Scouts Greenhouse, Lever, Ashby, Workable, SmartRecruiters, etc. |
 
-> **Bottom Line:** Operates comfortably at **100% Free ($0.00/month)** for **300+ Daily Active Users** out-of-the-box, and scales automatically to **1,000–25,000+ users** purely by upgrading external vendor plans (**0 code or configuration changes required**).
+> **Bottom Line:** Designed to stay within `$0` free-tier limits for roughly **100–300+ active users** depending on each project's Gemini quota and Gmail's **500 emails/rolling 24h** personal limit—scaling to paid Workspace/SES email relays and Tier 1 AI billing with **0 code changes required**.
 
 ---
 
@@ -103,7 +103,7 @@ user IDs is documented in `LAUNCH_READINESS.md`.
 
 ## Related Documentation
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, module breakdown, and data pipelines.
 - **[SETUP.md](SETUP.md)** — Beginner installation and local quickstart guide.
 - **[GUIDE.md](GUIDE.md)** — Personal utility & cloud automation workflows.

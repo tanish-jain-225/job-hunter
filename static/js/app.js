@@ -458,7 +458,7 @@ function renderJobsListHtml(jobs) {
       </div>
       <div class="cloud-radar-info">
         <div class="cloud-radar-title">Autonomous Cloud Radar Active (GitHub Actions)</div>
-        <div class="cloud-radar-sub">Scouting 114+ ATS company boards across 10,000+ job listings in the cloud. New matching roles will automatically sync upon completion (~1–2 minutes).</div>
+        <div class="cloud-radar-sub">Scouting 111 curated ATS company boards in the cloud. New matching roles will automatically sync upon completion (~1–2 minutes).</div>
       </div>
     </div>
   ` : '';
@@ -1316,7 +1316,8 @@ async function fetchAndRenderJobs(showLoadingIndicator = true) {
     if (container) {
       container.innerHTML = `
         <div class="auth-required-placeholder">
-             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          <div class="empty-state-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
           </div>
           <h3>Authentication Required</h3>
           <p>Sign in with your Supabase account to access your personal AI job match radar and pipeline controls.</p>
@@ -1351,7 +1352,7 @@ async function fetchAndRenderJobs(showLoadingIndicator = true) {
                 </div>
                 <div class="empty-state-title">Autonomous Cloud Radar in Progress (GitHub Actions)...</div>
                 <div class="empty-state-desc">
-                  Scanning 114+ ATS company boards across 10,000+ job listings in the cloud and matching roles to your candidate profile with Gemini 3.5 Flash. Please wait (~1–2 minutes)!
+                  Scanning 111 curated ATS company boards in the cloud and matching roles to your candidate profile with Gemini 3.5 Flash. Please wait (~1–2 minutes)!
                 </div>
                 <div class="console" id="main-run-console" style="margin-top: 15px; width: 100%; text-align: left; max-height: 100px; overflow-y: auto; white-space: pre-wrap;">Autonomous cloud runner active... Dispatching worker nodes and querying company boards...</div>
               </div>
@@ -1366,7 +1367,7 @@ async function fetchAndRenderJobs(showLoadingIndicator = true) {
                   </div>
                   <div class="empty-state-title">Candidate Profile Required</div>
                   <div class="empty-state-desc">
-                    Please fill out your candidate profile info (Name, Target Roles, and Skills) before running an autonomous job hunt scan across 114+ company boards.
+                    Please fill out your candidate profile info (Name, Target Roles, and Skills) before running an autonomous job hunt scan across 111 company boards.
                   </div>
                   <button class="btn btn-primary" data-action="open-profile-modal" style="margin-top:10px; gap:8px;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
@@ -1382,7 +1383,7 @@ async function fetchAndRenderJobs(showLoadingIndicator = true) {
                   </div>
                   <div class="empty-state-title">Your Live Job Radar is Ready</div>
                   <div class="empty-state-desc">
-                    No opportunities have been scanned for your profile yet. Click below to launch your first autonomous job hunt scan across 114+ company boards!
+                    No opportunities have been scanned for your profile yet. Click below to launch your first autonomous job hunt scan across 111 company boards!
                   </div>
                   <button class="btn btn-primary" data-action="run-pipeline" style="margin-top:10px; gap:8px;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
@@ -2188,7 +2189,7 @@ function populateSection2FromProfile(p, isAutoFill = false) {
     let yoeVal = '';
     if (p.experience_years != null || p.years_experience != null) {
       const numYoe = parseFloat(p.experience_years ?? p.years_experience);
-      if (!isNaN(numYoe) && (isAutoFill || numYoe >= 0 || p.onboarding_completed === true)) {
+      if (!isNaN(numYoe) && (isAutoFill || numYoe > 0 || p.onboarding_completed === true)) {
         yoeVal = String(numYoe);
       }
     } else if (p.experience_level) {
@@ -3187,7 +3188,7 @@ async function saveProfilePreferences() {
     email_notifications_enabled: notifEnabled,
     mail_mode: mailMode,
     notification_email: notifEmail,
-    candidate_email: notifEmail || activeProfileData?.candidate_email || activeProfileData?.email || '',
+    candidate_email: parsedResumeData?.candidate_email || activeProfileData?.candidate_email || notifEmail || activeProfileData?.email || '',
     min_score_notification: notifScore,
     onboarding_completed: Boolean(name && skills.length > 0 && targets.length > 0),
     job_types: jobTypes,
@@ -3203,10 +3204,10 @@ async function saveProfilePreferences() {
     github,
     summary,
     profile_text: summary,
-    graduation_year: activeProfileData?.graduation_year || null,
-    preferred_sectors: activeProfileData?.preferred_sectors || [],
-    domains: activeProfileData?.domains || [],
-    notable_projects: activeProfileData?.notable_projects || []
+    graduation_year: parsedResumeData?.graduation_year ?? activeProfileData?.graduation_year ?? null,
+    preferred_sectors: parsedResumeData?.preferred_sectors || activeProfileData?.preferred_sectors || [],
+    domains: parsedResumeData?.domains || activeProfileData?.domains || [],
+    notable_projects: parsedResumeData?.notable_projects || activeProfileData?.notable_projects || []
   };
 
   const saveBtn = document.getElementById('btn-profile-save');
@@ -3310,12 +3311,12 @@ async function runPipeline() {
 
     if (data.status === 'dispatched') {
       showToast('Autonomous Radar dispatched to GitHub Actions in the cloud! Results will auto-sync.', 'success', 5000);
-      if (consoleBox) consoleBox.innerText = 'Live radar running in GitHub Actions cloud... Crawling 114+ company boards (~1-2 mins).';
+      if (consoleBox) consoleBox.innerText = 'Live radar running in GitHub Actions cloud... Crawling 111 company boards (~1-2 mins).';
       fetchAndRenderJobs(false);
       startCloudPoller(data.dispatched_at || (Date.now() / 1000));
 
     } else if (data.status === 'need_github_dispatch') {
-      if (consoleBox) consoleBox.innerText = 'Opening GitHub Actions to run the full 114+ live board crawl in the cloud... Monitoring for results.';
+      if (consoleBox) consoleBox.innerText = 'Opening GitHub Actions to run the full 111 live board crawl in the cloud... Monitoring for results.';
       showToast('Opening GitHub Actions to run the live radar in the cloud... Loader will monitor until results arrive.', 'info', 5000);
       fetchAndRenderJobs(false);
       if (data.actions_url) {

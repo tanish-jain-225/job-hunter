@@ -21,11 +21,11 @@ Deploy **Job Hunter** as a monitored public-beta cloud application. Capacity, pr
                 │                                         │
                 ▼                                         ▼
 ┌────────────────────────────────┐       ┌─────────────────────────────────┐
-│   Zero-Cost AI Intelligence    │       │       Daily Cron Engine         │
-│ Google Gemini Flash (Free)     │       │     GitHub Actions (Free)       │
-│  - 1M Tokens/Day Screening     │       │  - Scheduled 5:00 AM Run        │
-│  - Gemini Rich Kit Drafting    │       │  - Single-Pass 9-ATS Crawl      │
-│  - Automatic Keyword Fallback  │       │  - Daily Morning Email Briefing │
+│ │   Zero-Cost AI Intelligence    │       │       Daily Cron Engine         │
+│ │ Google Gemini Flash (Free)     │       │     GitHub Actions (Free)       │
+│ │  - Dynamic Project Quotas      │       │  - Scheduled 08:17 UTC Cron     │
+│ │  - Gemini Rich Kit Drafting    │       │  - Single-Pass 9-ATS Crawl      │
+│ │  - Automatic Keyword Fallback  │       │  - Daily Automated Email Digest │
 └────────────────────────────────┘       └─────────────────────────────────┘
 ```
 
@@ -36,13 +36,13 @@ Deploy **Job Hunter** as a monitored public-beta cloud application. Capacity, pr
 The following limits are provider-plan examples, not guarantees. Verify current
 limits and pricing with each provider before launch.
 
-| Service | Free Plan Quotas | What Job Hunter Uses | Capacity Limit | Cost |
+| Service | Free Tier Limits | What Job Hunter Uses | Operational Notes | Cost |
 | :--- | :--- | :--- | :---: | :--- |
-| **Google Gemini API** | 15 RPM, 1M TPM, 1,500 RPD (AI Studio Free Tier per project) | Candidate batch fit screening (10 jobs/batch, 12 RPM / 5.0s pacing) & top-1 kit drafting | **300+ Users / Key** | **$0 / mo** |
-| **Gmail SMTP / Resend** | 500 emails/day (Gmail free) / 2,000+ (Workspace) / Bulk (SES/Resend) | Personalized daily briefings via thread-safe `SMTPSession` (`MAX_DAILY_SEND=50000` default + automatic quota circuit breaker) | **500 Free / Unbounded Paid** | **$0 / mo** |
-| **Supabase** | 500 MB Database, 50k MAU, 500k Edge Invocations | User profiles, auth sessions, paginated >1,000-row sync, 300 unapplied cap (+ all applied jobs), & 30-day log pruning | **300+ Free Users** (Scales w/ Pro) | **$0 / mo** |
-| **GitHub Actions** | 2,000 runner minutes/month | Pip-cached daily/on-demand morning radar with ATS disk pool cache (`360m` ceiling) | **1,500+ Users** | **$0 / mo** |
-| **Vercel** | 100 GB Bandwidth, Unlimited Deployments | Web Dashboard & REST API Hosting | **6,600 Users** | **$0 / mo** |
+| **Google Gemini API** | Dynamic per-project RPM/TPM/RPD limits in Google AI Studio | Candidate batch fit screening (10 jobs/batch, AIMD `5.0s -> 0.05s`) & top-1 kit drafting | Scales via multi-key CSV rotation, candidate BYOK, or Tier 1 billing | **$0 / mo** |
+| **Gmail SMTP / Resend** | **500 emails/rolling 24h** (free `@gmail.com`) / **2,000/day** (Workspace) / Bulk (SES/Resend) | Personalized daily briefings via persistent `SMTPSession` (`MAX_DAILY_SEND=50000` default + upstream quota circuit breaker) | **500/day personal Gmail cap**; UI digests still save cleanly | **$0 / mo** |
+| **Supabase** | 500 MB Database, 50k MAU (pauses after **7 days** of zero DB activity) | User profiles, auth sessions, paginated >1,000-row sync, 300 unapplied cap (+ all applied jobs), & 30-day log pruning | ~100–300+ users on free 500 MB DB depending on retention | **$0 / mo** |
+| **GitHub Actions** | Unlimited mins (Public) / 2,000 mins/mo (Private Free) | Pip-cached daily (`08:17 UTC`) & on-demand workflow (`360m` ceiling, `JOBHUNT_ATS_DISK_CACHE`) | Cron runs are best-effort on shared queues; 60-day inactivity disables scheduled triggers | **$0 / mo** |
+| **Vercel** | Hobby: 100 GB Bandwidth, Fluid Compute up to `300s` `maxDuration` | Web Dashboard & REST API Hosting | Lightweight static/API host; heavy crawls offload to Actions | **$0 / mo** |
 
 ---
 
@@ -140,7 +140,7 @@ Job Hunter executes a centralized single-pass crawl across eligible users every 
    * `MAIL_TO`: *(Optional)* Fallback digest recipient email (defaults to `SMTP_USER` if not set)
    * `GROQ_API_KEY`: *(Optional)* Groq API key for ultra-fast Llama-3 inference
    * `ANTHROPIC_API_KEY`: *(Optional)* Anthropic Claude API key
-   * `LLM_PROVIDER`: *(Optional)* Alternative provider override (`gemini`, `groq`, `claude`)
+   * `LLM_PROVIDER`: *(Optional)* Alternative provider override (`gemini`, `groq`, `anthropic`, `openai-compatible`, `ollama`)
    * `SCREEN_MODEL`: *(Optional)* Custom model override for screening
    * `DRAFT_MODEL`: *(Optional)* Custom model override for kit drafting
 3. Go to the **Actions** tab in your repo:
@@ -156,7 +156,7 @@ Job Hunter executes a centralized single-pass crawl across eligible users every 
 3. The candidate configures their profile and radar criteria via the 3-step **Profile & Search Settings**:
    - *Step 1 (Resume Upload)*: Upload `.pdf`/`.txt` resume with 100% in-memory extraction; AI auto-extraction runs automatically with 2-tier fallback protection (AI cascade $\rightarrow$ smart local regex parser).
    - *Step 2 (Profile & Search Criteria)*: Review and refine extracted target roles, skills, experience, notice period, CTC (LPA), excluded keywords, job types, and locations.
-   - *Step 3 (Delivery & Alert Settings)*: Match score threshold and notification preference (*Daily 5:00 AM Morning Briefing* or *Instant On-Demand Only*), notice period, current & expected CTC in LPA, and Indian tech hub location preferences.
+   - *Step 3 (Delivery & Alert Settings)*: Match score threshold and notification preference (*Daily Automated Briefing* vs. *On-Demand Only*), notice period, current & expected CTC in LPA, and location preferences.
 4. The system screens target boards, ranks opportunities, drafts custom cover notes and cold messages, and organizes everything onto their private interactive job tracker!
 
 ---
@@ -174,7 +174,7 @@ Job Hunter executes a centralized single-pass crawl across eligible users every 
 
 ## Related Documentation
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, module breakdown, and data pipelines.
 - **[SETUP.md](SETUP.md)** — Beginner installation and local quickstart guide.
 - **[GUIDE.md](GUIDE.md)** — Personal utility & cloud automation workflows.

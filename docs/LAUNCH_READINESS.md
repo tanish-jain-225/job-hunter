@@ -27,7 +27,7 @@ identity guarantees, not extra steps required for the current deployment.
 - Multi-currency salary regex extraction (`₹X-Y LPA`, `₹Xk/mo`, USD/EUR) and enterprise ATS pagination (SmartRecruiters offset up to 500, Workable cursor up to 500) ensure rich compensation data and complete listing coverage.
 - Dynamic asset hashing (`asset_hash`) ensures instant cache-busting of CSS and JS on production deployments.
 - Ephemeral Vercel serverless worker state automatically hydrates from Supabase `user_pipeline_runs`.
-- Regression status: 650 tests pass on the current suite (643 unit/integration + 7 Playwright browser E2E); strict Mypy typing checks (0 errors across all source files), Ruff linter (0 errors), >=90% test coverage (92% achieved), and workflow YAML validation pass.
+- Regression status: 659 tests pass on the current suite (652 unit/integration + 7 Playwright browser E2E); strict Mypy typing checks (0 errors across all 43 `jobhunt/` source files), Ruff linter (0 errors), >=90% test coverage (`~92%` achieved), and workflow YAML validation pass.
 
 ## Current release status
 
@@ -132,15 +132,15 @@ external workflow availability must be monitored by the operator.
 
 ## Commercial SaaS Business Model & Monetization Roadmap
 
-Job Hunter is architected to operate at 100% free-tier economics ($0.00/mo) for 300–330 users with default 1,000-job retention (and up to 500–1,040 users with multi-key CSV rotation and 300-job retention). To transition from an open-source public beta to a commercial B2C/B2B SaaS product, follow this commercial blueprint:
+Job Hunter is architected to operate within free-tier infrastructure limits for roughly 100–300+ active users (with a personal free `@gmail.com` SMTP ceiling of **500 emails/rolling 24h**, Supabase **500 MB** DB, and your project's AI Studio rate limits — scaling via multi-key CSV rotation, BYOK, or Workspace/SES relays). To transition from an open-source public beta to a commercial B2C/B2B SaaS product, key commercial steps include:
 
-### 1. Market Positioning & Disruptive Pricing
+### 1. Market Positioning & Illustrative Commercial Tiers
 
-| Plan Tier | Target Segment | Proposed Retail Price | Competitor Benchmark | Margin Profile |
-|---|---|:---:|:---:|:---:|
-| **Community** | Students, open-source | **$0.00 / mo** | Teal Free (heavily locked) | Cost: ~$0.00 (Free tier stack) |
-| **Pro Accelerator** | Active engineers & designers | **$9 – $15 / mo** | Teal+ ($29/mo), Huntr Pro ($40/mo), Jobscan ($49.95/mo) | **>98% Gross Margin** (~$0.01 infra cost) |
-| **Bootcamp / College** | Career placement cohorts | **$199 – $499 / mo** | Handshake / Symplicity ($$$$) | **>95% Gross Margin** |
+| Plan Tier | Target Segment | Illustrative Pricing | Verified Competitor Reference | Notes |
+|---|---|:---:|:---:|---|
+| **Community** | Students, open-source | **$0.00 / mo** | Teal / Huntr free tiers | Free-tier stack / BYOK |
+| **Pro Accelerator** | Active engineers & designers | **$9 – $15 / mo** | Teal+ ($29/mo), Huntr Pro ($40/mo), LazyApply ($99–$149/yr) | Requires transactional email + paid LLM billing for SLA |
+| **Bootcamp / College** | Career placement cohorts | **$199 – $499 / mo** | Campus career platforms | Dedicated tenant isolation + support SLA |
 
 ### 2. Commercial Technical Prerequisites (The 4 Milestones)
 1. **Billing Gateway**: Integrate Stripe Checkout / LemonSqueezy webhooks to automatically toggle `is_pro` status in `user_profiles`.
@@ -152,7 +152,7 @@ Job Hunter is architected to operate at 100% free-tier economics ($0.00/mo) for 
 
 ## Related Documentation
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, module breakdown, and data pipelines.
 - **[SETUP.md](SETUP.md)** — Beginner installation and local quickstart guide.
 - **[DEPLOYMENT.md](DEPLOYMENT.md)** — Free-tier cloud production deployment on Vercel and Supabase.

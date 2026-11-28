@@ -208,7 +208,10 @@ def _draft_kits(
                 api_key=api_key,
             )
         except LLMError as e:
-            print(f"\n  ! Draft provider failed: {e}. Proceeding with empty kits.")
+            print(f"\n  ! Draft provider failed: {e}. Using standard kit drafts.")
+        for j in shortlist:
+            if not isinstance(getattr(j, "draft", None), dict) or not str(j.draft.get("fit_summary") or "").strip():
+                j.draft = llm.build_standard_draft_kit(j, profile)
 
 
 def _build_and_send_digest(
@@ -310,28 +313,41 @@ def run_pipeline(
                 candidate_api_key = str(val).strip()
 
     try:
-        # Apply dynamic user keywords to filters if available
+        # Apply dynamic user preferences to filters cleanly (mirroring multi.py behavior)
         filters = dict(cfg.get("filters", {}))
         if profile:
-            # Merge target_keywords / target_titles into include_titles if present
             target_keys = profile.get("target_keywords") or profile.get("target_titles") or []
             if target_keys and isinstance(target_keys, list):
-                existing_includes = list(filters.get("include_titles", []))
-                for k in target_keys:
-                    clean_k = str(k).strip()
-                    if clean_k and clean_k.lower() not in [x.lower() for x in existing_includes]:
-                        existing_includes.insert(0, re.escape(clean_k))
-                filters["include_titles"] = existing_includes
+                cleaned_targets = [re.escape(str(k).strip()) for k in target_keys if str(k).strip()]
+                if cleaned_targets:
+                    filters["include_titles"] = cleaned_targets
 
-            # Merge exclude_keywords into exclude_titles
-            exclude_keys = profile.get("exclude_keywords") or profile.get("avoid_roles") or []
-            if exclude_keys and isinstance(exclude_keys, list):
-                existing_excludes = list(filters.get("exclude_titles", []))
-                for k in exclude_keys:
-                    clean_k = str(k).strip()
-                    if clean_k and clean_k.lower() not in [x.lower() for x in existing_excludes]:
-                        existing_excludes.append(r"\b" + re.escape(clean_k) + r"\b")
-                filters["exclude_titles"] = existing_excludes
+            exclude_keys = profile.get("exclude_keywords") or profile.get("avoid_roles")
+            if isinstance(exclude_keys, list):
+                filters["exclude_titles"] = [
+                    r"\b" + re.escape(str(k).strip()) + r"\b" for k in exclude_keys if str(k).strip()
+                ]
+            elif target_keys and isinstance(target_keys, list):
+                # Do not apply developer-centric config excludes to arbitrary roles unless requested
+                filters["exclude_titles"] = []
+
+            preferred_locs = profile.get("preferred_locations") or []
+            if preferred_locs and isinstance(preferred_locs, list):
+                filters["locations"] = [loc for loc in preferred_locs if loc]
+
+            job_types = profile.get("job_types") or []
+            if job_types and isinstance(job_types, list):
+                filters["job_types"] = [jt for jt in job_types if jt]
+
+            exp_level = profile.get("experience_level") or ""
+            if exp_level in ("fresher", "0-1"):
+                existing_inc = list(filters.get("include_titles", []))
+                existing_inc.append(r"\b(fresher|entry.level|graduate|junior|intern|trainee|associate|0.1.year)\b")
+                filters["include_titles"] = existing_inc
+            elif exp_level == "1-3":
+                existing_exc = list(filters.get("exclude_titles", []))
+                existing_exc.append(r"\b(senior|staff|principal|lead|head|director|vp)\b")
+                filters["exclude_titles"] = existing_exc
 
         if custom_filters:
             for k, v in custom_filters.items():

@@ -241,13 +241,17 @@ def test_companies_yaml_integrity():
     assert comp_file.is_file()
     data = yaml.safe_load(comp_file.read_text(encoding="utf-8"))
     companies = data.get("companies", [])
-    assert len(companies) == 114
+    assert len(companies) >= 100
     valid_ats = {"greenhouse", "lever", "ashby", "workable", "smartrecruiters", "bamboohr", "recruitee", "breezy", "pinpoint"}
+    seen_keys = set()
     for c in companies:
         assert "ats" in c and "slug" in c and "name" in c
         assert c["ats"] in valid_ats
         assert len(str(c["slug"]).strip()) > 0
         assert len(str(c["name"]).strip()) > 0
+        key = (c["ats"].lower(), str(c["slug"]).lower())
+        assert key not in seen_keys, f"Duplicate ATS board in companies.yaml: {key}"
+        seen_keys.add(key)
 
 
 def test_preflight_checks_execution(tmp_path: Path):

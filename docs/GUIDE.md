@@ -19,7 +19,7 @@ If you are new to technical hiring terms, here is everything you need to know in
 | **Notice Period** | How many days you must serve at your current company before joining a new employer (e.g., Immediate, 15d, 30d, 60d, 90d). | In Indian and global tech, notice period is often the very first filter recruiters check. |
 | **CTC (Cost to Company) / LPA** | Total annual compensation package in **Lakhs Per Annum (₹ LPA)** (e.g., 18 LPA = ₹1,800,000 / year). | Job Hunter tracks compensation estimates and aligns salary expectations directly in your screening drafts. |
 | **Application Kit** | A custom AI-generated package for high-scoring jobs containing a tailored cover note, a LinkedIn networking DM, a LinkedIn referral note, bullet points for your resume, and interview questions. | Saves you 30–45 minutes of writing per application with personalized, high-converting copy. |
-| **Employee Referral** | When an existing employee submits your profile internally to the hiring manager. | Referrals have an 8–10x higher interview callback rate than cold ATS submissions. Job Hunter drafts an exact referral note for you. |
+| **Employee Referral** | When an existing employee submits your profile internally to the hiring manager. | Referrals account for ~7% of applicants yet ~30%–40% of hires (~5x higher hiring likelihood per Jobvite/Greenhouse data). Job Hunter drafts an exact referral note for you. |
 
 ---
 
@@ -36,7 +36,7 @@ flowchart LR
 1. **Open the Web App**: Go to your Job Hunter web URL (e.g., `http://localhost:5000` or your deployed Vercel URL).
 2. **Create Your Account**: Enter your email and password. Your personal profile and saved jobs are completely private.
 3. **Upload Your Resume**: Drop your PDF or text resume in **Settings** (or paste your skills and target titles).
-4. **Click "Run Job Hunt Now"**: The radar scans 114+ curated tech career boards across 10,000+ postings in seconds.
+4. **Click "Run Job Hunt Now"**: The radar scans 111 curated tech career boards across 9 supported ATS engines in seconds.
 5. **Inspect Your Application Kit**: Click **Inspect Kit** on any high-scoring role, copy the tailored cover letter or LinkedIn referral request, click **Open Link**, and submit your application!
 
 ---
@@ -80,20 +80,20 @@ flowchart LR
 
 ## 1. Core Philosophy & How the Engine Works
 
-In today's hyper-competitive Indian tech hiring landscape and global remote market, job hunting is fraught with informational asymmetry:
-* **The 75% Cold ATS Barrier**: Over **70% to 75% of fresher resumes submitted via cold web applications are automatically eliminated by ATS software** before a human recruiter ever sees them, while generic applications face an automated rejection rate as high as **98%**.
-* **The 50%–70% Referral Dominance**: Industry data shows that **50% to 70% of roles** across Indian product tech companies (Swiggy, Razorpay, Meesho, CRED) and 1,800+ Global Capability Centers (GCCs with 2,900+ units) in Bengaluru, Hyderabad, and Pune are filled via **internal employee referrals** before public job board indexing.
-* **The Time Sink**: Job seekers waste 10–15 hours every week browsing outdated aggregate job boards (where listings are often expired or reposted by third-party recruiters) and manually writing repetitive cover letters.
+In today's competitive Indian tech hiring landscape and global remote market, direct sourcing and referrals matter more than ever:
+* **Heavy Inbound Volume & Triage Friction**: Popular postings on public job boards attract hundreds of applicants within days. While HR studies show **~92% of ATS systems do not auto-reject resumes on formatting**, recruiters still rely on keyword filters, knockout questions, and fast manual screening across huge queues.
+* **The Referral & GCC Channel**: **Zinnov-NASSCOM (early 2026)** reports **2,117 GCCs operating 3,728 units (~2.36M professionals)** across India alongside domestic product companies (Swiggy, Razorpay, Meesho, CRED)—many using modern ATS portals directly. Across recruiting benchmarks (Jobvite / Greenhouse), employee referrals represent only **~7% of total applicants yet generate ~30%–40% of hires (~5x higher conversion)**.
+* **The Time Sink**: Job seekers waste hours every week checking repetitive aggregator portals (with reposted or stale listings) and manually writing outreach messages.
 
 **Job Hunter eliminates this friction through a deterministic 4-stage scout-and-score funnel:**
 
 ```mermaid
 flowchart TD
-    A["114+ Verified Company Career Portals\n(Swiggy, Razorpay, Meesho, Paytm, Stripe, Grab, etc.)"] --> B["Stage 1: Autonomous Scout\n(Fast parallel HTTP queries across official ATS APIs)"]
-    B --> C["Stage 2: $0 Deterministic Prefilter\n(Eliminates 98% noise using title regex, locations & exclusions)"]
+    A["111 Curated Company Career Portals\n(Swiggy, Razorpay, Meesho, Stripe, OpenAI, etc.)"] --> B["Stage 1: Autonomous Scout\n(Parallel HTTP queries across official ATS APIs)"]
+    B --> C["Stage 2: $0 Deterministic Prefilter\n(Title regex, exclusions, locations & 20-day age gate)"]
     C --> D["Stage 3: Gemini 3.5 Flash Fit Scoring\n(Computes technical match 0.0 to 10.0 against your profile)"]
     D --> E["Stage 4: Automated Application Kits\n(Tailored Cover Note, LinkedIn Referral, Cold DM, Bullets)"]
-    E --> F["Your Private Interactive Dashboard & Daily Morning Email"]
+    E --> F["Your Private Interactive Dashboard & Daily Email Briefing"]
 ```
 
 ### The Golden Rule of Job Hunter
@@ -166,7 +166,7 @@ flowchart LR
 Step 2 lets you review and manually refine all candidate parameters and search preferences (including **Candidate Name**, **Target Job Titles**, **Core Skills**, **Years of Experience**, **Education**, **Notice Period**, **CTC**, and **Indian Tech Hub** chips):
 
 #### 2-Tier Extraction Fallback Engine
-* **Tier 1 (Multi-Provider AI Cascade)**: Automatically cascades across Gemini $\rightarrow$ Groq $\rightarrow$ Claude $\rightarrow$ OpenAI with circular multi-key rotation and an adaptive timeout (`8.0s` on Vercel serverless to prevent 504s; `14.0s` on standard servers).
+* **Tier 1 (Multi-Provider AI Cascade)**: Automatically cascades across Gemini $\rightarrow$ Groq $\rightarrow$ Claude $\rightarrow$ OpenAI-compatible endpoints with circular multi-key rotation and a responsive timeout (`8.5s` on Vercel serverless; `35.0s` on standard servers).
 * **Tier 2 (Deterministic Local Regex Parser)**: If upstream AI services experience rate limits, high demand, or timeouts, Job Hunter seamlessly engages its built-in local regex parser, extracting candidate details without external API dependencies.
 
 #### Tailoring Your Parameters:
@@ -210,8 +210,8 @@ Once your profile is saved, launching a job scan is as simple as clicking a butt
 1. Look at the left sidebar or the top of the dashboard.
 2. Click **Run Job Hunt Now**.
 3. Watch the real-time execution log:
-   - **Phase 1: Scout**: Queries 114+ career boards in parallel (~10–15 seconds).
-   - **Phase 2: Prefilter**: Fast regex rules drop ~98% of irrelevant roles (wrong titles, excluded keywords, mismatched locations).
+   - **Phase 1: Scout**: Queries 111 curated boards (+ custom boards) in parallel (~4–15 seconds depending on network latency).
+   - **Phase 2: Prefilter**: Fast regex and 20-day age rules drop out-of-scope, excluded, and mismatched-location roles before AI calls.
    - **Phase 3: AI Screening**: High-potential candidates are evaluated by Google Gemini 3.5 Flash to compute fit scores (0.0 to 10.0).
    - **Phase 4: Kit Drafting**: Tailored cover notes, LinkedIn cold outreach messages, and LinkedIn referral requests are drafted for top-scoring roles.
    - **Phase 5: Sync**: Discoveries appear immediately on your Interactive Job Board!
@@ -272,7 +272,7 @@ For every role with a match score $\ge 7.0$, Job Hunter generates a comprehensiv
 ```
 
 ### 1. LinkedIn Referral Request Note (<60 words)
-* **Why it matters**: In tech recruiting, applying through an employee referral gives your resume an 8–10x higher response rate and bypasses automated ATS rejection queues.
+* **Why it matters**: In tech recruiting, referrals represent ~7% of applicants yet generate ~30%–40% of hires (~5x higher hiring likelihood per Jobvite/Greenhouse benchmarks) and bypass inbound queue congestion.
 * **How it works**: Job Hunter creates a polite, concise peer-to-peer note citing the exact Job ID, matching tech stack, and your notice period.
 * **How to use it**:
   1. Click **Copy Referral Note**.
@@ -484,7 +484,7 @@ jobhunt multi-run --user-email candidate@example.com --send
 
 ## Related Documentation
 
-- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Definitive India-first product audit, 2026 hiring research, hackathon evaluation & SaaS valuation.
+- **[PRODUCT_ANALYSIS_WALKTHROUGH.md](PRODUCT_ANALYSIS_WALKTHROUGH.md)** — Codebase-verified technical audit, external 2026 market benchmarks & infrastructure constraints.
 - **[SETUP.md](SETUP.md)** — Step-by-step installation, credential acquisition, and cloud deployment guide.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, module breakdown, and data pipelines.
 - **[DASHBOARD.md](DASHBOARD.md)** — Web dashboard and REST API endpoints.

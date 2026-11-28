@@ -4,7 +4,7 @@ Default engine: Google Gemini (gemini-3.5-flash) — used for candidate screenin
 fit scoring, and tailored application kit drafting.
 
 Optional providers selectable via LLM_PROVIDER / SCREEN_PROVIDER / DRAFT_PROVIDER:
-  - gemini (default)    Google AI Studio REST API (1M tokens/day free, CSV key rotation)
+  - gemini (default)    Google AI Studio REST API (dynamic project quota, CSV key rotation)
   - anthropic           Claude via the official SDK  (`pip install 'jobhunt[anthropic]'`)
   - groq                Groq ultra-fast inference    (GROQ_API_KEY)
   - openai-compatible   Any /chat/completions endpoint (LLM_BASE_URL + GROQ_API_KEY)

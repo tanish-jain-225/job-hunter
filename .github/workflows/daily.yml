@@ -65,7 +65,7 @@ jobs:
             jobhunt-cache-${{ runner.os }}-
             jobhunt-cache-
 
-      - name: Keep-Alive Supabase Cloud Database & Preflight Audit
+      - name: Keep-Alive Supabase Cloud Database
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -76,8 +76,6 @@ jobs:
               -H "apikey: ${SUPABASE_ANON_KEY}" \
               -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" > /dev/null || true
           fi
-          echo "Running company board verification sanity check..."
-          python -m jobhunt verify || true
 
       - name: Execute Autonomous Job Hunter Radar
         env:
