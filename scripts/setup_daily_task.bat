@@ -3,8 +3,8 @@
 :: Runs python auto.py every day at 5:00 AM
 
 set TASK_NAME=JobHunterDailyDigest
-set SCRIPT_DIR=%~dp0..
-set SCRIPT_PATH=%SCRIPT_DIR%auto.py
+for %%I in ("%~dp0..") do set SCRIPT_DIR=%%~fI
+set SCRIPT_PATH=%SCRIPT_DIR%\auto.py
 
 echo =========================================================
 echo  Setting up Windows Scheduled Task: %TASK_NAME%

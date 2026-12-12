@@ -604,7 +604,7 @@ If you prefer to run automated daily crawls locally on your Windows machine:
    ```cmd
    scripts\setup_daily_task.bat
    ```
-3. Windows Task Scheduler registers `JobHunterDailyDigest` to automatically run `python auto.py` every morning at 05:00 AM in the background (pass `--send` manually if scheduling email dispatch).
+3. Windows Task Scheduler registers `JobHunterDailyDigest` to automatically run `python auto.py` every morning at 05:00 AM in the background (dispatching digest emails automatically when `SMTP_PASS` is configured).
 
 ---
 

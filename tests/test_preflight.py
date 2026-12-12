@@ -19,6 +19,7 @@ def test_preflight_all_healthy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test_key")
     monkeypatch.setenv("SUPABASE_URL", "https://test.supabase.co")
     monkeypatch.setenv("SUPABASE_ANON_KEY", "test_anon")
+    monkeypatch.setenv("SUPABASE_JWT_SECRET", "test_jwt_secret")
     monkeypatch.setenv("SMTP_USER", "test@test.com")
     monkeypatch.setenv("SMTP_PASS", "test_pass")
 
@@ -97,6 +98,7 @@ def test_preflight_missing_api_keys_and_services(tmp_path: Path, monkeypatch: py
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("SUPABASE_URL", raising=False)
     monkeypatch.delenv("SUPABASE_ANON_KEY", raising=False)
+    monkeypatch.delenv("SUPABASE_JWT_SECRET", raising=False)
     monkeypatch.delenv("SMTP_USER", raising=False)
     monkeypatch.delenv("SMTP_PASS", raising=False)
 
