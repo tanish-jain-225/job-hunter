@@ -39,13 +39,13 @@ companies:
   - {ats: ashby, slug: almabase, name: Almabase}
   - {ats: greenhouse, slug: upgrade, name: upGrad}
   - {ats: smartrecruiters, slug: HCL-Technologies, name: HCL Technologies}
-  - {ats: greenhouse, slug: apolloio, name: Apollo.io}
+  - {ats: ashby, slug: apollo, name: Apollo.io}
   - {ats: greenhouse, slug: druva, name: Druva}
   - {ats: lever, slug: hevodata, name: Hevo Data}
   - {ats: greenhouse, slug: deliveroo, name: Deliveroo India R&D}
   - {ats: greenhouse, slug: pinterest, name: Pinterest India}
   - {ats: greenhouse, slug: coupang, name: Coupang India}
-  - {ats: greenhouse, slug: abnormalsecurity, name: Abnormal AI}
+  - {ats: greenhouse, slug: gleanwork, name: Glean}
   - {ats: lever, slug: neuron7, name: Neuron7.ai}
   - {ats: lever, slug: gushwork, name: Gushwork}
   - {ats: greenhouse, slug: aviatrix, name: Aviatrix}
@@ -85,7 +85,7 @@ companies:
   - {ats: ashby, slug: harvey, name: Harvey}
   - {ats: ashby, slug: ramp, name: Ramp}
   - {ats: ashby, slug: cohere, name: Cohere}
-  - {ats: ashby, slug: cursor, name: Cursor}
+  - {ats: ashby, slug: cognition, name: Cognition}
   - {ats: ashby, slug: langchain, name: LangChain}
   - {ats: ashby, slug: vanta, name: Vanta}
   - {ats: ashby, slug: replit, name: Replit}

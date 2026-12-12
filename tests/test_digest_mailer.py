@@ -61,7 +61,7 @@ def test_digest_card_with_none_draft():
 
 def test_digest_build_empty_list():
     subject, html_doc = digest.build([], scanned=50, candidates=0, stats={"tracked": 5, "applied": 1})
-    assert "No new remote matches today" in subject
+    assert "No new job matches today" in subject
     assert "0 candidates cleared" in html_doc
 
 

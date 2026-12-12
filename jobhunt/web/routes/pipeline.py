@@ -773,35 +773,39 @@ def api_run():
         job_types = user_profile.get("job_types") or []
         exp_level = user_profile.get("experience_level") or ""
 
-        # Location filter: handle both string and structured dict preferences cleanly
-        if isinstance(loc_pref, dict):
-            if loc_pref.get("type") == "all_india":
-                custom_filters["locations"] = ["all_india"]
-            elif loc_pref.get("locations"):
-                custom_filters["locations"] = loc_pref["locations"]
-        elif loc_pref == "all_india":
-            custom_filters["locations"] = ["all_india"]
-        elif isinstance(preferred_locs, dict):
-            if preferred_locs.get("type") == "all_india":
-                custom_filters["locations"] = ["all_india"]
-            elif preferred_locs.get("locations"):
-                custom_filters["locations"] = preferred_locs["locations"]
-        elif isinstance(preferred_locs, list) and preferred_locs:
-            custom_filters["locations"] = preferred_locs
-        elif isinstance(preferred_locs, str) and preferred_locs:
-            custom_filters["locations"] = [preferred_locs]
+        # Location filter: handle string and structured dict preferences uniformly
+        loc_type = (
+            loc_pref.get("type")
+            if isinstance(loc_pref, dict)
+            else (str(loc_pref or "").strip().lower())
+        )
+        raw_locs = (
+            loc_pref.get("locations")
+            if isinstance(loc_pref, dict) and loc_pref.get("locations")
+            else (
+                preferred_locs.get("locations")
+                if isinstance(preferred_locs, dict)
+                else (
+                    preferred_locs
+                    if isinstance(preferred_locs, list)
+                    else ([preferred_locs] if isinstance(preferred_locs, str) and preferred_locs else [])
+                )
+            )
+        )
+        if loc_type in ("all_india", "remote_only", "global"):
+            custom_filters["locations"] = [loc_type]
+        elif raw_locs:
+            custom_filters["locations"] = raw_locs
 
         # Job types filter
         if job_types:
             custom_filters["job_types"] = job_types
-        # else: accept all types
 
-        # Experience level → inject into include/exclude patterns
-        if exp_level == "fresher" or exp_level == "0-1":
-            # Only include entry-level / fresher / internship roles
-            existing_inc = list(custom_filters.get("include_titles", []))
-            existing_inc.extend([r"\b(fresher|entry.level|graduate|junior|intern|trainee|associate|0.1.year)\b"])
-            custom_filters["include_titles"] = existing_inc
+        # Experience level -> exclude inappropriate seniority bands without widening include_titles
+        if exp_level in ("fresher", "0-1"):
+            existing_exc = list(custom_filters.get("exclude_titles", []))
+            existing_exc.append(r"\b(senior|staff|principal|lead|head|director|vp|manager|architect)\b")
+            custom_filters["exclude_titles"] = existing_exc
         elif exp_level == "1-3":
             existing_exc = list(custom_filters.get("exclude_titles", []))
             existing_exc.append(r"\b(senior|staff|principal|lead|head|director|vp)\b")

@@ -26,7 +26,7 @@ from ...llm_utils import (
     synthesize_headline_and_targets,
 )
 from ...memory import SupabaseMemory, create_blank_profile, invalidate_user_cache
-from ...store import get_user_profile_path, get_writable_path  # noqa: F401
+from ...store import _atomic_write_text, get_user_profile_path, get_writable_path  # noqa: F401
 from ..state import enforce_rate_limit, get_current_user_context, get_user_profile, sanitize_profile_for_response
 
 logger = logging.getLogger(__name__)
@@ -171,7 +171,7 @@ def _extract_skills_from_text(resume_text: str) -> list[str]:
 
     # 1. Section-aware extraction: check explicit Skills section
     skills_sec_m = re.search(
-        r"(?i)(?:technical\s+skills|skills\s*(?:&|and)\s*technologies|core\s+competencies|technologies|technical\s+expertise|skills)\s*[:\n](.*?)(?=\n\s*(?:experience|work\s+history|employment|projects|education|certifications|awards|summary|objective|$))",
+        r"(?i)(?:technical\s+skills|skills\s*(?:&|and)\s*technologies|core\s+competencies|technologies|technical\s+expertise|skills)\s*[:\n](.*?)(?=\n\s*(?:experience|work\s+history|employment|projects|education|certifications|awards|summary|objective|preferred\s+location|languages)|\Z)",
         resume_text,
         re.DOTALL,
     )
@@ -454,9 +454,7 @@ def api_profile_reset():
 
     try:
         profile_path = get_user_profile_path(cfg.get("profile_file", "profile.json"), email)
-        profile_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(profile_path, "w", encoding="utf-8") as f:
-            json.dump(blank_profile, f, indent=2)
+        _atomic_write_text(profile_path, json.dumps(blank_profile, indent=2))
     except Exception as e:
         logger.warning("Could not reset local profile cache: %s", e)
 
@@ -650,18 +648,16 @@ def api_resume_upload():
             derived_title, skills_list, yoe=derived_years, domains=existing.get("domains")
         )
 
-        target_titles: list[str] = []
-        if isinstance(existing.get("target_keywords"), list) and existing["target_keywords"]:
-            target_titles.extend([t for t in existing["target_keywords"] if str(t).lower() not in {"student", "fresher", "intern", "candidate"}])
-        elif isinstance(existing.get("target_titles"), list) and existing["target_titles"]:
-            target_titles.extend([t for t in existing["target_titles"] if str(t).lower() not in {"student", "fresher", "intern", "candidate"}])
-
+        target_titles: list[str] = list(syn_targets) if syn_targets else []
         if not target_titles:
-            target_titles = syn_targets
+            if isinstance(existing.get("target_keywords"), list) and existing["target_keywords"]:
+                target_titles.extend([t for t in existing["target_keywords"] if str(t).lower() not in {"student", "fresher", "intern", "candidate"}])
+            elif isinstance(existing.get("target_titles"), list) and existing["target_titles"]:
+                target_titles.extend([t for t in existing["target_titles"] if str(t).lower() not in {"student", "fresher", "intern", "candidate"}])
         elif derived_title and derived_title not in target_titles:
             target_titles.insert(0, derived_title)
 
-        if not derived_edu and existing.get("education"):
+        if not derived_edu and not resume_text and existing.get("education"):
             derived_edu = existing.get("education") or ""
 
         if derived_years <= 0.0:
@@ -682,13 +678,13 @@ def api_resume_upload():
 
         # Indian tech hub city detection from resume text
         detected_locations = detect_preferred_locations_smart(resume_text) if resume_text else []
-        if not detected_locations and existing.get("preferred_locations"):
+        if not detected_locations and not resume_text and existing.get("preferred_locations"):
             detected_locations = [str(x).strip() for x in existing.get("preferred_locations", []) if str(x).strip()]
 
         if detected_locations:
             derived_loc_pref = "remote_only" if detected_locations == ["Remote"] else "specific_cities"
         else:
-            derived_loc_pref = str(existing.get("location_preference") or "all_india")
+            derived_loc_pref = "all_india" if resume_text else str(existing.get("location_preference") or "all_india")
 
         # Notice period detection
         derived_notice_period = "immediate" if derived_years <= 0.0 else "30_days"
@@ -705,9 +701,9 @@ def api_resume_upload():
                 derived_notice_period = "90_days"
             elif any(k in text_for_np for k in ("30 day", "1 month", "30d")):
                 derived_notice_period = "30_days"
-            elif existing.get("notice_period"):
+            elif derived_years > 0.0 and existing.get("notice_period"):
                 derived_notice_period = str(existing["notice_period"])
-        elif existing.get("notice_period"):
+        elif not resume_text and existing.get("notice_period"):
             derived_notice_period = str(existing["notice_period"])
 
         # Current & Expected CTC in LPA
@@ -849,6 +845,23 @@ def api_resume_upload():
     existing_notif = bool((existing or {}).get("email_notifications_enabled", False))
     existing_target_email = (existing or {}).get("notification_email") or parsed_profile.get("email") or email
 
+    raw_yoe_parsed = parsed_profile.get("experience_years")
+    if raw_yoe_parsed is None:
+        raw_yoe_parsed = parsed_profile.get("years_experience")
+    if raw_yoe_parsed is not None:
+        resolved_yoe = float(raw_yoe_parsed)
+    else:
+        resolved_yoe = float((existing or {}).get("experience_years") or (existing or {}).get("years_experience") or 0.0)
+
+    parsed_locs = parsed_profile.get("preferred_locations")
+    parsed_loc_pref = parsed_profile.get("location_preference")
+    if parsed_locs is not None:
+        resolved_locs = parsed_locs
+    elif parsed_loc_pref in ("all_india", "remote_only", "global"):
+        resolved_locs = []
+    else:
+        resolved_locs = (existing or {}).get("preferred_locations") or []
+
     full_profile = {
         "email": email,
         "candidate_email": parsed_profile.get("email") or "",
@@ -856,29 +869,28 @@ def api_resume_upload():
         "title": parsed_profile.get("title") or parsed_profile.get("current_title") or (existing or {}).get("title") or (existing or {}).get("current_title") or "",
         "current_title": parsed_profile.get("current_title") or parsed_profile.get("title") or (existing or {}).get("current_title") or (existing or {}).get("title") or "",
         "education": parsed_profile.get("education") or (existing or {}).get("education") or "",
-        "graduation_year": parsed_profile.get("graduation_year") or (existing or {}).get("graduation_year") or None,
+        "graduation_year": parsed_profile.get("graduation_year") if parsed_profile.get("graduation_year") is not None else (existing or {}).get("graduation_year"),
         "summary": parsed_profile.get("summary") or (existing or {}).get("summary") or "",
         "profile_text": parsed_profile.get("summary") or parsed_profile.get("profile_text") or (existing or {}).get("summary") or "",
         "notable_projects": parsed_profile.get("notable_projects") or (existing or {}).get("notable_projects") or [],
         "phone": parsed_profile.get("phone") or (existing or {}).get("phone") or "",
         "github": parsed_profile.get("github") or (existing or {}).get("github") or "",
         "linkedin": parsed_profile.get("linkedin") or (existing or {}).get("linkedin") or "",
-        "experience_years": parsed_profile.get("experience_years") or parsed_profile.get("years_experience") or (existing or {}).get("experience_years") or (existing or {}).get("years_experience") or 0.0,
-        "years_experience": parsed_profile.get("years_experience") or parsed_profile.get("experience_years") or (existing or {}).get("years_experience") or (existing or {}).get("experience_years") or 0.0,
+        "experience_years": resolved_yoe,
+        "years_experience": resolved_yoe,
         "skills": parsed_profile.get("skills") or parsed_profile.get("core_skills") or (existing or {}).get("skills") or (existing or {}).get("core_skills") or [],
         "core_skills": parsed_profile.get("core_skills") or parsed_profile.get("skills") or (existing or {}).get("core_skills") or (existing or {}).get("skills") or [],
+        "domains": parsed_profile.get("domains") or (existing or {}).get("domains") or [],
         "target_keywords": parsed_profile.get("target_keywords") or parsed_profile.get("target_titles") or (existing or {}).get("target_keywords") or (existing or {}).get("target_titles") or [],
         "target_titles": parsed_profile.get("target_titles") or parsed_profile.get("target_keywords") or (existing or {}).get("target_titles") or (existing or {}).get("target_keywords") or [],
-        "exclude_keywords": parsed_profile.get("exclude_keywords") or (existing or {}).get("exclude_keywords") or [],
+        "exclude_keywords": parsed_profile.get("exclude_keywords") if parsed_profile.get("exclude_keywords") is not None else ((existing or {}).get("exclude_keywords") or []),
         "resume_text": resume_text or (existing or {}).get("resume_text") or "",
         "resume_filename": filename,
         "email_notifications_enabled": existing_notif,
         "notification_email": existing_target_email,
         "min_score_notification": (existing or {}).get("min_score_notification"),
-        "preferred_locations": parsed_profile.get("preferred_locations")
-        or (existing or {}).get("preferred_locations")
-        or [],
-        "location_preference": parsed_profile.get("location_preference")
+        "preferred_locations": resolved_locs,
+        "location_preference": parsed_loc_pref
         or (existing or {}).get("location_preference")
         or "all_india",
         "job_types": parsed_profile.get("job_types") or (existing or {}).get("job_types") or [],
@@ -888,7 +900,7 @@ def api_resume_upload():
         "current_ctc_lpa": parsed_profile.get("current_ctc_lpa") if parsed_profile.get("current_ctc_lpa") is not None else ((existing or {}).get("current_ctc_lpa") or 0.0),
         "expected_ctc_lpa": parsed_profile.get("expected_ctc_lpa") if parsed_profile.get("expected_ctc_lpa") is not None else ((existing or {}).get("expected_ctc_lpa") or 0.0),
         "min_salary_lpa": parsed_profile.get("min_salary_lpa") if parsed_profile.get("min_salary_lpa") is not None else ((existing or {}).get("min_salary_lpa") or 0.0),
-        "preferred_sectors": (existing or {}).get("preferred_sectors") or [],
+        "preferred_sectors": parsed_profile.get("preferred_sectors") or (existing or {}).get("preferred_sectors") or [],
         "profile_json": parsed_profile,
     }
 

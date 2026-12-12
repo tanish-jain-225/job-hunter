@@ -15,10 +15,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Dynamic current-year timeline YoE calculation, international phone parsing, clean Breezy/SmartRecruiters metadata, separated remote vs. India badges, prioritized `custom_companies` under `VERCEL=1`, removed 3 dead boards (`111` curated companies), and fixed `mail_mode` precedence & UI profile preservation.
 - **Candidate Profile State Preservation & Universal Multi-Domain Synthesis (`jobhunt/memory.py`, `jobhunt/web/routes/profile.py`, `jobhunt/llm_utils.py`)**:
   - Full bidirectional persistence of Phone, Candidate Email, LinkedIn, GitHub, Summary, Profile Text, and Graduation Year across sessions, plus multi-domain role synthesis with domain search isolation.
+- **Filter Semantics, CSV Formula Hardening, Atomic Profile Reset & Live Board Sync (`companies.yaml`, `jobhunt/prefilter.py`, `jobhunt/multi.py`, `jobhunt/cli.py`, `jobhunt/store.py`, `jobhunt/digest.py`, `jobhunt/web/routes/profile.py`)**:
+  - Replaced the last 3 unreachable career portals (`apolloio`, `abnormalsecurity`, `cursor`) with live verified boards (`ashby/apollo`, `greenhouse/gleanwork`, `ashby/cognition`) so `jobhunt verify` passes **111/111 (`HTTP 200 OK`, 0 unreachable)**.
+  - Fixed `location_preference="remote_only"` / `"global"` filtering in `prefilter()` and web `/api/run` dispatch (`pipeline.py`), consolidated profile filter construction into shared `build_profile_filters()`, made digest email subjects location-accurate for non-remote filters, protected CSV exports against spreadsheet formula injection (CWE-1236), hardened resume autofill section boundary & re-upload isolation (`llm_utils.py`, `profile.py`, `static/js/app.js`), and converted local `profile.json` resets to atomic writes.
 - **Repository Ground-Truth Documentation Sync**:
   - Synchronized all 19 `.md` files, `.env.example`, HTML templates, and JS copy with verified codebase metrics and researched external benchmarks (`0` broken links).
 - **Quality & Preflight Test Certification**:
-  - Passed all **659 tests** (**652 unit/integration + 7 Playwright browser E2E**, `0` skipped) with **~92% statement coverage** (`91.96%`), **0 Ruff violations**, and **0 Mypy type errors** across **43 source files**.
+  - Passed all **663 tests** (**656 unit/integration + 7 Playwright browser E2E**, `0` skipped) with **~92% statement coverage**, **0 Ruff violations**, and **0 Mypy type errors** across **43 source files**.
 
 ---
 

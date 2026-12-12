@@ -47,7 +47,7 @@ Thank you for your interest in contributing to `jobhunt`! This guide covers loca
 ## Running Tests & Quality Checks
 
 ### 1. Test Suite (pytest)
-Run the full unit and integration test suite without any network requests or API keys (652 unit/integration tests, or 659 tests including Playwright E2E, ~92% coverage):
+Run the full unit and integration test suite without any network requests or API keys (656 unit/integration tests, or 663 tests including Playwright E2E, ~92% coverage):
 ```bash
 pytest
 ```

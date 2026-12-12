@@ -168,7 +168,7 @@ def test_digest_build_does_not_infer_name_from_email():
 def test_digest_build_empty_profile_name():
     subject, html_content = digest.build([], scanned=20, candidates=0, stats={"tracked": 20}, profile={})
     assert "Candidate" in html_content
-    assert "No new remote matches" in subject
+    assert "No new job matches" in subject
 
 
 # ==============================================================================

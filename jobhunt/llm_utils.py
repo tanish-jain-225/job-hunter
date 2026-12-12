@@ -966,7 +966,7 @@ def parse_education_smart(text: str) -> tuple[str, int | None]:
         return "", None
 
     edu_sec_m = re.search(
-        r"(?i)(?:education|academic\s+background|academics|qualifications)\s*[:\n](.*?)(?=\n\s*(?:technical\s+skills|skills|experience|work\s+history|projects|certifications|awards|achievements|summary|$))",
+        r"(?i)(?:education|academic\s+background|academics|qualifications)\s*[:\n](.*?)(?=\n\s*(?:technical\s+skills|skills|experience|work\s+history|projects|certifications|awards|achievements|summary|preferred\s+location|languages)|\Z)",
         text,
         re.DOTALL,
     )
@@ -1014,7 +1014,9 @@ def parse_education_smart(text: str) -> tuple[str, int | None]:
             l_str,
         )
         l_clean = re.sub(r"\b20\d\d\s*[-–—]\s*(?:20\d\d|present|\(expected\))\b", "", l_clean, flags=re.IGNORECASE)
-        l_clean = re.sub(r"\(expected\)", "", l_clean, flags=re.IGNORECASE).strip(" ,-•|\t")
+        l_clean = re.sub(r"\(\s*(?:19|20)\d\d(?:\s*[-–—,\s]*expected)?\s*\)", "", l_clean, flags=re.IGNORECASE)
+        l_clean = re.sub(r"\(expected\)", "", l_clean, flags=re.IGNORECASE)
+        l_clean = re.sub(r"[,|\s]+(?:19|20)\d\d\s*$", "", l_clean).strip(" ,-•|\t")
 
         is_degree = any(re.search(pat, l_str, re.IGNORECASE) for pat in degree_patterns)
         is_inst = any(re.search(pat, l_str, re.IGNORECASE) for pat in inst_patterns)
@@ -1057,7 +1059,7 @@ def parse_projects_smart(text: str) -> list[str]:
         return []
 
     proj_sec_m = re.search(
-        r"(?i)(?:projects|key\s+projects|academic\s+projects|personal\s+projects)\s*[:\n](.*?)(?=\n\s*(?:achievements|leadership|certifications|awards|education|skills|experience|$))",
+        r"(?i)(?:projects|key\s+projects|academic\s+projects|personal\s+projects)\s*[:\n](.*?)(?=\n\s*(?:achievements|leadership|certifications|awards|education|skills|experience)|\Z)",
         text,
         re.DOTALL,
     )
@@ -1105,7 +1107,7 @@ def parse_summary_smart(text: str) -> str:
     if not text:
         return ""
     m = re.search(
-        r"(?i)(?:professional\s+summary|summary|executive\s+summary|profile|about\s+me|career\s+objective|objective)\s*[:\n](.*?)(?=\n\s*(?:education|technical\s+skills|skills|experience|work\s+history|projects|certifications|awards|$))",
+        r"(?i)(?:professional\s+summary|summary|executive\s+summary|profile|about\s+me|career\s+objective|objective)\s*[:\n](.*?)(?=\n\s*(?:education|technical\s+skills|skills|experience|work\s+history|projects|certifications|awards)|\Z)",
         text,
         re.DOTALL,
     )

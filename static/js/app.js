@@ -2849,6 +2849,9 @@ async function handleResumeFileSelectedAndParse(event) {
   const file = event.target.files?.[0];
   if (!file) return;
   selectedResumeFile = file;
+  if (event?.target && 'value' in event.target) {
+    event.target.value = '';
+  }
 
   const dropText = document.getElementById('dropzone-text');
   const alertEl = document.getElementById('resume-status-alert');
@@ -2936,6 +2939,9 @@ function handleResumeFileSelected(event) {
   const file = event.target.files?.[0];
   if (!file) return;
   selectedResumeFile = file;
+  if (event?.target && 'value' in event.target) {
+    event.target.value = '';
+  }
   const dropText = document.getElementById('dropzone-text');
   if (dropText) {
     dropText.innerText = `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
@@ -3050,15 +3056,15 @@ async function saveProfilePreferences() {
   const name = nameInput ? nameInput.value.trim() : (activeProfileData?.name || '');
 
   const targetsInput = document.getElementById('prof-targets');
-  const targets = targetsInput && targetsInput.value.trim() !== ''
+  const targets = targetsInput
     ? targetsInput.value.split(',').map(s => s.trim()).filter(Boolean)
     : (Array.isArray(activeProfileData?.target_keywords) && activeProfileData.target_keywords.length
         ? activeProfileData.target_keywords
         : (Array.isArray(activeProfileData?.target_titles) ? activeProfileData.target_titles : []));
 
   const titleInput = document.getElementById('prof-title');
-  const title = titleInput && titleInput.value.trim() !== ''
-    ? titleInput.value.trim()
+  const title = titleInput
+    ? (titleInput.value.trim() || (targets.length > 0 ? targets[0] : ''))
     : (targets.length > 0 ? targets[0] : (activeProfileData?.title || activeProfileData?.current_title || ''));
 
   const yearsInput = document.getElementById('prof-years');
@@ -3070,7 +3076,7 @@ async function saveProfilePreferences() {
   const education = eduInput ? eduInput.value.trim() : (activeProfileData?.education || '');
 
   const skillsInput = document.getElementById('prof-skills');
-  const skills = skillsInput && skillsInput.value.trim() !== ''
+  const skills = skillsInput
     ? skillsInput.value.split(',').map(s => s.trim()).filter(Boolean)
     : (Array.isArray(activeProfileData?.skills) && activeProfileData.skills.length
         ? activeProfileData.skills

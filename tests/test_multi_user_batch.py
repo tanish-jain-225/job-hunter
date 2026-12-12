@@ -477,7 +477,7 @@ def test_multi_user_batch_daily_mode_sends_even_with_zero_matches(monkeypatch: p
     assert res["dispatched_emails"] == 1
     assert len(sent_emails) == 1
     subj = sent_emails[0]["subject"]
-    assert "No new remote matches today" in subj
+    assert "No new job matches today" in subj
     assert sent_emails[0]["to"] == user_email
 
 

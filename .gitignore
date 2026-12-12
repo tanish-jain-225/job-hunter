@@ -23,9 +23,12 @@ htmlcov/
 # Local configuration / environment secrets
 .env
 .env.*
+!.env.example
 .env.local
 
 # Local data & caches
+.hypothesis/
+.ats_cache/
 state/
 seen.json
 seen_*.json

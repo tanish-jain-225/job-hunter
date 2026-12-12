@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import sys
 import time
 from pathlib import Path
@@ -21,7 +20,7 @@ import yaml
 from . import digest, llm, mailer
 from .fetch import fetch_all
 from .mock import fetch_all_mock
-from .prefilter import prefilter
+from .prefilter import build_profile_filters, prefilter
 from .memory import SupabaseMemory
 from .providers import LLMError, resolve
 from .store import Store, extract_seen_archive
@@ -314,40 +313,7 @@ def run_pipeline(
 
     try:
         # Apply dynamic user preferences to filters cleanly (mirroring multi.py behavior)
-        filters = dict(cfg.get("filters", {}))
-        if profile:
-            target_keys = profile.get("target_keywords") or profile.get("target_titles") or []
-            if target_keys and isinstance(target_keys, list):
-                cleaned_targets = [re.escape(str(k).strip()) for k in target_keys if str(k).strip()]
-                if cleaned_targets:
-                    filters["include_titles"] = cleaned_targets
-
-            exclude_keys = profile.get("exclude_keywords") or profile.get("avoid_roles")
-            if isinstance(exclude_keys, list):
-                filters["exclude_titles"] = [
-                    r"\b" + re.escape(str(k).strip()) + r"\b" for k in exclude_keys if str(k).strip()
-                ]
-            elif target_keys and isinstance(target_keys, list):
-                # Do not apply developer-centric config excludes to arbitrary roles unless requested
-                filters["exclude_titles"] = []
-
-            preferred_locs = profile.get("preferred_locations") or []
-            if preferred_locs and isinstance(preferred_locs, list):
-                filters["locations"] = [loc for loc in preferred_locs if loc]
-
-            job_types = profile.get("job_types") or []
-            if job_types and isinstance(job_types, list):
-                filters["job_types"] = [jt for jt in job_types if jt]
-
-            exp_level = profile.get("experience_level") or ""
-            if exp_level in ("fresher", "0-1"):
-                existing_inc = list(filters.get("include_titles", []))
-                existing_inc.append(r"\b(fresher|entry.level|graduate|junior|intern|trainee|associate|0.1.year)\b")
-                filters["include_titles"] = existing_inc
-            elif exp_level == "1-3":
-                existing_exc = list(filters.get("exclude_titles", []))
-                existing_exc.append(r"\b(senior|staff|principal|lead|head|director|vp)\b")
-                filters["exclude_titles"] = existing_exc
+        filters = build_profile_filters(cfg.get("filters", {}), profile, escape_patterns=True)
 
         if custom_filters:
             for k, v in custom_filters.items():

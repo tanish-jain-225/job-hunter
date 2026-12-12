@@ -30,7 +30,7 @@ from . import cli, digest, llm, mailer
 from .fetch import fetch_all
 from .mock import fetch_all_mock
 from .memory import SupabaseMemory, merge_db_profile_row
-from .prefilter import prefilter
+from .prefilter import build_profile_filters, prefilter
 from .providers import _get_active_api_keys, resolve
 from .store import Store, extract_seen_archive
 
@@ -113,31 +113,7 @@ def _process_single_user(
         candidate_api_key = str(candidate_api_key).strip() if candidate_api_key else None
 
         # Build dynamic per-user filters
-        user_filters = dict(cfg.get("filters", {}))
-        user_targets = user.get("target_keywords") or []
-        if user_targets and isinstance(user_targets, list):
-            user_filters["include_titles"] = [t for t in user_targets if t]
-        user_excludes = user.get("exclude_keywords")
-        if isinstance(user_excludes, list) and (user_excludes or (user_targets and isinstance(user_targets, list))):
-            user_filters["exclude_titles"] = [t for t in user_excludes if t]
-
-        preferred_locs = user.get("preferred_locations") or []
-        if preferred_locs and isinstance(preferred_locs, list):
-            user_filters["locations"] = preferred_locs
-
-        job_types = user.get("job_types") or []
-        if job_types and isinstance(job_types, list):
-            user_filters["job_types"] = job_types
-
-        exp_level = user.get("experience_level") or ""
-        if exp_level in ("fresher", "0-1"):
-            existing_inc = list(user_filters.get("include_titles", []))
-            existing_inc.append(r"\b(fresher|entry.level|graduate|junior|intern|trainee|associate|0.1.year)\b")
-            user_filters["include_titles"] = existing_inc
-        elif exp_level == "1-3":
-            existing_exc = list(user_filters.get("exclude_titles", []))
-            existing_exc.append(r"\b(senior|staff|principal|lead|head|director|vp)\b")
-            user_filters["exclude_titles"] = existing_exc
+        user_filters = build_profile_filters(cfg.get("filters", {}), user, escape_patterns=False)
 
         # Stage A: Deterministic pre-filter + per-tenant Job isolation when multiple users share the pool
         filtered_refs = prefilter(raw_jobs, user_filters)

@@ -283,6 +283,66 @@ def _matches_location(target_loc: str, text: str) -> bool:
     return target_loc in text
 
 
+def build_profile_filters(
+    base_filters: dict[str, Any],
+    profile: dict[str, Any] | None,
+    *,
+    escape_patterns: bool = False,
+) -> dict[str, Any]:
+    """Derive deterministic prefilter rules from base config and candidate profile."""
+    filters = dict(base_filters or {})
+    if not profile or not isinstance(profile, dict):
+        return filters
+
+    raw_targets = profile.get("target_keywords") or profile.get("target_titles") or []
+    target_keys = [str(k).strip() for k in raw_targets if str(k).strip()] if isinstance(raw_targets, list) else []
+    if target_keys:
+        filters["include_titles"] = [re.escape(k) if escape_patterns else k for k in target_keys]
+
+    exclude_keys = profile.get("exclude_keywords")
+    if exclude_keys is None and escape_patterns:
+        exclude_keys = profile.get("avoid_roles")
+    if isinstance(exclude_keys, list) and (exclude_keys or target_keys):
+        filters["exclude_titles"] = [
+            (r"\b" + re.escape(str(k).strip()) + r"\b") if escape_patterns else str(k).strip()
+            for k in exclude_keys
+            if str(k).strip()
+        ]
+    elif target_keys and escape_patterns and exclude_keys is None:
+        filters["exclude_titles"] = []
+
+    raw_pref_locs = profile.get("preferred_locations") or []
+    pref_locs = [str(loc).strip() for loc in raw_pref_locs if str(loc).strip()] if isinstance(raw_pref_locs, list) else []
+    loc_pref = str(profile.get("location_preference") or "").strip().lower()
+    if pref_locs:
+        filters["locations"] = pref_locs
+    elif loc_pref == "all_india":
+        filters["locations"] = ["all_india"]
+    elif loc_pref == "remote_only":
+        filters["locations"] = ["remote_only"]
+        filters["allow_remote"] = True
+    elif loc_pref in ("global", "worldwide", "all"):
+        filters["locations"] = []
+
+    raw_job_types = profile.get("job_types") or []
+    if isinstance(raw_job_types, list) and raw_job_types:
+        cleaned_jts = [str(jt).strip() for jt in raw_job_types if str(jt).strip()]
+        if cleaned_jts:
+            filters["job_types"] = cleaned_jts
+
+    exp_level = str(profile.get("experience_level") or "").strip()
+    if exp_level in ("fresher", "0-1"):
+        existing_inc = list(filters.get("include_titles", []))
+        existing_inc.append(r"\b(fresher|entry.level|graduate|junior|intern|trainee|associate|0.1.year)\b")
+        filters["include_titles"] = existing_inc
+    elif exp_level == "1-3":
+        existing_exc = list(filters.get("exclude_titles", []))
+        existing_exc.append(r"\b(senior|staff|principal|lead|head|director|vp)\b")
+        filters["exclude_titles"] = existing_exc
+
+    return filters
+
+
 def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     inc = cfg.get("include_titles") or []
     exc = cfg.get("exclude_titles") or []
@@ -290,15 +350,19 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     raw_locs = cfg.get("locations") or cfg.get("location_preference") or cfg.get("preferred_locations") or []
     if isinstance(raw_locs, dict):
         loc_type = raw_locs.get("type", "")
-        if loc_type == "all_india":
-            raw_locs = ["all_india"]
+        if loc_type in ("all_india", "remote_only"):
+            raw_locs = [loc_type]
+        elif loc_type in ("global", "worldwide", "all"):
+            raw_locs = []
         else:
             raw_locs = raw_locs.get("locations") or []
     elif isinstance(raw_locs, str):
         raw_locs = [raw_locs]
 
     locs = [str(loc).lower().strip() for loc in raw_locs if str(loc).strip()]
+    locs = [loc for loc in locs if loc not in ("global", "worldwide", "all")]
     is_all_india = "all_india" in locs
+    is_remote_only = "remote_only" in locs and not is_all_india and len(locs) == 1
 
     exc_locs = list(cfg.get("exclude_locations") or [])
     if is_all_india:
@@ -336,7 +400,12 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
             stats["location"] += 1
             continue
 
-        if is_all_india:
+        if is_remote_only:
+            is_remote = any(h in hay for h in REMOTE_HINTS) and not any(neg in hay for neg in REMOTE_NEGATIONS)
+            if not is_remote:
+                stats["location"] += 1
+                continue
+        elif is_all_india:
             is_in_india = any(_matches_location(loc, hay) for loc in INDIA_LOCATIONS)
             is_remote = allow_remote and any(h in hay for h in REMOTE_HINTS)
             is_hybrid = allow_remote and any(h in hay for h in HYBRID_HINTS)

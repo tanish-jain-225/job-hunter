@@ -694,8 +694,20 @@ def test_profile_and_settings_full_lifecycle(browser_page, live_server, populate
     page.wait_for_selector("#profile-step-2:not([style*='display: none'])", timeout=5000)
     assert page.is_visible("#profile-step-2")
 
-    # 3. Customize and verify criteria in Step 2
+    # 2b. Verify Step 2 controls were genuinely auto-filled by /api/resume/upload BEFORE manual edits
     page.wait_for_timeout(300)
+    assert page.input_value("#prof-name") == "Alex Morgan"
+    assert "Platform Engineer" in page.input_value("#prof-title")
+    autofilled_skills = page.input_value("#prof-skills")
+    assert "Python" in autofilled_skills and "Kubernetes" in autofilled_skills
+    assert page.input_value("#prof-years") in ("6", "6.0")
+    assert page.input_value("#prof-notice-period") == "15_days"
+    assert page.input_value("#prof-current-ctc") == "22"
+    assert page.input_value("#prof-expected-ctc") == "38"
+    autofilled_cities = page.input_value("#prof-specific-cities")
+    assert "Bengaluru" in autofilled_cities and "Pune" in autofilled_cities
+
+    # 3. Customize and verify criteria in Step 2
 
     page.fill("#prof-name", "Alex Morgan")
     page.fill("#prof-title", "Principal Platform Engineer")

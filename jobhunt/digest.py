@@ -216,15 +216,27 @@ def build(jobs: list[Job], scanned: int, candidates: int, stats: dict, profile: 
 
     pref_locs = (profile or {}).get("preferred_locations") or []
     locs_str = ", ".join(str(l) for l in pref_locs) if pref_locs else "India / Remote / Global"
+    loc_pref = str((profile or {}).get("location_preference") or "").strip().lower()
+    is_remote_pref = loc_pref == "remote_only" or (
+        isinstance(pref_locs, list) and len(pref_locs) > 0 and all("remote" in str(l).lower() for l in pref_locs)
+    )
 
     if jobs:
-        subject = f"{len(jobs)} Remote Role{'s' if len(jobs) != 1 else ''} Matched for {name} — {today}"
+        all_remote_jobs = all(
+            "remote" in (j.location or "").lower()
+            or "remote" in (j.title or "").lower()
+            or "remote" in str((j.draft or {}).get("india_eligibility") or "").lower()
+            for j in jobs
+        )
+        role_label = "Remote Role" if all_remote_jobs else "Role"
+        subject = f"{len(jobs)} {role_label}{'s' if len(jobs) != 1 else ''} Matched for {name} — {today}"
         body = "".join(_card(j) for j in jobs)
     else:
+        empty_label = "No new remote matches today" if is_remote_pref else "No new job matches today"
         subject = (
-            f"No new remote matches today for {name} — {today}"
+            f"{empty_label} for {name} — {today}"
             if name != "Candidate"
-            else f"No new remote matches today — {today}"
+            else f"{empty_label} — {today}"
         )
         body = f"""
 <div class="digest-card" style="background:{CARD};border:1px solid {LINE};border-radius:12px;padding:24px 20px;box-shadow:0 1px 3px rgba(15,23,42,0.06);word-break:break-word;overflow-wrap:anywhere;box-sizing:border-box;width:100%;display:block;clear:both;margin:0 0 18px 0;">

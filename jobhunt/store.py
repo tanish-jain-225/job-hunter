@@ -11,6 +11,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -84,6 +85,21 @@ def extract_seen_archive(profile: Any, *, memory_configured: bool = False) -> Op
     if raw_arch is not None:
         return str(raw_arch)
     return "" if memory_configured else None
+
+
+_NUMERIC_STR_RE = re.compile(r"^[-+]?\d+(?:\.\d+)?$")
+
+
+def _sanitize_csv_cell(val: Any) -> Any:
+    """Neutralize spreadsheet formula injection (CWE-1236) on string CSV fields."""
+    if not isinstance(val, str) or not val:
+        return val
+    stripped = val.lstrip(" ")
+    if stripped and stripped[0] in ("=", "+", "-", "@", "\t", "\r") and not _NUMERIC_STR_RE.match(stripped):
+        return f"'{val}"
+    if val[0] in ("\t", "\r"):
+        return f"'{val}"
+    return val
 
 
 def _atomic_write_text(target: Path, content: str) -> None:
@@ -610,12 +626,16 @@ class Store:
                             cat = "Skip"
 
                         draft = row.get("draft") or {}
-                        row_copy = dict(row)
+                        row_copy = {k: _sanitize_csv_cell(v) for k, v in row.items()}
                         row_copy["score_100"] = score_100
                         row_copy["queue_category"] = cat
-                        row_copy["india_eligibility"] = draft.get("india_eligibility") or "Verified India-Friendly"
-                        row_copy["best_project"] = draft.get("best_project") or "Project Match"
-                        w.writerow({"job_id": jid, **row_copy})
+                        row_copy["india_eligibility"] = _sanitize_csv_cell(
+                            draft.get("india_eligibility") or "Verified India-Friendly"
+                        )
+                        row_copy["best_project"] = _sanitize_csv_cell(
+                            draft.get("best_project") or "Project Match"
+                        )
+                        w.writerow({"job_id": _sanitize_csv_cell(jid), **row_copy})
                 _atomic_replace(tmp_csv, target_path)
             finally:
                 if tmp_csv.exists():

@@ -381,3 +381,183 @@ def test_frontend_app_js_structural_fixes():
     assert "graduation_year: parsedResumeData?.graduation_year ?? activeProfileData?.graduation_year ?? null" in src
     assert "domains: parsedResumeData?.domains || activeProfileData?.domains || []" in src
     assert "notable_projects: parsedResumeData?.notable_projects || activeProfileData?.notable_projects || []" in src
+
+
+def test_prefilter_remote_only_and_global_preferences(monkeypatch):
+    """Verify build_profile_filters + prefilter handle remote_only and global preferences cleanly."""
+    from jobhunt.prefilter import build_profile_filters, prefilter
+
+    remote_job = Job("gh:r:1", "greenhouse", "RCo", "Software Engineer", "Remote", "https://r.test/1", "Python")
+    onsite_sf = Job("gh:o:1", "greenhouse", "OCo", "Software Engineer", "San Francisco, CA", "https://o.test/1", "Python")
+    onsite_blr = Job("gh:b:1", "greenhouse", "BCo", "Software Engineer", "Bengaluru, India", "https://b.test/1", "Python")
+
+    base = {"include_titles": ["software engineer"], "locations": ["all_india"], "allow_remote": True}
+
+    remote_filters = build_profile_filters(base, {"location_preference": "remote_only"}, escape_patterns=False)
+    res_remote = prefilter([remote_job, onsite_sf, onsite_blr], remote_filters)
+    assert [j.job_id for j in res_remote] == ["gh:r:1"]
+
+    global_filters = build_profile_filters(base, {"location_preference": "global"}, escape_patterns=True)
+    res_global = prefilter([remote_job, onsite_sf, onsite_blr], global_filters)
+    assert {j.job_id for j in res_global} == {"gh:r:1", "gh:o:1", "gh:b:1"}
+
+    # Ensure /api/run translates remote_only cleanly without adding wide fresher include_titles
+    from jobhunt.web import create_app
+
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_KEY", raising=False)
+
+    captured_custom = {}
+
+    def _capture_run(**kwargs):
+        captured_custom.update(kwargs.get("custom_filters") or {})
+        return 0
+
+    app = create_app()
+    app.config["TESTING"] = True
+    c = app.test_client()
+    mock_prof = {
+        "name": "Dev",
+        "skills": ["Python"],
+        "target_keywords": ["Backend Engineer"],
+        "experience_level": "fresher",
+        "location_preference": {"type": "remote_only", "locations": []},
+        "onboarding_completed": True,
+    }
+    with (
+        patch("jobhunt.auth.verify_token", return_value={"email": "u@test.com"}),
+        patch("jobhunt.memory.SupabaseMemory.get_user_profile", return_value=mock_prof),
+        patch("jobhunt.web.routes.pipeline.get_user_profile", return_value=mock_prof),
+        patch("jobhunt.cli.run_pipeline", side_effect=_capture_run),
+    ):
+        r = c.post("/api/run", json={"mock": True}, headers={"Authorization": "Bearer tok"})
+        assert r.status_code == 200
+        assert captured_custom.get("locations") == ["remote_only"]
+        assert "include_titles" not in captured_custom
+        assert "exclude_titles" in captured_custom
+
+
+def test_store_csv_export_neutralizes_formula_injection(tmp_path: Path):
+    """Verify Store.export_csv escapes spreadsheet formula prefixes (CWE-1236) without breaking numbers."""
+    from jobhunt.store import Store
+
+    st = Store(str(tmp_path / "seen.json"))
+    st.add_job(
+        title="=HYPERLINK(\"http://evil.test\",\"Click\")",
+        company="+EvilCorp",
+        location="@BadLoc",
+        url="https://example.com/1",
+        reason="-CMD|test",
+        score=8.5,
+    )
+    csv_path = st.export_csv(tmp_path / "tracker.csv")
+    csv_text = csv_path.read_text(encoding="utf-8")
+    assert "'=HYPERLINK" in csv_text
+    assert "'+EvilCorp" in csv_text
+    assert "'@BadLoc" in csv_text
+    assert "'-CMD|test" in csv_text
+
+
+def test_digest_subject_accuracy_and_companies_yaml_live_replacements():
+    """Verify digest subject omits 'Remote' for non-remote matches and companies.yaml avoids dead slugs."""
+    import yaml
+
+    onsite_job = Job(
+        "gh:canonical:1",
+        "greenhouse",
+        "Canonical",
+        "Software Engineer",
+        "Bengaluru, India",
+        "https://canonical.example/1",
+        "Python",
+        score=8.6,
+        reason="Strong fit",
+        draft={"fit_summary": "Fits well", "india_eligibility": "India-Based Role"},
+    )
+    subj_onsite, _ = digest.build([onsite_job], scanned=10, candidates=1, stats={}, profile={"name": "Asha"})
+    assert subj_onsite.startswith("1 Role Matched for Asha")
+    assert "Remote Role" not in subj_onsite
+
+    subj_remote_empty, _ = digest.build(
+        [], scanned=10, candidates=0, stats={}, profile={"name": "Asha", "location_preference": "remote_only"}
+    )
+    assert "No new remote matches today for Asha" in subj_remote_empty
+
+    companies_raw = (Path(__file__).resolve().parent.parent / "companies.yaml").read_text(encoding="utf-8")
+    companies = yaml.safe_load(companies_raw)["companies"]
+    assert len(companies) == 111
+    slugs = {(c["ats"], c["slug"]) for c in companies}
+    assert ("greenhouse", "apolloio") not in slugs
+    assert ("greenhouse", "abnormalsecurity") not in slugs
+    assert ("ashby", "cursor") not in slugs
+    assert ("ashby", "apollo") in slugs
+    assert ("greenhouse", "gleanwork") in slugs
+    assert ("ashby", "cognition") in slugs
+
+
+def test_autofill_education_eof_and_reupload_does_not_leak_stale_existing_profile(monkeypatch, tmp_path):
+    """Verify autofill parses Education at EOF cleanly and does not leak stale existing profile values."""
+    from unittest.mock import patch
+
+    from jobhunt.llm_utils import parse_education_smart
+    from jobhunt.web import create_app
+
+    edu, yr = parse_education_smart("Experience\nAnalyst, Acme (Jan 2022 - Present)\nEducation\nMBA, NMIMS Mumbai (2021)")
+    assert yr == 2021
+    assert "(2022)" not in edu
+    assert edu.count("(2021)") == 1
+
+    edu2, yr2 = parse_education_smart("Education: B.Tech CSE, NIT Trichy (2027)")
+    assert yr2 == 2027
+    assert edu2.count("(2027)") == 1
+
+    monkeypatch.setenv("ALLOW_LOCAL_DEV_AUTH", "1")
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_KEY", raising=False)
+
+    stale_profile = {
+        "email": "developer@local",
+        "name": "Old Persona",
+        "experience_years": 6.0,
+        "years_experience": 6.0,
+        "target_keywords": ["Marketing Manager"],
+        "target_titles": ["Marketing Manager"],
+        "preferred_locations": ["Mumbai"],
+        "location_preference": "specific_cities",
+        "notice_period": "90_days",
+        "domains": ["Marketing"],
+    }
+
+    app = create_app()
+    app.config["TESTING"] = True
+    client = app.test_client()
+
+    new_fresher_resume = (
+        "Arjun Mehta\n"
+        "arjun.mehta@example.com | +91 99887 76655\n"
+        "Final-year Computer Science Student (Class of 2027)\n"
+        "Skills: Python, FastAPI, Docker, PostgreSQL\n"
+        "Education: B.Tech CSE, NIT Trichy (2027)"
+    )
+
+    with (
+        patch("jobhunt.auth.verify_token", return_value={"email": "developer@local"}),
+        patch("jobhunt.llm.build_profile", side_effect=RuntimeError("offline fallback test")),
+        patch("jobhunt.memory.SupabaseMemory.get_user_profile", return_value=stale_profile),
+        patch("jobhunt.web.routes.profile.get_user_profile", return_value=stale_profile),
+    ):
+        res = client.post(
+            "/api/resume/upload",
+            json={"resume_text": new_fresher_resume, "filename": "arjun.txt"},
+            headers={"Authorization": "Bearer mock-token"},
+        )
+        assert res.status_code == 200
+        prof = res.get_json()["profile"]
+        assert prof["name"] == "Arjun Mehta"
+        assert prof["experience_years"] == 0.0
+        assert prof["years_experience"] == 0.0
+        assert prof["notice_period"] == "immediate"
+        assert prof["preferred_locations"] == []
+        assert prof["location_preference"] == "all_india"
+        assert "Marketing Manager" not in prof["target_keywords"]
+        assert isinstance(prof.get("domains"), list) and prof["domains"]
