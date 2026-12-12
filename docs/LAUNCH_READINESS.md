@@ -6,7 +6,7 @@ isolated user-scoped scans, daily batch email, and Supabase persistence. The
 remaining items below are hardening work for higher scale and stronger tenant
 identity guarantees, not extra steps required for the current deployment.
 
-## Completed in this pass
+## Release Verification Highlights
 
 - Authenticated digest requests no longer fall back to a repository-wide HTML
   artifact. A digest must come from the authenticated user's profile or their

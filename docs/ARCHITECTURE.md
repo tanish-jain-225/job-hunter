@@ -182,7 +182,7 @@ job-hunter/
 │   ├── test_auth.py             # View state isolation, JWT verification, and auth guards
 │   ├── test_digest_mailer.py    # Email digest generation, responsive CSS, and logo guards
 │   ├── test_flow_perfection.py  # End-to-end multi-provider and multi-tenant flows
-│   ├── test_full_suite_perfection.py # Broad cross-subsystem perfection validation
+│   ├── test_full_suite_perfection.py # Cross-subsystem integration validation
 │   ├── test_providers.py        # LLM provider rotation, throttling, and fallback cascades
 │   ├── test_schema_sql.py       # Supabase schema and teardown SQL integrity and symmetry validation
 │   ├── test_deployment_manifests.py # Vercel, API, .env.example, and CI/CD workflow validation

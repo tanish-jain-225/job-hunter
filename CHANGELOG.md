@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [1.2.5] — 2026-11-28
+## [1.2.5] — 2026-12-12
 
 ### Added & Optimized
 - **Automated Radar Cloud Scheduler (`daily.yml`)**:
@@ -18,8 +18,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Filter Semantics, CSV Formula Hardening, Atomic Profile Reset & Live Board Sync (`companies.yaml`, `jobhunt/prefilter.py`, `jobhunt/multi.py`, `jobhunt/cli.py`, `jobhunt/store.py`, `jobhunt/digest.py`, `jobhunt/web/routes/profile.py`)**:
   - Replaced the last 3 unreachable career portals (`apolloio`, `abnormalsecurity`, `cursor`) with live verified boards (`ashby/apollo`, `greenhouse/gleanwork`, `ashby/cognition`) so `jobhunt verify` passes **111/111 (`HTTP 200 OK`, 0 unreachable)**.
   - Fixed `location_preference="remote_only"` / `"global"` filtering in `prefilter()` and web `/api/run` dispatch (`pipeline.py`), consolidated profile filter construction into shared `build_profile_filters()`, made digest email subjects location-accurate for non-remote filters, protected CSV exports against spreadsheet formula injection (CWE-1236), hardened resume autofill section boundary & re-upload isolation (`llm_utils.py`, `profile.py`, `static/js/app.js`), and converted local `profile.json` resets to atomic writes.
-- **Repository Ground-Truth Documentation Sync**:
-  - Synchronized all 19 `.md` files, `.env.example`, HTML templates, and JS copy with verified codebase metrics and researched external benchmarks (`0` broken links).
+- **Documentation & Configuration Sync**:
+  - Updated all guides, configuration examples, templates, and release notes for consistency (`0` broken links).
 - **Quality & Preflight Test Certification**:
   - Passed all **663 tests** (**656 unit/integration + 7 Playwright browser E2E**, `0` skipped) with **~92% statement coverage**, **0 Ruff violations**, and **0 Mypy type errors** across **43 source files**.
 
@@ -42,7 +42,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - *Smart Project Extraction*: Isolates up to 5 top resume projects with tech stacks and quantifiable deliverables.
   - *Corridor Location Mapping*: Accurately resolves Indian sub-metro tech corridors into primary hubs (Dombivli $\rightarrow$ Mumbai, Whitefield $\rightarrow$ Bengaluru, Hinjewadi $\rightarrow$ Pune, Cyberabad $\rightarrow$ Hyderabad, Noida $\rightarrow$ Delhi-NCR).
   - *Smart Contact & Line-by-Line Token Ungluing*: Spaces bullet points, strips non-technical buzzwords, and repairs unglued adjacent-line skills.
-- **10/10 Universal Multi-Domain Career Intelligence Engine (`jobhunt/llm_utils.py`, `jobhunt/llm.py`, `jobhunt/web/routes/profile.py`, `jobhunt/cli.py`)**:
+- **Universal Multi-Domain Career Intelligence Engine (`jobhunt/llm_utils.py`, `jobhunt/llm.py`, `jobhunt/web/routes/profile.py`, `jobhunt/cli.py`)**:
   - **Dynamic Multi-Domain Role Synthesis (`synthesize_headline_and_targets`)**: Upgraded synthesis from single-sector tech logic to dynamic, multi-domain classification spanning 10 core career families without hardcoded rigid lists:
     * *Product Management* (PRDs, Roadmapping, User Stories, A/B Testing $\rightarrow$ `Product Manager`, `Associate Product Manager`, `Product Owner`)
     * *UI/UX & Product Design* (Figma, Wireframing, User Research, Prototyping $\rightarrow$ `Product Designer`, `UI/UX Designer`, `Visual Designer`)
@@ -105,7 +105,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed & Synchronized
 - **Dynamic Version Links Across Templates (`jobhunt/web/routes/views.py`, `templates/partials/dashboard.html`, `templates/partials/landing.html`)**: Replaced stale `v1.1.8` footer/digest badges with dynamic `app_version` context passed from `jobhunt.__version__` so web templates never drift from package releases.
 - **Deterministic Test Verification (`tests/test_zero_cost_scaling.py`, `tests/test_browser_playwright.py`)**: Added `test_web_templates_sync_dynamic_package_version` (bringing the suite to **605 tests**, **92.17% statement coverage**) and stubbed external LLM calls inside `test_profile_and_settings_full_lifecycle` so `/api/resume/upload` exercises its local parser deterministically without external Gemini API timeouts.
-- **Full Ground-Truth Repository Audit (`SECURITY.md`, `README.md`, `docs/PRODUCT_ANALYSIS_WALKTHROUGH.md`)**: Synchronized live ATS target breakdown (`ashby: 50`, `greenhouse: 42`, `lever: 15`, `smartrecruiters: 7` = `114`), codebase footprint (`43` source files / `12,326` LOC, `36` test files / `13,898` LOC, `10,503` JS/CSS LOC, `9` HTML templates / `1,083` LOC), free-tier Supabase storage math (`~48–62 MB` per 100 users / `~142–187 MB` per 300 DAU), 2026 token economics, INR replacement/valuation benchmarks, and `SECURITY.md` supported versions (`1.2.1`).
+- **Repository Metrics & Security Documentation (`SECURITY.md`, `README.md`, `docs/PRODUCT_ANALYSIS_WALKTHROUGH.md`)**: Updated live ATS target breakdown (`ashby: 50`, `greenhouse: 42`, `lever: 15`, `smartrecruiters: 7` = `114`), codebase footprint (`43` source files / `12,326` LOC, `36` test files / `13,898` LOC, `10,503` JS/CSS LOC, `9` HTML templates / `1,083` LOC), free-tier Supabase storage estimates (`~48–62 MB` per 100 users / `~142–187 MB` per 300 DAU), token economics, INR replacement/valuation benchmarks, and `SECURITY.md` supported versions (`1.2.1`).
 
 ---
 
@@ -191,7 +191,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Maintenance
 - **100% Test Suite Verification**: Maintained 505 / 522 tests passing (100% pass rate) with 0 Ruff violations and 0 Mypy errors across all 43 source files.
 - **Pinned Hypothesis Compatibility**: Pinned `hypothesis>=6.0.0,<=6.109.1` in `pyproject.toml` and synchronized `uv.lock` to prevent upstream Python 3.10 dataclass slots conjecture tree errors in property-based parser tests.
-- **Market Research Ground Truth & Valuation Alignment**: Synchronized `docs/PRODUCT_ANALYSIS_WALKTHROUGH.md` and `README.md` with verified 2026 empirical datasets (India Skills Report 2026, Zinnov-Nasscom GCC 2026 report, Clarify Capital / Greenhouse / ResumeBuilder ghost job findings, Acquire.com / Flippa 2026 SaaS M&A multiples, and updated competitor pricing for Teal+, Huntr Pro, Jobscan, LazyApply, and LoopCV).
+- **Market Benchmarks & Comparison Sync**: Updated `docs/PRODUCT_ANALYSIS_WALKTHROUGH.md` and `README.md` with published hiring datasets (India Skills Report 2026, Zinnov-Nasscom GCC 2026 report, Greenhouse/Jobvite hiring benchmarks, and competitor pricing for Teal+, Huntr Pro, Jobscan, LazyApply, and LoopCV).
 
 ## [1.0.5] — 2026-10-04
 
@@ -223,7 +223,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Maintenance
 - **Full End-to-End Test Suite Green**: Verified 499 / 499 automated tests passing with 92.65% total code coverage.
-- **Static Analysis & Linting Perfection**: 0 Mypy errors across all source files and 0 Ruff linter violations.
+- **Static Analysis & Type Checking**: 0 Mypy errors across all source files and 0 Ruff linter violations.
 
 ## [1.0.3] — 2026-09-26
 
@@ -234,7 +234,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Thread-Safe Multi-Tenant Candidate API Key Propagation**: Removed process-level `os.environ["GEMINI_API_KEY"]` mutations in `jobhunt/cli.py` and `jobhunt/multi.py`. Passed candidate-specific API keys explicitly through `_screen_jobs`, `_draft_kits`, and provider calls, preventing cross-tenant secret leakage across concurrent web worker requests.
 - **Serverless Multi-Worker State Persistence**: Added persistent state hydration in `jobhunt/web/state.py` (`get_user_pipeline_state`) from Supabase's `user_pipeline_runs` table when local in-memory worker state is uninitialized, maintaining synchronized pipeline run state across ephemeral Vercel serverless workers.
 - **Email Deliverability & RFC Compliance**: Upgraded `jobhunt/mailer.py` with standard RFC headers (`Message-ID`, `Date`, `Auto-Submitted: auto-generated`, `Precedence: bulk`, `X-Auto-Response-Suppress: All`) and clean plain-text fallback generation to maximize inbox deliverability and prevent spam classification. Wrapped SMTP dispatch in `jobhunt/cli.py` to ensure optional email delivery failures do not fail pipeline runs.
-- **Profile & Search Settings Persistence & Input Loading Perfection**: Fixed persistence of Indian context preferences (`notice_period`, `current_ctc_lpa`, `expected_ctc_lpa`), `education`, `experience_years`, `domains`, and `notable_projects` into `profile_json` (`JSONB`) across `jobhunt/memory.py` and `jobhunt/multi.py`. Added robust frontend loading in `static/js/app.js` with default active job types (`['fulltime', 'remote', 'hybrid']`), default location preference (`'all_india'`), standard 30-day notice period fallback (`'30_days'`), null-safe experience years (supporting 0 for freshers), default 7.5 notification score, and reset support.
+- **Profile & Search Settings Persistence**: Fixed persistence of Indian context preferences (`notice_period`, `current_ctc_lpa`, `expected_ctc_lpa`), `education`, `experience_years`, `domains`, and `notable_projects` into `profile_json` (`JSONB`) across `jobhunt/memory.py` and `jobhunt/multi.py`. Added responsive frontend loading in `static/js/app.js` with default active job types (`['fulltime', 'remote', 'hybrid']`), default location preference (`'all_india'`), standard 30-day notice period fallback (`'30_days'`), null-safe experience years (supporting 0 for freshers), default 7.5 notification score, and reset support.
 - **Cross-Browser Clipboard Copy Resilience**: Added `copyTextSafely()` in `static/js/app.js` featuring automatic fallback to `document.execCommand('copy')` when modern `navigator.clipboard` is restricted, ensuring seamless copying of outreach notes and application kits in non-HTTPS environments and mobile in-app webviews.
 - **Add Company Modal Escape & Backdrop Handling**: Added `#add-company-modal` to the centralized `Escape` keydown and backdrop click listeners in `static/js/app.js`, aligning its dismissal behavior with all other system modals.
 - **Meta Description & Navigation Link Alignment**: Updated `templates/index.html` OpenGraph/Twitter meta tags and `templates/partials/navbar.html` to reference **94+ Verified ATS Boards** and **"Supported ATS"**, eliminating legacy "200+ companies" placeholders.
@@ -312,7 +312,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Smart Follow-Up Nudges & Generator**: Added automated elapsed-time badges (`5d ago · Send Follow-up`) on applied roles in Table and Kanban views, paired with `POST /api/jobs/followup` and 1-click tailored email/LinkedIn outreach generation
 - **Profile Settings Daily Briefing Default**: Pre-selected Daily 5:00 AM Radar mode by default with dedicated notification email input field
 - **Optimized Automated Daily Cron**: Scheduled daily radar cron adjusted to 23:30 UTC (05:00 AM IST) in `.github/workflows/daily.yml` and `setup_daily_task.bat` for consistent early morning delivery before user wake-up
-- **Comprehensive Flow Perfection Test Suite**: Added `tests/test_flow_perfection.py` expanding test suite to **377 passed unit & integration tests with >91% code coverage**
+- **Multi-Provider Flow Tests**: Added `tests/test_flow_perfection.py` expanding test suite to **377 passed unit & integration tests with >91% code coverage**
 - **Dual-Mode View Switcher (Table & Visual Kanban Pipeline)**: Added interactive Table vs. Kanban pipeline view switcher (`#btn-view-table` and `#btn-view-kanban`) with persistent preference storage in `localStorage`
 - **Deterministic Reactive Store Versioning**: `get_store_version()` now hashes `application_stage`, `notes`, `score`, and timestamps into deterministic SHA-256 version tokens for zero-refresh multi-tab reactivity
 - Refactored `jobhunt verify` (live ATS auditor) and `jobhunt clean` (test store purger) into modular CLI package tools (`jobhunt/verify.py` and `jobhunt/clean.py`)

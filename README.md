@@ -27,7 +27,7 @@
   <a href="https://job-hunter-web-board.vercel.app"><strong>Explore Web Board &raquo;</strong></a> &bull;
   <a href="RELEASE_NOTES.md"><strong>Release Notes (v1.2.5)</strong></a> &bull;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a> &bull;
-  <a href="docs/PRODUCT_ANALYSIS_WALKTHROUGH.md"><strong>Technical Audit &amp; Benchmarks</strong></a> &bull;
+  <a href="docs/PRODUCT_ANALYSIS_WALKTHROUGH.md"><strong>Architecture &amp; Benchmarks</strong></a> &bull;
   <a href="docs/GUIDE.md">Candidate Playbook</a> &bull;
   <a href="docs/SETUP.md">Setup Guide</a> &bull;
   <a href="docs/ARCHITECTURE.md">System Architecture</a> &bull;
@@ -142,7 +142,7 @@ The modern tech job search is high-volume and fragmented across Indian product c
 - [Brand Identity & Logo Concept](#-brand-identity--logo-concept)
 - [The 5-Stage Autonomous Execution Funnel](#-the-5-stage-autonomous-execution-funnel)
 - [The Narrative: Why Job Hunter?](#the-narrative-why-job-hunter)
-- [Commercial Alternatives vs. Job Hunter](#commercial-alternatives-vs-job-hunter-2026-market-ground-truth)
+- [Comparison with Job Search Tools](#comparison-with-job-search-tools-2026-verified-pricing)
 - [Key Capabilities](#-key-capabilities)
 - [System Architecture](#-system-architecture)
 - [Quickstart (30-Second Offline Smoke Test)](#quickstart-30-second-offline-smoke-test)
@@ -163,7 +163,7 @@ The modern tech job search is high-volume and fragmented across Indian product c
 - [ATS Quirks &amp; Edge Case Handling](#ats-quirks--edge-case-handling)
 - [Security, Privacy &amp; Compliance](#security-privacy--compliance)
 - [Automated Test Suite &amp; Quality Verification](#automated-test-suite--quality-verification)
-- [Technical Architecture Audit &amp; Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)
+- [Architecture &amp; Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)
 - [Documentation Index](#documentation-index)
 - [Contributing &amp; License](#contributing--license)
 
@@ -757,7 +757,7 @@ python run_tests.py -k "resume"
 
 The repository includes a comprehensive 19-document technical documentation suite (4 root guides + 15 architectural manuals in `docs/`):
 
-- **[Technical Architecture Audit & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)**: Codebase-verified technical audit, external 2026 market benchmarks, and real infrastructure constraints.
+- **[Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)**: System architecture, external market benchmarks, and real infrastructure constraints.
 - **[Setup Guide](docs/SETUP.md)**: Detailed step-by-step local installation and cloud setup instructions.
 - **[Deployment Guide](docs/DEPLOYMENT.md)**: 100% Free Production Cloud Deployment on Vercel and Supabase.
 - **[User Guide](docs/GUIDE.md)**: Personal utility workflows, daily routines, and configuration recipes.

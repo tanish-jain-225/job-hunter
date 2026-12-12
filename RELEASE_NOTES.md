@@ -7,13 +7,13 @@
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
 </p>
 
-> **Current Production Version**: `v1.2.5` | **Release Date**: November 28, 2026
+> **Current Release**: `v1.2.5` | **Release Date**: December 12, 2026
 >
-> **Quick Links**: [GitHub Release v1.2.5](https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5) &bull; [Changelog](CHANGELOG.md) &bull; [Technical Audit & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+> **Quick Links**: [GitHub Release v1.2.5](https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5) &bull; [Changelog](CHANGELOG.md) &bull; [Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
 
 ---
 
-## [v1.2.5] - 2026-11-28
+## [v1.2.5] - 2026-12-12
 
 ### 🏹 End-to-End Pipeline, Multi-Tenant & Cloud Radar Hardening
 * **Scheduled Daily Execution (`.github/workflows/daily.yml`)**:
@@ -126,9 +126,9 @@
 
 ## [v1.2.1] - 2026-11-12
 
-### 🔄 End-to-End Template & Ground-Truth Sync
+### 🔄 Template & Documentation Sync
 * **Dynamic Template Release Tag Injection**: `views.py` now injects `app_version` directly from `jobhunt.__version__` into `dashboard.html` and `landing.html`, eliminating hardcoded version drift across deployments.
-* **Ground-Truth Documentation & Valuation Sync**: Updated `SECURITY.md`, `README.md`, `CHANGELOG.md`, `RELEASE_NOTES.md`, and `docs/PRODUCT_ANALYSIS_WALKTHROUGH.md` to exact measured repository counts (`114` ATS targets, `43` source files / `12,326` LOC, `36` test files / `13,898` LOC, `605` tests / `92%+` coverage, 2026 INR/USD valuation benchmarks).
+* **Documentation & Metrics Alignment**: Updated `SECURITY.md`, `README.md`, `CHANGELOG.md`, `RELEASE_NOTES.md`, and `docs/PRODUCT_ANALYSIS_WALKTHROUGH.md` (`114` ATS targets, `43` source files / `12,326` LOC, `36` test files / `13,898` LOC, `605` tests / `92%+` coverage).
 
 ---
 

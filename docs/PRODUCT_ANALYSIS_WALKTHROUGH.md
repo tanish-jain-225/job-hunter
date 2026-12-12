@@ -1,13 +1,12 @@
-# Job Hunter — Technical Architecture, Ground-Truth Audit & Market Positioning
+# Job Hunter — Architecture, Infrastructure & Market Overview
 
-> **Status:** Open-Source Public Beta (`v1.2.5`) | **Architecture:** Single-Pass Multi-Tenant ATS Intelligence Engine  
-> **Codebase Snapshot:** Evaluated directly against the active repository (`jobhunt/`, `tests/`, `templates/`, `static/`, `companies.yaml`, `.github/workflows/daily.yml`)
+> **Status:** Open-Source Public Beta (`v1.2.5`) | **Architecture:** Single-Pass Multi-Tenant ATS Intelligence Engine
 
 ---
 
-## Executive Summary & Measured Codebase Metrics
+## Codebase Overview & Footprint
 
-An audit conducted directly against the repository files yields the following verified measurements:
+Key components and measured counts across the project:
 
 * **Core Python Package (`jobhunt/`)**: **43** Python source files totaling **13,767 LOC**
 * **Automated Test Suite (`tests/`)**: **39** test files totaling **15,448 LOC** — **663 tests** (**656** unit/integration + **7** Playwright headless Chromium E2E), **0 skipped**, **~92%** statement coverage (`>=90%` gate enforced via `--cov-fail-under=90`)
