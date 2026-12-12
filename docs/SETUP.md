@@ -617,7 +617,7 @@ Run this diagnostic checklist to verify every subsystem:
 | **0. Preflight Diagnostics** | `jobhunt check` | All packages, configurations, and keys verified | ✅ Passed |
 | **1. Mock Smoke Test** | `jobhunt run --mock --scorer keyword` | Scans mock jobs, writes `out/digest.html` | ✅ Passed |
 | **2. Board Reachability** | `jobhunt verify --workers 10` | Audited boards verified reachable (HTTP 200) | ✅ Passed |
-| **3. Automated Test Suite** | `python run_tests.py` | **663 passed tests (656 unit/integration + 7 Playwright browser tests, ~92% coverage)** | ✅ Passed |
+| **3. Automated Test Suite** | `python run_tests.py` | **665 passed tests (658 unit/integration + 7 Playwright browser tests, ~92% coverage)** | ✅ Passed |
 | **4. Web Health Endpoint** | Start `python app.py`, then `curl http://localhost:5000/api/health` | `{"status": "healthy", "service": "job-hunter"}` | ✅ Passed |
 | **5. Type Checking** | `mypy jobhunt` | Success: no issues found across all source files | ✅ Passed |
 | **6. Code Linting** | `ruff check .` | All checks passed (0 errors) | ✅ Passed |

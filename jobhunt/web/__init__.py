@@ -117,7 +117,7 @@ def create_app(
             key_func=get_remote_address,
             app=app,
             default_limits=["500 per hour"],
-            storage_uri="memory://",
+            storage_uri=os.environ.get("RATELIMIT_STORAGE_URI") or "memory://",
         )
         # Expose the limiter so blueprint routes can apply tighter per-endpoint limits
         app.extensions["limiter"] = limiter

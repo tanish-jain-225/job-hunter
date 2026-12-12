@@ -18,10 +18,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Filter Semantics, CSV Formula Hardening, Atomic Profile Reset & Live Board Sync (`companies.yaml`, `jobhunt/prefilter.py`, `jobhunt/multi.py`, `jobhunt/cli.py`, `jobhunt/store.py`, `jobhunt/digest.py`, `jobhunt/web/routes/profile.py`)**:
   - Replaced the last 3 unreachable career portals (`apolloio`, `abnormalsecurity`, `cursor`) with live verified boards (`ashby/apollo`, `greenhouse/gleanwork`, `ashby/cognition`) so `jobhunt verify` passes **111/111 (`HTTP 200 OK`, 0 unreachable)**.
   - Fixed `location_preference="remote_only"` / `"global"` filtering in `prefilter()` and web `/api/run` dispatch (`pipeline.py`), consolidated profile filter construction into shared `build_profile_filters()`, made digest email subjects location-accurate for non-remote filters, protected CSV exports against spreadsheet formula injection (CWE-1236), hardened resume autofill section boundary & re-upload isolation (`llm_utils.py`, `profile.py`, `static/js/app.js`), and converted local `profile.json` resets to atomic writes.
+  - Added `Dashboard Only` email-pause mode card in Step 3 (`profile_settings.html`, `static/js/app.js`), inclusive multi-domain placeholders (`add_job.html`), `RATELIMIT_STORAGE_URI` distributed limiter support (`jobhunt/web/__init__.py`), production error masking on `/api/run` and `/api/email/test`, `SUPABASE_JWT_SECRET` preflight checks (`jobhunt/preflight.py`), and uniform zero-skip test/CI execution (`run_tests.py` auto-installs Chromium if absent, portable PDF fixture in `test_resume_accuracy.py`, and non-skipping Playwright/Hypothesis/limiter guards).
 - **Documentation & Configuration Sync**:
   - Updated all guides, configuration examples, templates, and release notes for consistency (`0` broken links).
 - **Quality & Preflight Test Certification**:
-  - Passed all **663 tests** (**656 unit/integration + 7 Playwright browser E2E**, `0` skipped) with **~92% statement coverage**, **0 Ruff violations**, and **0 Mypy type errors** across **43 source files**.
+  - Passed all **665 tests** (**658 unit/integration + 7 Playwright browser E2E**, `0` skipped) with **~92% statement coverage**, **0 Ruff violations**, and **0 Mypy type errors** across **43 source files**.
 
 ---
 

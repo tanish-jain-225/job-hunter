@@ -837,12 +837,19 @@ def api_run():
                     custom_filters=custom_filters if custom_filters else None,
                 )
         except Exception as e:
+            logger.exception("Pipeline worker error for user %s", email)
             exit_code = 1
+            is_prod = os.environ.get("VERCEL") == "1" or os.environ.get("FLASK_ENV") == "production"
+            err_msg = (
+                "Pipeline failed. Please try again later."
+                if is_prod
+                else f"Pipeline failed: {str(e)}"
+            )
             set_user_pipeline_state(
                 email,
                 running=False,
                 step="error",
-                message=f"Pipeline failed: {str(e)}",
+                message=err_msg,
                 exit_code=1,
             )
             return
@@ -999,4 +1006,11 @@ def api_email_test():
             }
         )
     except Exception as e:
-        return jsonify({"status": "error", "message": f"SMTP delivery failed: {str(e)}"}), 500
+        logger.exception("SMTP test delivery failed for %s", target_email)
+        is_prod = os.environ.get("VERCEL") == "1" or os.environ.get("FLASK_ENV") == "production"
+        err_msg = (
+            "SMTP delivery failed. Verify SMTP settings and server logs."
+            if is_prod
+            else f"SMTP delivery failed: {str(e)}"
+        )
+        return jsonify({"status": "error", "message": err_msg}), 500

@@ -117,6 +117,18 @@ def run_preflight_checks(
             "Supabase cloud sync is disabled. Operating in local JSON mode (seen.json). "
             "To enable cloud multi-tenancy, configure SUPABASE_URL and SUPABASE_ANON_KEY in .env."
         )
+    else:
+        has_jwt_secret = bool(os.environ.get("SUPABASE_JWT_SECRET"))
+        checks.append({
+            "name": "Offline JWT Verification Secret (SUPABASE_JWT_SECRET)",
+            "passed": has_jwt_secret,
+            "critical": False,
+        })
+        if not has_jwt_secret:
+            remediations.append(
+                "SUPABASE_JWT_SECRET is unset; token checks fall back to Supabase Auth HTTP verification. "
+                "Set SUPABASE_JWT_SECRET for fast offline HMAC verification at higher concurrency."
+            )
 
     has_smtp = bool(os.environ.get("SMTP_USER") and os.environ.get("SMTP_PASS"))
     checks.append({

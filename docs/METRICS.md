@@ -81,7 +81,7 @@ flowchart LR
 * **Schedule**: Daily cron at **`11:23 UTC` (`04:53 PM IST`)** (`23 11 * * *`) on a best-effort shared queue (delayed under peak load; auto-disabled after 60 days without repo activity).
 
 ### E. Quality Assurance & Test Verification
-* **663 automated tests** (**656 unit/integration + 7 Playwright browser E2E**) passing with **0 skipped** (`~92%` statement coverage).
+* **665 automated tests** (**658 unit/integration + 7 Playwright browser E2E**) passing with **0 skipped** (`~92%` statement coverage).
 * Unified 4-gate pipeline via `python run_tests.py` (Ruff, Mypy across 43 source files, Pytest, Coverage >= 90%).
 * **Python Runtime Matrix**: Declared across Python 3.9, 3.10, 3.11, and 3.12 (`pyproject.toml`).
 

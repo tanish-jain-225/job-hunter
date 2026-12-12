@@ -11,20 +11,14 @@ from typing import Generator
 import pytest
 from werkzeug.serving import make_server
 
-try:
-    from playwright.sync_api import sync_playwright, Page, Error as PlaywrightError
-    PLAYWRIGHT_AVAILABLE = True
-except ImportError:
-    PLAYWRIGHT_AVAILABLE = False
-    PlaywrightError = Exception  # type: ignore
+from playwright.sync_api import sync_playwright, Page
 
 
 def is_chromium_available() -> bool:
-    """Check if Playwright is installed and the Chromium binary is present on disk without launching subprocess."""
-    if not PLAYWRIGHT_AVAILABLE:
-        return False
+    """Check if the Playwright Chromium binary is present on disk."""
     try:
         import sys
+
         candidates: list[Path] = []
         if sys.platform == "win32":
             local_app = os.environ.get("LOCALAPPDATA", "")
@@ -49,37 +43,7 @@ def is_chromium_available() -> bool:
         return False
 
 
-def is_playwright_functional() -> bool:
-    """Safely check if Playwright is installed, browser binary exists, and driver can initialize without hanging."""
-    if not PLAYWRIGHT_AVAILABLE:
-        return False
-    if not is_chromium_available():
-        return False
-    if os.environ.get("SKIP_PLAYWRIGHT", "").lower() in ("1", "true", "yes"):
-        return False
-
-    result = [False]
-
-    def _probe() -> None:
-        try:
-            with sync_playwright():
-                result[0] = True
-        except Exception:
-            result[0] = False
-
-    t = threading.Thread(target=_probe, daemon=True)
-    t.start()
-    t.join(timeout=2.0)
-    return result[0]
-
-
-PLAYWRIGHT_FUNCTIONAL = is_playwright_functional()
-
 pytestmark = [
-    pytest.mark.skipif(
-        not PLAYWRIGHT_FUNCTIONAL,
-        reason="Playwright chromium driver is unavailable, uninstalled, or unsupported in current environment",
-    ),
     pytest.mark.playwright,
 ]
 
@@ -149,7 +113,9 @@ def playwright_browser():
                     pass
     except Exception as exc:
         if "Executable doesn't exist" in str(exc):
-            pytest.skip(f"Chromium binary not found: {exc}")
+            raise RuntimeError(
+                f"Chromium browser binary not found. Run 'playwright install chromium' or 'python run_tests.py': {exc}"
+            ) from exc
         raise
 
 
@@ -767,6 +733,13 @@ def test_profile_and_settings_full_lifecycle(browser_page, live_server, populate
     page.wait_for_selector("#profile-step-3:not([style*='display: none'])", timeout=5000)
     assert page.input_value("#notif-min-score") in ("8", "8.0")
     assert page.input_value("#notif-target-email") == "alex.morgan@platformlabs.dev"
+    assert page.is_checked("#radio-mode-daily")
+
+    # Verify Dashboard Only mode can explicitly toggle emails off cleanly
+    page.click("#mode-card-none")
+    assert page.is_checked("#radio-mode-none")
+    assert not page.is_checked("#radio-mode-daily")
+    page.click("#settings-mode-card-daily")
     assert page.is_checked("#radio-mode-daily")
 
     # 7a. Test Reset cancellation -> no changes

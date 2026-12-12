@@ -561,3 +561,54 @@ def test_autofill_education_eof_and_reupload_does_not_leak_stale_existing_profil
         assert prof["location_preference"] == "all_india"
         assert "Marketing Manager" not in prof["target_keywords"]
         assert isinstance(prof.get("domains"), list) and prof["domains"]
+
+
+def test_production_error_masking_preflight_jwt_and_ratelimit_env(monkeypatch, tmp_path):
+    """Verify production error masking in pipeline routes, JWT preflight advisory, and configurable limiter URI."""
+    from jobhunt.preflight import run_preflight_checks
+    from jobhunt.web import create_app
+
+    # 1. Preflight detects configured Supabase without SUPABASE_JWT_SECRET
+    cfg = tmp_path / "config.yaml"
+    comp = tmp_path / "companies.yaml"
+    cfg.write_text("filters: {}\n", encoding="utf-8")
+    comp.write_text("companies:\n  - name: Test\n    ats: greenhouse\n    slug: test\n", encoding="utf-8")
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "anon-test-key")
+    monkeypatch.delenv("SUPABASE_JWT_SECRET", raising=False)
+    res_pf = run_preflight_checks(config_path=cfg, companies_path=comp)
+    assert res_pf["all_ok"] is True
+    assert any("SUPABASE_JWT_SECRET" in r for r in res_pf["remediations"])
+
+    # 2. Configurable RATELIMIT_STORAGE_URI + production error masking on /api/email/test and /api/run
+    monkeypatch.setenv("RATELIMIT_STORAGE_URI", "memory://")
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("SMTP_PASS", "valid-app-password")
+    monkeypatch.setenv("GH_TOKEN", "")
+    app = create_app()
+    app.config["TESTING"] = True
+    c = app.test_client()
+
+    prof = {
+        "name": "Dev",
+        "skills": ["Python"],
+        "target_keywords": ["Backend Engineer"],
+        "notification_email": "dev@test.com",
+        "onboarding_completed": True,
+    }
+    with (
+        patch("jobhunt.auth.verify_token", return_value={"email": "dev@test.com"}),
+        patch("jobhunt.memory.SupabaseMemory.get_user_profile", return_value=prof),
+        patch("jobhunt.web.routes.pipeline.get_user_profile", return_value=prof),
+        patch("jobhunt.mailer.send", side_effect=RuntimeError("secret-smtp-host.internal:587 refused")),
+        patch("jobhunt.cli.run_pipeline", side_effect=RuntimeError("secret-internal-trace-xyz")),
+    ):
+        r_mail = c.post("/api/email/test", headers={"Authorization": "Bearer tok"})
+        assert r_mail.status_code == 500
+        assert "SMTP delivery failed" in r_mail.get_json()["message"]
+        assert "secret-smtp-host" not in r_mail.get_json()["message"]
+
+        r_run = c.post("/api/run", json={"mock": True}, headers={"Authorization": "Bearer tok"})
+        assert r_run.status_code == 500
+        assert "Pipeline failed" in r_run.get_json()["message"]
+        assert "secret-internal-trace" not in r_run.get_json()["message"]

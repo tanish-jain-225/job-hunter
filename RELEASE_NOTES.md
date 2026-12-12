@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5"><img src="https://img.shields.io/badge/Release-v1.2.5-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v1.2.5"></a>
-  <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-663%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-665%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-92%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
 </p>
@@ -32,7 +32,8 @@
   - Accurate calculation of timeline Years of Experience (YoE) treating Graduate Engineer Trainees as salaried full-time experience.
 * **Modernized Settings UI (`templates/partials/profile_settings.html`, `static/js/app.js`)**:
   - Dedicated Step 2 input controls for Phone (`#prof-phone`), LinkedIn (`#prof-linkedin`), GitHub (`#prof-github`), and Summary (`#prof-summary`).
-  - Consolidated single Save action (`#btn-profile-save`) strictly on the final step (Step 3: Alert Settings), guaranteeing unambiguous, atomic persistence.
+  - Consolidated Save action (`#btn-profile-save`) strictly on the final step (Step 3: Alert Settings), guaranteeing unambiguous, atomic persistence, plus a **Dashboard Only** option to pause email briefings anytime.
+  - Added configurable `RATELIMIT_STORAGE_URI` support (`jobhunt/web/__init__.py`), production exception masking on pipeline/SMTP error responses, and `SUPABASE_JWT_SECRET` preflight checks (`jobhunt check`).
   - Accurate form hydration preserving fresher values (`0` YoE and `0` CTC) and eliminating unwanted title exclusions.
 
 ### 🌐 Universal Multi-Domain Career Intelligence Engine (India-First & Global)
@@ -42,7 +43,7 @@
   - Mocked external LLM preflight requirements in CI unit tests (`test_build_profile_ctc_and_notice_period_fallback`) ensuring 100% green builds across GitHub Actions runners.
   - Non-blocking Playwright test execution with automatic environment detection.
 * **Automated Test Suite**:
-  - **663 passed tests** (656 unit/integration + 7 Playwright E2E, 0 skipped) with `~92%` statement coverage, 0 Ruff violations, and 0 Mypy type errors across 43 source files (`jobhunt/`).
+  - **665 passed tests** (658 unit/integration + 7 Playwright E2E, 0 skipped consistently across local and CI environments) with `~92%` statement coverage, 0 Ruff violations, and 0 Mypy type errors across 43 source files (`jobhunt/`).
 
 ---
 
@@ -68,7 +69,8 @@
   - Accurate calculation of timeline Years of Experience (YoE) treating Graduate Engineer Trainees as salaried full-time experience.
 * **Modernized Settings UI (`templates/partials/profile_settings.html`, `static/js/app.js`)**:
   - Dedicated Step 2 input controls for Phone (`#prof-phone`), LinkedIn (`#prof-linkedin`), GitHub (`#prof-github`), and Summary (`#prof-summary`).
-  - Consolidated single Save action (`#btn-profile-save`) strictly on the final step (Step 3: Alert Settings), guaranteeing unambiguous, atomic persistence.
+  - Consolidated Save action (`#btn-profile-save`) strictly on the final step (Step 3: Alert Settings), guaranteeing unambiguous, atomic persistence, plus a **Dashboard Only** option to pause email briefings anytime.
+  - Added configurable `RATELIMIT_STORAGE_URI` support (`jobhunt/web/__init__.py`), production exception masking on pipeline/SMTP error responses, and `SUPABASE_JWT_SECRET` preflight checks (`jobhunt check`).
   - Accurate form hydration preserving fresher values (`0` YoE and `0` CTC) and eliminating unwanted title exclusions.
 * **CI Preflight Hardening & Cloud Scheduler Optimization**:
   - Re-scheduled daily GitHub Actions automated radar (`.github/workflows/daily.yml`) to **`08:17 UTC` (`01:47 PM IST`)** via `cron: '17 8 * * *'`, optimizing for the 24-hour Gemini API quota renewal window (1:30 PM IST) and evading runner queue congestion.

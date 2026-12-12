@@ -166,3 +166,17 @@ def test_main_cli_routing():
                 assert code == 0
                 m_ruff.assert_called_once()
                 m_mypy.assert_called_once()
+
+
+def test_ensure_playwright_chromium_auto_installs_when_missing():
+    """Verify run_tests installs Chromium automatically if playwright exists without browser binary."""
+    with (
+        patch("run_tests.is_module_installed", return_value=True),
+        patch("run_tests.is_chromium_available", return_value=False),
+        patch("subprocess.run", return_value=subprocess.CompletedProcess(args=[], returncode=0)) as m_sub,
+    ):
+        run_tests.ensure_playwright_chromium()
+        m_sub.assert_called_once()
+        assert "playwright" in m_sub.call_args[0][0]
+        assert "install" in m_sub.call_args[0][0]
+        assert "chromium" in m_sub.call_args[0][0]

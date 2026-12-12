@@ -193,10 +193,11 @@ class TestRateLimiting:
     """Verify flask-limiter integration works gracefully."""
 
     def test_limiter_extension_registered_when_available(self):
-        """If flask-limiter is installed, it should be in app.extensions."""
-        pytest.importorskip("flask_limiter")
+        """flask-limiter must be installed and registered in app.extensions."""
+        import flask_limiter  # noqa: F401
+
         app = create_app()
-        assert "limiter" in app.extensions, "flask-limiter is installed but not registered in app.extensions"
+        assert "limiter" in app.extensions, "flask-limiter must be registered in app.extensions"
 
     def test_app_starts_without_flask_limiter(self):
         """App must start cleanly even if flask-limiter is not installed."""

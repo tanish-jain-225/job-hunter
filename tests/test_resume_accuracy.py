@@ -450,15 +450,95 @@ def test_clean_pdf_extracted_text_repairs_artifacts():
     assert "• Python" in cleaned
 
 
-def test_real_user_pdf_resume_parsing(client, mock_supabase_env):
-    """End-to-end test against the real uploaded resume PDF verifying accuracy across all dimensions."""
-    import os
-    pdf_path = r"C:\Users\Tanish\.gemini\antigravity\brain\da974832-2702-4d2d-bba5-411944c7c095\.user_uploaded\media_1793514186809_c2998b57.pdf"
-    if not os.path.exists(pdf_path):
-        pytest.skip("Local test PDF resume not found on disk")
+def _build_portable_resume_pdf(lines: list[str], links: list[str]) -> bytes:
+    """Build a valid compressed PDF 1.4 document with text lines and /Annots /URI hyperlinks."""
+    import zlib
 
-    with open(pdf_path, "rb") as f:
-        pdf_bytes = f.read()
+    stream_ops = ["BT", "/F1 11 Tf", "50 750 Td", "14 TL"]
+    for ln in lines:
+        esc = ln.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+        stream_ops.append(f"({esc}) Tj T*")
+    stream_ops.append("ET")
+    compressed = zlib.compress("\n".join(stream_ops).encode("latin-1"))
+
+    annot_objs: list[tuple[int, bytes]] = []
+    annot_refs: list[str] = []
+    next_id = 6
+    for uri in links:
+        annot_refs.append(f"{next_id} 0 R")
+        annot_objs.append(
+            (
+                next_id,
+                f"<< /Type /Annot /Subtype /Link /Rect [50 700 200 712] /Border [0 0 0] /A << /S /URI /URI ({uri}) >> >>".encode(
+                    "ascii"
+                ),
+            )
+        )
+        next_id += 1
+
+    annots_arr = " ".join(annot_refs)
+    objs = [
+        (1, b"<< /Type /Catalog /Pages 2 0 R >>"),
+        (2, b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
+        (
+            3,
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R /Annots [{annots_arr}] >>".encode(
+                "ascii"
+            ),
+        ),
+        (4, b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"),
+        (
+            5,
+            f"<< /Length {len(compressed)} /Filter /FlateDecode >>\nstream\n".encode("ascii")
+            + compressed
+            + b"\nendstream",
+        ),
+        *annot_objs,
+    ]
+    out = bytearray(b"%PDF-1.4\n")
+    offsets: dict[int, int] = {}
+    for oid, body in objs:
+        offsets[oid] = len(out)
+        out.extend(f"{oid} 0 obj\n".encode("ascii") + body + b"\nendobj\n")
+    xref_pos = len(out)
+    out.extend(f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode("ascii"))
+    for oid in range(1, len(objs) + 1):
+        out.extend(f"{offsets[oid]:010d} 00000 n \n".encode("ascii"))
+    out.extend(
+        f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF".encode("ascii")
+    )
+    return bytes(out)
+
+
+def test_real_user_pdf_resume_parsing(client, mock_supabase_env):
+    """End-to-end test against a portable PDF resume with URI annotations verifying extraction across all fields."""
+    resume_lines = [
+        "Aarav Kulkarni",
+        "Mumbai, Maharashtra, India | +91-9820112233 | aarav.kulkarni@example.com",
+        "Professional Summary",
+        "Final-year Engineering student building full-stack applications, REST APIs and automated data pipelines.",
+        "Education",
+        "Veermata Jijabai Technological Institute, Mumbai 2023 - 2027 (Expected)",
+        "B.Tech in Computer Engineering CGPA: 8.6/10.0",
+        "Technical Skills",
+        "Languages: Python, SQL, TypeScript, C++",
+        "Backend & APIs: Flask, FastAPI, REST APIs, PostgreSQL",
+        "Frontend & Testing: React, Pytest, Playwright",
+        "Projects",
+        "Department Ledger Portal - Academic Records System",
+        "Next.js, React, PostgreSQL, Pytest",
+        "- Built separate student, faculty and administrator workflows with role-based access control.",
+        "Edvanta - AI-Assisted Learning Platform",
+        "Python, Flask, React, Pydantic",
+        "- Designed 30+ modular REST endpoints with schema validation and automated grading.",
+    ]
+    pdf_bytes = _build_portable_resume_pdf(
+        resume_lines,
+        [
+            "https://github.com/aarav-dev",
+            "https://linkedin.com/in/aarav-kulkarni",
+        ],
+    )
 
     extracted_txt = extract_text_from_pdf(pdf_bytes)
     assert len(extracted_txt) > 200
@@ -470,7 +550,7 @@ def test_real_user_pdf_resume_parsing(client, mock_supabase_env):
     ):
         res = client.post(
             "/api/resume/upload",
-            json={"resume_text": extracted_txt, "filename": "tanish_sanghvi_resume.pdf"},
+            json={"resume_text": extracted_txt, "filename": "aarav_kulkarni_resume.pdf"},
             headers={"Authorization": "Bearer mock-token"},
         )
         assert res.status_code == 200
@@ -478,7 +558,7 @@ def test_real_user_pdf_resume_parsing(client, mock_supabase_env):
         assert data["status"] == "success"
 
         prof = data["profile"]
-        assert prof["name"] == "Tanish Sanghvi"
+        assert prof["name"] == "Aarav Kulkarni"
         assert prof["experience_years"] == 0.0
         assert prof["experience_level"] == "fresher"
         assert prof["notice_period"] == "immediate"
@@ -490,22 +570,20 @@ def test_real_user_pdf_resume_parsing(client, mock_supabase_env):
         assert "Flask" in prof["skills"]
         assert "PostgreSQL" in prof["skills"]
         assert "C++ React" not in prof["skills"]
-        assert "Supabase Pytest" not in prof["skills"]
-        assert "debugging Git" not in prof["skills"]
 
         # Education & projects
-        assert "Vivekanand Education Society" in prof["education"]
+        assert "Veermata Jijabai Technological Institute" in prof["education"]
         assert prof["graduation_year"] == 2027
-        assert len(prof["notable_projects"]) >= 3
+        assert len(prof["notable_projects"]) >= 2
         assert any("Edvanta" in p for p in prof["notable_projects"])
         assert any("Department Ledger Portal" in p for p in prof["notable_projects"])
 
-        # Contact validation
-        assert prof["phone"] == "+91-7021341948"
-        assert prof["candidate_email"] == "tanishjain020205@gmail.com"
-        assert prof["notification_email"] == "tanishjain020205@gmail.com"
-        assert data["parsed_profile"]["email"] == "tanishjain020205@gmail.com"
-        assert "tanish-jain-225" in prof["github"]
-        assert "tanish-jain-tj02022005" in prof["linkedin"]
+        # Contact validation (including PDF /Annots URIs)
+        assert prof["phone"] == "+91-9820112233"
+        assert prof["candidate_email"] == "aarav.kulkarni@example.com"
+        assert prof["notification_email"] == "aarav.kulkarni@example.com"
+        assert data["parsed_profile"]["email"] == "aarav.kulkarni@example.com"
+        assert "aarav-dev" in prof["github"]
+        assert "aarav-kulkarni" in prof["linkedin"]
 
 

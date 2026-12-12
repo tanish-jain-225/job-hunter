@@ -34,7 +34,7 @@ jobs:
 
       - name: Install Playwright Chromium
         run: |
-          playwright install --with-deps chromium || playwright install chromium || true
+          playwright install --with-deps chromium || playwright install chromium
 
       - name: Lint with Ruff
         run: |

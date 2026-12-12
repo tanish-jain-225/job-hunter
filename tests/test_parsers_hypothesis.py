@@ -9,9 +9,6 @@ Run with: pytest tests/test_parsers_hypothesis.py -v
 
 from __future__ import annotations
 
-import pytest
-
-hypothesis = pytest.importorskip("hypothesis", reason="hypothesis not installed — pip install hypothesis")
 from hypothesis import given, settings, HealthCheck
 from hypothesis import strategies as st
 

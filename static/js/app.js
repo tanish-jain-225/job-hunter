@@ -2124,13 +2124,17 @@ async function openProfileModal(tab = 'resume') {
 function selectMailMode(mode) {
   const isDaily = mode === 'daily';
   const isOnetime = mode === 'onetime';
+  const isNone = !isDaily && !isOnetime;
   const dailyRadio = document.getElementById('radio-mode-daily');
   const onetimeRadio = document.getElementById('radio-mode-onetime');
+  const noneRadio = document.getElementById('radio-mode-none');
   const dailyCard = document.getElementById('settings-mode-card-daily') || document.getElementById('mode-card-daily');
   const onetimeCard = document.getElementById('mode-card-onetime');
+  const noneCard = document.getElementById('mode-card-none');
 
   if (dailyRadio) dailyRadio.checked = isDaily;
   if (onetimeRadio) onetimeRadio.checked = isOnetime;
+  if (noneRadio) noneRadio.checked = isNone;
 
   if (dailyCard) {
     dailyCard.style.borderColor = isDaily ? '#0F172A' : '#E2E8F0';
@@ -2139,6 +2143,10 @@ function selectMailMode(mode) {
   if (onetimeCard) {
     onetimeCard.style.borderColor = isOnetime ? '#0F172A' : '#E2E8F0';
     onetimeCard.style.background = isOnetime ? '#F8FAFC' : '#FFFFFF';
+  }
+  if (noneCard) {
+    noneCard.style.borderColor = isNone ? '#0F172A' : '#E2E8F0';
+    noneCard.style.background = isNone ? '#F8FAFC' : '#FFFFFF';
   }
 }
 

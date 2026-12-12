@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import os
+from pathlib import Path
 import subprocess
 import sys
 import time
@@ -42,6 +44,41 @@ def is_module_installed(mod_name: str) -> bool:
         return importlib.util.find_spec(mod_name) is not None
     except Exception:
         return False
+
+
+def is_chromium_available() -> bool:
+    """Check whether Playwright's Chromium binary is installed on disk."""
+    candidates: list[Path] = []
+    custom = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+    if custom and custom != "0":
+        candidates.append(Path(custom))
+    if sys.platform == "win32":
+        local_app = os.environ.get("LOCALAPPDATA", "")
+        if local_app:
+            candidates.append(Path(local_app) / "ms-playwright")
+    elif sys.platform == "darwin":
+        candidates.append(Path.home() / "Library" / "Caches" / "ms-playwright")
+    else:
+        candidates.append(Path.home() / ".cache" / "ms-playwright")
+
+    for base in candidates:
+        if base.is_dir():
+            for exe in ("chrome.exe", "chrome", "chrome-headless-shell", "chrome-headless-shell.exe"):
+                if any(base.glob(f"**/{exe}")):
+                    return True
+    return False
+
+
+def ensure_playwright_chromium() -> None:
+    """Ensure Chromium browser binary is installed whenever Playwright is present."""
+    if not is_module_installed("playwright") or is_chromium_available():
+        return
+    print("  [playwright] Chromium binary not found locally — installing via 'playwright install chromium'...")
+    res = subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"])
+    if res.returncode != 0:
+        raise RuntimeError(
+            "Failed to install Playwright Chromium automatically. Run: playwright install chromium"
+        )
 
 
 def run_ruff(fix: bool = False) -> GateResult:
@@ -118,6 +155,8 @@ def run_pytest_and_coverage(
             GateResult("Pytest Suite", "FAILED", duration, msg),
             GateResult("Code Coverage", "SKIPPED", 0.0, "pytest missing"),
         )
+
+    ensure_playwright_chromium()
 
     cmd = [sys.executable, "-m", "pytest"]
 

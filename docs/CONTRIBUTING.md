@@ -47,7 +47,7 @@ Thank you for your interest in contributing to `jobhunt`! This guide covers loca
 ## Running Tests & Quality Checks
 
 ### 1. Test Suite (pytest)
-Run the full unit and integration test suite without any network requests or API keys (656 unit/integration tests, or 663 tests including Playwright E2E, ~92% coverage):
+Run the full unit, integration, and headless Playwright E2E test suite without any network requests or API keys (658 unit/integration tests + 7 Playwright E2E = 665 tests, 0 skipped, ~92% coverage — `python run_tests.py` automatically installs Chromium if missing):
 ```bash
 pytest
 ```
