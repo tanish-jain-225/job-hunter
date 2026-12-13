@@ -612,3 +612,112 @@ def test_production_error_masking_preflight_jwt_and_ratelimit_env(monkeypatch, t
         assert r_run.status_code == 500
         assert "Pipeline failed" in r_run.get_json()["message"]
         assert "secret-internal-trace" not in r_run.get_json()["message"]
+
+
+def test_gemini_thinking_budget_and_scoped_timeout(monkeypatch):
+    """Verify thinkingBudget=0 is applied on JSON thinking models, skipped on lite, and stripped on HTTP 400."""
+    from unittest.mock import MagicMock
+    from jobhunt import providers
+
+    providers.reset_provider_state()
+    monkeypatch.setenv("GEMINI_API_KEY", "test_k1")
+
+    seen_payloads: list[tuple[str, dict, float]] = []
+
+    def _mock_post(url, json=None, timeout=None, **kw):
+        seen_payloads.append((url, dict(json or {}), float(timeout or 0)))
+        if len(seen_payloads) == 1:
+            r_err = MagicMock()
+            r_err.status_code = 400
+            r_err.text = '{"error": {"message": "thinkingConfig is not supported", "status": "INVALID_ARGUMENT"}}'
+            return r_err
+        r_ok = MagicMock()
+        r_ok.status_code = 200
+        r_ok.text = '{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"{\\"ok\\":true}"}]}}]}'
+        r_ok.json.return_value = {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": '{"ok": true}'}]}}]}
+        return r_ok
+
+    p = providers.GeminiProvider()
+    with patch("requests.post", side_effect=_mock_post):
+        with providers.scoped_request_timeout(7.5):
+            res = p.complete("gemini-3.5-flash", "sys", "user", 500, json_mode=True)
+            assert '"ok"' in res
+
+    assert len(seen_payloads) == 2
+    assert seen_payloads[0][1]["generationConfig"].get("thinkingConfig") == {"thinkingBudget": 0}
+    assert "thinkingConfig" not in seen_payloads[1][1]["generationConfig"]
+    assert seen_payloads[0][2] == 7.5
+    assert providers._thinking_config_for("gemini-flash-lite-latest", True) is None
+    assert providers._thinking_config_for("gemini-3.5-flash", False) is None
+    assert providers._request_timeout() == float(providers.TIMEOUT)
+
+
+def test_prefilter_explicit_location_preference_overrides_stale_cities():
+    """Explicit non-specific location_preference must take precedence over stale preferred_locations."""
+    from jobhunt.prefilter import build_profile_filters
+
+    base = {"locations": [], "allow_remote": True}
+    stale = {"location_preference": "remote_only", "preferred_locations": ["Bengaluru"]}
+    f_remote = build_profile_filters(base, stale)
+    assert f_remote["locations"] == ["remote_only"]
+
+    stale_global = {"location_preference": "global", "preferred_locations": ["Bengaluru"]}
+    f_global = build_profile_filters(base, stale_global)
+    assert f_global["locations"] == []
+
+    specific = {"location_preference": "specific_cities", "preferred_locations": ["Bengaluru"]}
+    f_spec = build_profile_filters(base, specific)
+    assert f_spec["locations"] == ["Bengaluru"]
+
+
+def test_scoped_timeout_fast_cascade_and_profile_timeout_log(monkeypatch, caplog):
+    """Verify scoped_request_timeout limits per-model retries on 503/timeout and logs TimeoutError name cleanly."""
+    import concurrent.futures
+    import logging
+    from unittest.mock import MagicMock
+    from jobhunt import providers
+    from jobhunt.web import create_app
+
+    providers.reset_provider_state()
+    monkeypatch.setenv("GEMINI_API_KEY", "k1,k2,k3,k4")
+    monkeypatch.setenv("AUTH_REQUIRED", "false")
+
+    seen_urls: list[str] = []
+
+    def _mock_post(url, **kw):
+        seen_urls.append(url)
+        if "gemini-3.5-flash:" in url:
+            r_503 = MagicMock()
+            r_503.status_code = 503
+            r_503.text = "overloaded"
+            return r_503
+        r_ok = MagicMock()
+        r_ok.status_code = 200
+        r_ok.text = '{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"ok"}]}}]}'
+        r_ok.json.return_value = {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "ok"}]}}]}
+        return r_ok
+
+    p = providers.GeminiProvider()
+    with patch("requests.post", side_effect=_mock_post), patch("jobhunt.providers._sleep_bounded"):
+        with providers.scoped_request_timeout(4.0):
+            assert p.complete("gemini-3.5-flash", "s", "u", 100) == "ok"
+
+    # With 4 keys, scoped mode bounds per-model 503 retries to at most 2 before cascading cleanly
+    assert sum(1 for u in seen_urls if "gemini-3.5-flash:" in u) == 2
+    assert any("gemini-flash-latest:" in u for u in seen_urls)
+
+    # Verify blank-str TimeoutError logs class name instead of empty parens in /api/resume/upload
+    app = create_app()
+    app.config["TESTING"] = True
+    c = app.test_client()
+    with caplog.at_level(logging.WARNING):
+        with patch("concurrent.futures.ThreadPoolExecutor.submit") as mock_sub:
+            fut = concurrent.futures.Future()
+            fut.set_exception(concurrent.futures.TimeoutError())
+            mock_sub.return_value = fut
+            r = c.post(
+                "/api/resume/upload",
+                json={"resume_text": "Jane Doe\nSoftware Engineer\nPython, SQL", "filename": "cv.txt"},
+            )
+            assert r.status_code == 200
+    assert any("TimeoutError" in rec.message for rec in caplog.records)

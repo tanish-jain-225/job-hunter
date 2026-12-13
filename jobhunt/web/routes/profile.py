@@ -526,20 +526,28 @@ def api_resume_upload():
     parsed_profile = None
     is_vercel = os.environ.get("VERCEL") == "1"
     extraction_timeout = 8.5 if is_vercel else 35.0
+    per_attempt_timeout = 3.0 if is_vercel else 5.0
     executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     try:
+        from ...providers import scoped_request_timeout
+
         provider, model = llm.resolve("draft")
-        future = executor.submit(
-            llm.build_profile,
-            resume_bytes=resume_bytes,
-            resume_text=resume_text,
-            is_pdf=is_pdf,
-            provider=provider,
-            model=model,
-        )
+
+        def _extract_profile():
+            with scoped_request_timeout(per_attempt_timeout):
+                return llm.build_profile(
+                    resume_bytes=resume_bytes,
+                    resume_text=resume_text,
+                    is_pdf=is_pdf,
+                    provider=provider,
+                    model=model,
+                )
+
+        future = executor.submit(_extract_profile)
         parsed_profile = future.result(timeout=extraction_timeout)
     except Exception as e:
-        logger.warning("AI profile extraction notice (%s), using smart local parser.", e)
+        err_desc = str(e).strip() or type(e).__name__
+        logger.warning("AI profile extraction notice (%s), using smart local parser.", err_desc)
     finally:
         executor.shutdown(wait=False, cancel_futures=True)
 

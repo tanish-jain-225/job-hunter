@@ -38,10 +38,10 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -53,7 +53,7 @@ jobs:
           pip install --default-timeout=120 --retries 5 -e ".[anthropic]"
 
       - name: Restore Deduplication Caches
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             seen.json
@@ -122,7 +122,7 @@ jobs:
             python -u -m jobhunt run --send
           fi
       - name: Save Digest Briefing Artifact (Single-User Mode)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always() && (github.event.inputs.mode == 'single' || github.event.inputs.mode == 'mock')
         with:
           name: daily-digest-briefing

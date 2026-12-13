@@ -49,11 +49,11 @@ This guide covers solutions to common errors, configurations, and questions enco
 
 ### Warning: `Node.js 20 is deprecated... being forced to run on Node.js 24`
 * **Why it happens:** Legacy versions of standard workflows target Node.js 20, which is deprecated.
-* **The Solution:** Ensure you are using the latest stable action versions in your workflow files (`.github/workflows/daily.yml` and `ci.yml`):
-  * `actions/checkout@v4`
-  * `actions/cache@v4`
-  * `actions/setup-python@v5`
-  * `actions/upload-artifact@v4`
+* **The Solution:** Ensure you are using the Node 24-compatible major action versions in your workflow files (`.github/workflows/daily.yml` and `ci.yml`):
+  * `actions/checkout@v7`
+  * `actions/cache@v6`
+  * `actions/setup-python@v7`
+  * `actions/upload-artifact@v7`
 
 ### Warning: A scheduled multi-user run processes zero users
 * **Why it happens:** Multi-user enumeration requires `SUPABASE_SERVICE_ROLE_KEY`; the anon key is intentionally subject to RLS and cannot list every profile.

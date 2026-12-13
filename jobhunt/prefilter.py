@@ -314,15 +314,15 @@ def build_profile_filters(
     raw_pref_locs = profile.get("preferred_locations") or []
     pref_locs = [str(loc).strip() for loc in raw_pref_locs if str(loc).strip()] if isinstance(raw_pref_locs, list) else []
     loc_pref = str(profile.get("location_preference") or "").strip().lower()
-    if pref_locs:
-        filters["locations"] = pref_locs
-    elif loc_pref == "all_india":
+    if loc_pref == "all_india":
         filters["locations"] = ["all_india"]
     elif loc_pref == "remote_only":
         filters["locations"] = ["remote_only"]
         filters["allow_remote"] = True
     elif loc_pref in ("global", "worldwide", "all"):
         filters["locations"] = []
+    elif pref_locs:
+        filters["locations"] = pref_locs
 
     raw_job_types = profile.get("job_types") or []
     if isinstance(raw_job_types, list) and raw_job_types:

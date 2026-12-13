@@ -111,16 +111,17 @@ def test_github_actions_workflows_action_tags():
 
         content = yml_file.read_text(encoding="utf-8")
 
-        # actions/checkout: current stable release is v4 (v5 does not exist)
-        assert "actions/checkout@v5" not in content, (
-            f"{yml_file.name} uses nonexistent 'actions/checkout@v5'; must use stable 'actions/checkout@v4'"
+        # actions/checkout: Node 24-compatible major tag
+        assert "actions/checkout@v4" not in content and "actions/checkout@v5" not in content, (
+            f"{yml_file.name} should use Node 24-compatible 'actions/checkout@v7'"
         )
-        assert "actions/checkout@v4" in content or "actions/checkout@" in content
+        assert "actions/checkout@v7" in content or "actions/checkout@v6" in content
 
-        # actions/setup-python: current stable release is v5 (v6 does not exist)
-        assert "actions/setup-python@v6" not in content, (
-            f"{yml_file.name} uses nonexistent 'actions/setup-python@v6'; must use stable 'actions/setup-python@v5'"
+        # actions/setup-python: Node 24-compatible major tag
+        assert "actions/setup-python@v5" not in content and "actions/setup-python@v6" not in content, (
+            f"{yml_file.name} should use Node 24-compatible 'actions/setup-python@v7'"
         )
+        assert "actions/setup-python@v7" in content
 
         # Disallow empty workflow files or broken syntax
         assert "jobs:" in content or "jobs" in data

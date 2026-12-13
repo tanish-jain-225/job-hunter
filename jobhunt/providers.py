@@ -19,7 +19,9 @@ Nothing here parses JSON or knows what a Job is. That lives in llm.py.
 from __future__ import annotations
 
 import base64
+from contextlib import contextmanager
 import os
+import threading
 import time
 from typing import Any
 
@@ -125,9 +127,42 @@ def _is_vercel_env() -> bool:
     return os.environ.get("VERCEL") == "1" and not os.environ.get("PYTEST_CURRENT_TEST")
 
 
+_SCOPED_TIMEOUT = threading.local()
+
+
+@contextmanager
+def scoped_request_timeout(seconds: float):
+    """Temporarily bound provider HTTP timeouts on the current thread."""
+    prev = getattr(_SCOPED_TIMEOUT, "seconds", None)
+    _SCOPED_TIMEOUT.seconds = float(seconds)
+    try:
+        yield
+    finally:
+        if prev is None:
+            if hasattr(_SCOPED_TIMEOUT, "seconds"):
+                delattr(_SCOPED_TIMEOUT, "seconds")
+        else:
+            _SCOPED_TIMEOUT.seconds = prev
+
+
 def _request_timeout() -> float:
-    """Return HTTP timeout bounded safely below Vercel serverless walls."""
+    """Return HTTP timeout bounded safely below thread or serverless walls."""
+    scoped = getattr(_SCOPED_TIMEOUT, "seconds", None)
+    if scoped is not None:
+        return min(float(scoped), 6.5 if _is_vercel_env() else float(TIMEOUT))
     return 6.5 if _is_vercel_env() else float(TIMEOUT)
+
+
+def _thinking_config_for(model: str, json_mode: bool) -> dict[str, int] | None:
+    """Return bounded thinkingConfig for thinking Gemini models in structured JSON mode."""
+    if not json_mode:
+        return None
+    low = (model or "").strip().lower()
+    if "lite" in low:
+        return None
+    if any(tok in low for tok in ("gemini-3", "gemini-2.5", "flash-latest")):
+        return {"thinkingBudget": 0}
+    return None
 
 
 def _sleep_bounded(seconds: float) -> None:
@@ -478,6 +513,15 @@ class GeminiProvider(Provider):
             ordered_keys = _rotate_cycle(active_keys, req_idx)
             tier_attempts = max(2, len(ordered_keys)) if len(usable_keys) == 1 else len(ordered_keys)
 
+            base_gen = dict(body.get("generationConfig") or {})
+            is_json_req = bool(base_gen.get("responseMimeType") == "application/json")
+            thinking_cfg = _thinking_config_for(effective_model, is_json_req)
+            req_body = body
+            injected_thinking = False
+            if thinking_cfg and "thinkingConfig" not in base_gen:
+                req_body = {**body, "generationConfig": {**base_gen, "thinkingConfig": thinking_cfg}}
+                injected_thinking = True
+
             for attempt_idx in range(tier_attempts):
                 key = ordered_keys[attempt_idx % len(ordered_keys)]
                 _enforce_adaptive_key_throttle(key, provider_name="gemini", default_interval=5.0)
@@ -486,11 +530,26 @@ class GeminiProvider(Provider):
                         url,
                         params={"key": key},
                         headers={"x-goog-api-key": key},
-                        json=body,
+                        json=req_body,
                         timeout=_request_timeout(),
                     )
                     raw_text = getattr(r, "text", "")
                     body_text = raw_text if isinstance(raw_text, str) else ""
+
+                    if r.status_code == 400 and injected_thinking and (
+                        "thinking" in body_text.lower() or "invalid" in body_text.lower()
+                    ):
+                        injected_thinking = False
+                        req_body = body
+                        r = requests.post(
+                            url,
+                            params={"key": key},
+                            headers={"x-goog-api-key": key},
+                            json=req_body,
+                            timeout=_request_timeout(),
+                        )
+                        raw_text = getattr(r, "text", "")
+                        body_text = raw_text if isinstance(raw_text, str) else ""
 
                     if r.status_code == 429:
                         cooldown = _parse_retry_after(getattr(r, "headers", None), body_text, default=20.0, minimum=5.0)
@@ -543,10 +602,12 @@ class GeminiProvider(Provider):
 
                     if r.status_code in (500, 502, 503, 504):
                         last_error = LLMError(f"gemini HTTP {r.status_code}: {body_text[:300]}")
-                        if attempt_idx < tier_attempts - 1:
-                            delay = 1.0 * (attempt_idx + 1) + random.uniform(0.1, 0.4)
+                        scoped = getattr(_SCOPED_TIMEOUT, "seconds", None) is not None
+                        max_err_attempts = min(tier_attempts, 1 if _is_vercel_env() else 2) if scoped else tier_attempts
+                        if attempt_idx < max_err_attempts - 1:
+                            delay = (0.15 if scoped else 1.0 * (attempt_idx + 1)) + random.uniform(0.05, 0.2)
                             print(
-                                f"  ! gemini HTTP {r.status_code} — rotating key and retrying in {delay:.1f}s ({attempt_idx + 1}/{tier_attempts})..."
+                                f"  ! gemini HTTP {r.status_code} — rotating key and retrying in {delay:.1f}s ({attempt_idx + 1}/{max_err_attempts})..."
                             )
                             _sleep_bounded(delay)
                             continue
@@ -609,10 +670,12 @@ class GeminiProvider(Provider):
                 except requests.RequestException as e:
                     last_error = LLMError(f"gemini network error: {e}")
                     last_cause = e
-                    if attempt_idx < tier_attempts - 1:
-                        delay = 2 * (attempt_idx + 1)
+                    scoped = getattr(_SCOPED_TIMEOUT, "seconds", None) is not None
+                    max_net_attempts = min(tier_attempts, 1 if _is_vercel_env() else 2) if scoped else tier_attempts
+                    if attempt_idx < max_net_attempts - 1:
+                        delay = 0.15 if scoped else 2 * (attempt_idx + 1)
                         print(
-                            f"  ! gemini network error/timeout ({e}) — retrying in {delay}s ({attempt_idx + 1}/{tier_attempts})..."
+                            f"  ! gemini network error/timeout ({e}) — retrying in {delay}s ({attempt_idx + 1}/{max_net_attempts})..."
                         )
                         _sleep_bounded(delay)
                         continue
