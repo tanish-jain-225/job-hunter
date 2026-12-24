@@ -19,7 +19,7 @@ flowchart TD
     Start["Developer Setup"] --> Choice{"Choose Your Track"}
     Choice -->|"Track 1 (60 Seconds)"| Track1["Track 1: Zero-Key Smoke Test\n• No API keys required\n• No database needed\n• Instant offline mock run"]
     Choice -->|"Track 2 (5 Minutes)"| Track2["Track 2: Local Web Dashboard\n• Free Gemini Flash API key\n• Runs on http://localhost:5000\n• 111 curated company boards\n• Local JSON storage (seen.json)"]
-    Choice -->|"Track 3 (15 Minutes)"| Track3["Track 3: Production Cloud SaaS\n• Vercel serverless web app\n• Supabase PostgreSQL + Auth RLS\n• GitHub Actions 11:23 UTC Cron\n• Multi-user isolated pipelines"]
+    Choice -->|"Track 3 (15 Minutes)"| Track3["Track 3: Production Cloud SaaS\n• Vercel serverless web app\n• Supabase PostgreSQL + Auth RLS\n• GitHub Actions 09:55 UTC Cron\n• Multi-user isolated pipelines"]
 ```
 
 | Feature | Track 1: Smoke Test | Track 2: Local Web | Track 3: Cloud SaaS |
@@ -28,7 +28,7 @@ flowchart TD
 | **API Keys Needed** | None | 1 (Google Gemini) | Gemini, Supabase, GitHub |
 | **Database** | None | Local file (`seen.json`) | Supabase PostgreSQL |
 | **Interface** | CLI / HTML File | Browser (`localhost:5000`) | Web App (`your-app.vercel.app`) |
-| **Automated Crawl** | Manual | Windows Task / Cron | GitHub Actions (`11:23 UTC` / `04:53 PM IST`) |
+| **Automated Crawl** | Manual | Windows Task / Cron | GitHub Actions (`09:55 UTC` / `03:25 PM IST`) |
 | **Cost** | **$0.00** | **$0.00** | **$0.00** (Free Tier Stack) |
 
 ---
@@ -45,7 +45,7 @@ flowchart TD
 3. [Phase 2: External Services & API Keys (100% Free)](#3-phase-2-external-services--api-keys-100-free)
    - [Step 2.1: Google Gemini Flash API Key (Primary AI Engine)](#step-21-google-gemini-flash-api-key-primary-ai-engine)
    - [Step 2.2: Supabase PostgreSQL & Auth (For Track 3 & Multi-User)](#step-22-supabase-postgresql--auth-for-track-3--multi-user)
-   - [Step 2.3: Gmail SMTP App Password (Daily Morning Briefings)](#step-23-gmail-smtp-app-password-daily-morning-briefings)
+   - [Step 2.3: Gmail SMTP App Password (Daily Briefings)](#step-23-gmail-smtp-app-password-daily-briefings)
    - [Step 2.4: GitHub Personal Access Token (Cloud Radar Dispatch)](#step-24-github-personal-access-token-cloud-radar-dispatch)
 4. [Phase 3: Environment Configuration (`.env`)](#4-phase-3-environment-configuration-env)
    - [Step 3.1: Create & Populate `.env`](#step-31-create--populate-env)
@@ -60,7 +60,7 @@ flowchart TD
    - [Step 5.3: CLI Power-User Command Reference](#step-53-cli-power-user-command-reference)
 7. [Phase 6: Cloud Production Deployment (Track 3)](#7-phase-6-cloud-production-deployment-track-3)
    - [Step 6.1: Deploy Serverless Web App to Vercel](#step-61-deploy-serverless-web-app-to-vercel)
-   - [Step 6.2: Configure Automated Daily 04:53 PM IST Cron via GitHub Actions](#step-62-configure-automated-daily-0453-pm-ist-cron-via-github-actions)
+   - [Step 6.2: Configure Automated Daily 03:25 PM IST Cron via GitHub Actions](#step-62-configure-automated-daily-0325-pm-ist-cron-via-github-actions)
    - [Step 6.3: (Alternative) Native Windows Daily Task Scheduler](#step-63-alternative-native-windows-daily-task-scheduler)
 8. [Phase 7: End-to-End Verification Matrix](#8-phase-7-end-to-end-verification-matrix)
 9. [Phase 8: Developer Troubleshooting & FAQ](#9-phase-8-developer-troubleshooting--faq)
@@ -258,9 +258,9 @@ Job Hunter uses **Google Gemini 3.5 Flash (`gemini-3.5-flash`)** for candidate m
 
 ---
 
-### Step 2.3: Gmail SMTP App Password (Daily Morning Briefings)
+### Step 2.3: Gmail SMTP App Password (Daily Briefings)
 
-Job Hunter dispatches your personalized HTML career briefing via SMTP directly to your inbox every morning.
+Job Hunter dispatches your personalized HTML career briefing via SMTP directly to your inbox every day (`09:55 UTC` / `03:25 PM IST`).
 
 1. Open your **[Google Account Security](https://myaccount.google.com/security)** page.
 2. Ensure **2-Step Verification** is turned **ON**.
@@ -537,10 +537,10 @@ Deploy Job Hunter to the cloud so it runs 24/7 autonomously:
 ```mermaid
 flowchart TD
     Repo["GitHub Repository"] --> Vercel["Vercel Serverless\n(Hosts Web Dashboard & API)"]
-    Repo --> Actions["GitHub Actions\n(Runs Daily 04:53 PM IST Cron)"]
+    Repo --> Actions["GitHub Actions\n(Runs Daily 03:25 PM IST Cron)"]
     Vercel <--> Supabase[("Supabase PostgreSQL\n(Auth, Profiles, Tracked Jobs)")]
     Actions <--> Supabase
-    Actions --> SMTP["Gmail SMTP\n(Sends Morning Digest)"]
+    Actions --> SMTP["Gmail SMTP\n(Sends Daily Digest)"]
 ```
 
 ---
@@ -570,7 +570,7 @@ flowchart TD
 
 ---
 
-### Step 6.2: Configure Automated Daily 04:53 PM IST Cron via GitHub Actions
+### Step 6.2: Configure Automated Daily 03:25 PM IST Cron via GitHub Actions
 
 The repository includes a ready-to-use GitHub Actions workflow in [`.github/workflows/daily.yml`](../.github/workflows/daily.yml).
 
@@ -591,7 +591,7 @@ The repository includes a ready-to-use GitHub Actions workflow in [`.github/work
 3. Navigate to the **Actions** tab in GitHub:
    - Click **"Daily Career Intelligence Digest"** in the left sidebar.
    - Click **"Run workflow"** to trigger a test execution immediately!
-   - By default, the workflow executes automatically every day at **04:53 PM IST (11:23 UTC)**.
+   - By default, the workflow executes automatically every day at **03:25 PM IST (09:55 UTC)**.
 
 ---
 

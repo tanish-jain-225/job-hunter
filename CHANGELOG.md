@@ -9,7 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added & Optimized
 - **Automated Radar Cloud Scheduler (`daily.yml`)**:
-  - Scheduled daily automated radar workflow at **`11:23 UTC` (`04:53 PM IST`)** via `cron: '23 11 * * *'` (safely after Midnight PT Gemini resets and inside the quiet `11:00–14:00 UTC` GitHub Actions window), removed redundant double-crawl `jobhunt verify || true` before `multi-run`, and upgraded GitHub Actions run correlation (`per_page=10`, active run timeout `900s`, unconfirmed dispatch timeout `180s`).
+  - Scheduled daily automated radar workflow at **`09:55 UTC` (`03:25 PM IST`)** via `cron: '55 9 * * *'` (safely after Midnight PT Gemini resets and clearing before the top-of-hour `:00` GitHub Actions spike), removed redundant double-crawl `jobhunt verify || true` before `multi-run`, and upgraded GitHub Actions run correlation (`per_page=10`, active run timeout `900s`, unconfirmed dispatch timeout `180s`).
 - **End-to-End Pipeline, Parser & Multi-Tenant Hardening (`jobhunt/llm.py`, `jobhunt/llm_utils.py`, `jobhunt/multi.py`, `jobhunt/cli.py`, `jobhunt/fetch.py`, `jobhunt/memory_codec.py`, `jobhunt/digest.py`, `static/js/app.js`)**:
   - Compacted LLM profile payloads via `_compact_profile_for_llm()`, added partial split micro-batch failover (`err_state`), unified fallback drafting via `build_standard_draft_kit()`, and bounded multi-tenant worker concurrency.
   - Dynamic current-year timeline YoE calculation, international phone parsing, clean Breezy/SmartRecruiters metadata, separated remote vs. India badges, prioritized `custom_companies` under `VERCEL=1`, removed 3 dead boards (`111` curated companies), and fixed `mail_mode` precedence & UI profile preservation.

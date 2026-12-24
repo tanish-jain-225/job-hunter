@@ -17,7 +17,7 @@
 
 ### 🏹 End-to-End Pipeline, Multi-Tenant & Cloud Radar Hardening
 * **Scheduled Daily Execution (`.github/workflows/daily.yml`)**:
-  - Scheduled daily automated radar workflow at **`11:23 UTC` (`04:53 PM IST`)** (`cron: '23 11 * * *'`), cleanly past Midnight PT Gemini resets and inside GitHub Actions' low-congestion `11:00–14:00 UTC` window, removed redundant pre-crawl `jobhunt verify`, and hardened Cloud Radar run polling (`per_page=10`, `900s` active timeout, `180s` unconfirmed dispatch timeout).
+  - Scheduled daily automated radar workflow at **`09:55 UTC` (`03:25 PM IST`)** (`cron: '55 9 * * *'`), cleanly past Midnight PT Gemini resets and clearing before the top-of-hour `:00` GitHub Actions spike, removed redundant pre-crawl `jobhunt verify`, and hardened Cloud Radar run polling (`per_page=10`, `900s` active timeout, `180s` unconfirmed dispatch timeout).
 * **LLM Screening, Multi-Tenant Filtering, Security & Parser Fixes (`jobhunt/llm.py`, `jobhunt/prefilter.py`, `jobhunt/multi.py`, `jobhunt/cli.py`, `jobhunt/store.py`, `jobhunt/digest.py`, `jobhunt/fetch.py`)**:
   - Added `_compact_profile_for_llm()` payload stripping, split micro-batch failover (`err_state`), shared `build_standard_draft_kit()` fallback & `build_profile_filters()` filter helper, bounded concurrent workers, custom board prioritization under `VERCEL=1`, accurate `remote_only`/`global` filtering & location-accurate digest subjects, CWE-1236 CSV formula escaping, atomic `profile.json` reset, resume autofill EOF boundary & re-upload isolation fixes, dynamic current-year YoE calculation, international phone extraction, and **111/111** verified live seed boards in `companies.yaml` (`ashby/apollo`, `greenhouse/gleanwork`, `ashby/cognition`).
 

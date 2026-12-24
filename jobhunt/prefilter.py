@@ -1,6 +1,6 @@
 """Deterministic filter that runs BEFORE any LLM call.
 
-Cost story: ~2000 raw jobs → ~200 candidates for near-zero cost,
+Cost story: ~14,000+ raw records → ~200–1,200 candidates for near-zero cost,
 so the LLM only ever reads jobs that passed title + location + freshness + job_type.
 
 India-first: Empty locations = accept all Indian cities + remote + global.

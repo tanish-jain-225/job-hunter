@@ -516,8 +516,8 @@ def test_multi_user_pipeline_keyword_fallback_and_daily_schedule(monkeypatch):
     spy_kw.assert_called_once()
     assert unscored_job.score is not None
 
-    # Verify daily workflow cron timing matches 4:53 PM IST (11:23 UTC)
+    # Verify daily workflow cron timing matches 3:25 PM IST (09:55 UTC)
     daily_yml = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "daily.yml"
     content = daily_yml.read_text(encoding="utf-8")
-    assert "cron: '23 11 * * *'" in content
+    assert "cron: '55 9 * * *'" in content
 

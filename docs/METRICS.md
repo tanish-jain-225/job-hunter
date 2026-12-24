@@ -20,7 +20,7 @@ planning estimates, not guarantees.
 
 ```mermaid
 flowchart LR
-    A["111 ATS Boards across 4 Seed Feeds + Custom Boards (Single Crawl)"] --> B["Global Pool (~1,500–2,000+ Raw Postings)"]
+    A["111 ATS Boards across 4 Seed Feeds + Custom Boards (Single Crawl)"] --> B["Global Pool (~14,000+ Raw Postings Observed)"]
     B --> C["Deterministic Filter (Per User)"]
     C --> D["Stage 1: Gemini Batch Screening"]
     D --> E["Stage 2: Gemini Top-1 Kit Drafting"]
@@ -34,7 +34,7 @@ flowchart LR
 
 | Metric | 100 Users | 250 Users | 500 Users | 750 Users | 1,500 Users |
 |---|:---:|:---:|:---:|:---:|:---:|
-| **Daily Discovered Jobs (Shared)** | ~1,500–2,000+ | ~1,500–2,000+ | ~1,500–2,000+ | ~1,500–2,000+ | ~1,500–2,000+ |
+| **Daily Discovered Jobs (Shared)** | ~14,000+ | ~14,000+ | ~14,000+ | ~14,000+ | ~14,000+ |
 | **ATS Crawl Requests (Shared)** | ~111 | ~111 | ~111 | ~111 | ~111 |
 | **LLM Calls / User / Day (Steady State)** | ~1–2 | ~1–2 | ~1–2 | ~1–2 | ~1–2 |
 | **Emails Dispatched / Day** | 100 | 250 | 500 *(Gmail cap)* | 750 *(Needs Workspace/SES)* | 1,500 *(Needs Workspace/SES)* |
@@ -78,7 +78,7 @@ flowchart LR
 
 ### D. Compute & Automation (GitHub Actions Cloud)
 * **Runner Minutes**: Standard GitHub-hosted Linux runners are **free and unlimited for public repositories** (**2,000 mins/month** on private Free repositories).
-* **Schedule**: Daily cron at **`11:23 UTC` (`04:53 PM IST`)** (`23 11 * * *`) on a best-effort shared queue (delayed under peak load; auto-disabled after 60 days without repo activity).
+* **Schedule**: Daily cron at **`09:55 UTC` (`03:25 PM IST`)** (`55 9 * * *`) on a best-effort shared queue (delayed under peak load; auto-disabled after 60 days without repo activity).
 
 ### E. Quality Assurance & Test Verification
 * **668 automated tests** (**661 unit/integration + 7 Playwright browser E2E**) passing with **0 skipped** (`~92%` statement coverage).

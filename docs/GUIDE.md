@@ -70,7 +70,7 @@ flowchart LR
     - [Full-Time SDE & Engineering Roles](#full-time-sde--engineering-roles)
     - [Contract & Freelance Opportunities](#contract--freelance-opportunities)
     - [100% Remote Global Opportunities](#100-remote-global-opportunities)
-12. [Morning Briefing Digests in Your Inbox](#12-morning-briefing-digests-in-your-inbox)
+12. [Daily Briefing Digests in Your Inbox](#12-daily-briefing-digests-in-your-inbox)
 13. [Data Export & Spreadsheet Analytics (CSV / Excel / Notion)](#13-data-export--spreadsheet-analytics-csv--excel--notion)
 14. [Power User CLI & Local Workflows](#14-power-user-cli--local-workflows)
 15. [The Winning Job Hunter Playbook: Pro Tips to Land Offers](#15-the-winning-job-hunter-playbook-pro-tips-to-land-offers)
@@ -196,9 +196,10 @@ Step 2 lets you review and manually refine all candidate parameters and search p
 
 * **Minimum Match Score Threshold**: Choose a score between `1.0` and `10.0` (recommended: `7.5`). Only job opportunities meeting or exceeding this threshold appear on your primary board and in email digests.
 * **Email Briefing Mode**:
-  - **Daily Briefing (Recommended)**: Guaranteed daily morning briefing delivered every single day—either presenting newly discovered high-match roles or a clean zero-match radar confirmation.
-  - **On-Demand Only**: Morning batch runs are suppressed; emails are sent only when you manually trigger a scan or test delivery.
-* **Notification Email**: The email address where your morning briefings should be sent.
+  - **Daily Briefing (Recommended)**: Scheduled daily briefing delivered every single day (`09:55 UTC` / `03:25 PM IST`)—either presenting newly discovered high-match roles or a clean zero-match radar confirmation.
+  - **On-Demand Only**: Scheduled batch runs are suppressed; emails are sent only when you manually trigger a scan or test delivery.
+  - **Dashboard Only**: Pause all emails and inspect matches only inside the dashboard.
+* **Notification Email**: The email address where your daily briefings should be sent.
 * Click **Save Profile** to persist your profile securely to your private account.
 
 ---
@@ -387,9 +388,9 @@ Job Hunter adapts to every candidate situation:
 
 ---
 
-## 12. Morning Briefing Digests in Your Inbox
+## 12. Daily Briefing Digests in Your Inbox
 
-If you enable daily briefings in **Settings**, Job Hunter sends a clean, responsive HTML summary directly to your inbox every morning:
+If you enable daily briefings in **Settings**, Job Hunter sends a clean, responsive HTML summary directly to your inbox every day (`09:55 UTC` / `03:25 PM IST`, subject to GitHub Actions runner scheduling):
 
 * **Executive Radar Metrics**: Total postings scanned, candidates filtered, and high-match count.
 * **Top Matching Opportunities**: Direct 1-click apply links, match score badges, and why-it-fits summaries.

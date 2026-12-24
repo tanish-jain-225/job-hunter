@@ -8,12 +8,13 @@
 
 <p align="center">
   <strong>Autonomous AI Career Intelligence Engine &amp; Real-Time Job Discovery Platform</strong><br>
-  <em>Continuous multi-ATS radar scouting, deterministic $0 prefiltering, Google Gemini 3.5 Flash candidate fit scoring, tailored application kit drafting, and daily morning executive briefings.</em>
+  <em>Continuous multi-ATS radar scouting, deterministic $0 prefiltering, Google Gemini 3.5 Flash candidate fit scoring, tailored application kit drafting, and daily executive briefings.</em>
 </p>
 
 <p align="center">
   <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5"><img src="https://img.shields.io/badge/Release-v1.2.5-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 1.2.5"></a>
   <a href="https://job-hunter-web-board.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Web%20Dashboard-4f46e5?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo"></a>
+  <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><img src="https://img.shields.io/badge/Walkthrough-Product%20Video-059669?style=for-the-badge&logo=googledrive&logoColor=white" alt="Product Walkthrough"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanish-jain-225/job-hunter/ci.yml?branch=main&style=for-the-badge&label=CI&color=success" alt="CI Status"></a>
   <a href="tests/"><img src="https://img.shields.io/badge/tests-668%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
   <a href="tests/"><img src="https://img.shields.io/badge/coverage-92%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
@@ -25,6 +26,7 @@
 
 <p align="center">
   <a href="https://job-hunter-web-board.vercel.app"><strong>Explore Web Board &raquo;</strong></a> &bull;
+  <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><strong>Product Walkthrough</strong></a> &bull;
   <a href="RELEASE_NOTES.md"><strong>Release Notes (v1.2.5)</strong></a> &bull;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a> &bull;
   <a href="docs/PRODUCT_ANALYSIS_WALKTHROUGH.md"><strong>Architecture &amp; Benchmarks</strong></a> &bull;
@@ -82,7 +84,7 @@ flowchart TD
 
     subgraph S5["📬 STAGE 5: EXECUTIVE DELIVERY & SYNCHRONIZATION"]
         WEB["💻 Interactive Web Board<br>5-Stage Pipeline Tracking • 4-Day Follow-Up Alerts"]
-        EMAIL["✉️ Daily Automated Briefing<br>11:23 UTC / 04:53 PM IST Schedule • SMTPSession (Env Cap 50k)"]
+        EMAIL["✉️ Daily Automated Briefing<br>09:55 UTC / 03:25 PM IST Schedule • SMTPSession (Env Cap 50k)"]
         DB[("⚡ Supabase PostgreSQL<br>Row-Level Security (RLS) Multi-Tenant Storage")]
         CSV["📊 Instant CSV Export<br>out/tracker.csv Pipeline Mirror"]
     end
@@ -117,7 +119,7 @@ The modern tech job search is high-volume and fragmented across Indian product c
 5. **Models Indian Compensation & Global Remote Workflows**: Tracks notice periods (**Immediate, 15, 30, 60, or 90 days**) alongside **₹ LPA** compensation expectations and **India-Based** / **Remote-Friendly** / **Global** preferences.
 6. **Organizes Everything on a Flask Web Dashboard**: Single-page application with 5-stage pipeline tracking (_To Apply_, _Applied_, _Interviewing_, _Offer_, _Rejected_), live search, ATS board filtering, notes, custom board addition, and 4-day follow-up nudges.
 7. **Delivers HTML Briefings**: Sends responsive HTML digests via persistent `SMTPSession` connection reuse with auto-reconnect, an env-configurable `MAX_DAILY_SEND` (`50000` default so paid SMTP relays need no code change), and an upstream SMTP quota circuit breaker (saves digests in the dashboard even if personal email caps out).
-8. **Runs on Free-Tier Cloud Quotas & Scales With Your Keys**: Designed for `$0` self-hosting on free tiers—**Vercel Hobby** (serverless web UI), **Supabase Free** (`500 MB` PostgreSQL + Auth + RLS, `300`-row unapplied sliding cap + `2,000`-entry FIFO `seen_archive`), **GitHub Actions** (daily `11:23 UTC` batch run; unlimited minutes on public repos / `2,000 mins/mo` on private repos), and your **Gemini / Groq / Claude** keys. Note real external platform limits: personal free `@gmail.com` SMTP caps at **500 emails/rolling 24h** (established Google Workspace allows up to **2,000/day**), and AI Studio project RPM/RPD limits depend on each Google project's active tier.
+8. **Runs on Free-Tier Cloud Quotas & Scales With Your Keys**: Designed for `$0` self-hosting on free tiers—**Vercel Hobby** (serverless web UI), **Supabase Free** (`500 MB` PostgreSQL + Auth + RLS, `300`-row unapplied sliding cap + `2,000`-entry FIFO `seen_archive`), **GitHub Actions** (daily `09:55 UTC` batch run; unlimited minutes on public repos / `2,000 mins/mo` on private repos), and your **Gemini / Groq / Claude** keys. Note real external platform limits: personal free `@gmail.com` SMTP caps at **500 emails/rolling 24h** (established Google Workspace allows up to **2,000/day**), and AI Studio project RPM/RPD limits depend on each Google project's active tier.
 
 > [!IMPORTANT]
 > **The Golden Rule of Job Hunter**: _The Hunter never fires without manual authorization._ **Job Hunter** never automatically submits applications. It scouts, filters, scores, and drafts—leaving final application review and submission strictly under human control.
@@ -132,7 +134,7 @@ The modern tech job search is high-volume and fragmented across Indian product c
 | **AI Scorer & Engine** | Proprietary prompt wrappers | Template form filling | **Multi-Provider** (`gemini-3.5-flash` default, Groq, Anthropic, Ollama, OpenAI-compat) |
 | **Application Kit Output** | Cover letter / resume tailoring | Generic auto-filled forms | **Full Kit**: Cover Note, Recruiter DM, LinkedIn Referral & Bullets |
 | **Account Safety** | Safe (manual) | ⚠️ High risk of LinkedIn account restrictions & ATS spam flags | **The Golden Rule**: Scout & Draft; Human Submits |
-| **Daily Delivery** | Manual dashboard login | Bulk submission logs | **Automated Daily Digest** (`11:23 UTC / 04:53 PM IST` schedule) |
+| **Daily Delivery** | Manual dashboard login | Bulk submission logs | **Automated Daily Digest** (`09:55 UTC / 03:25 PM IST` schedule) |
 | **Data Privacy** | Vendor-hosted databases | Third-party automation servers | **Self-Owned**: Local JSON or your Supabase PostgreSQL with RLS |
 
 ---
@@ -358,7 +360,7 @@ screen_batch_size: 10 # Postings batched per screening request (single-batch scr
 screen_jd_chars: 1000 # Description character limit for fit evaluation
 draft_jd_chars: 6000 # Full context for tailored kit drafting
 score_threshold: 7.0 # Minimum score (0.0 to 10.0) for application kit generation
-max_per_digest: 5 # Maximum job kits included in morning briefing
+max_per_digest: 5 # Maximum job kits included in daily briefing
 max_jobs_to_screen: 10 # Top roles screened per candidate batch
 fetch_max_workers: 20 # Concurrency for ATS network requests
 llm_delay_seconds: 0.0 # Leaky-bucket pacing enforced at 5.0s (12 RPM) via provider throttle
@@ -501,7 +503,7 @@ For multi-tenant cloud hosting, **Job Hunter** is designed to run 100% free usin
 
 - **Vercel**: Hosts the Flask WSGI web application (`api/index.py`) and static dashboard assets.
 - **Supabase**: Manages user authentication and PostgreSQL storage with Row-Level Security.
-- **GitHub Actions**: Runs the scheduled daily batch crawler daily at 04:53 PM IST (11:23 UTC).
+- **GitHub Actions**: Runs the scheduled daily batch crawler daily at 03:25 PM IST (09:55 UTC).
 
 ```mermaid
 flowchart TD
@@ -519,7 +521,7 @@ flowchart TD
     end
 
     subgraph GHA["GitHub Actions (Scheduled Worker)"]
-        CRON["daily.yml (04:53 PM IST)"]
+        CRON["daily.yml (03:25 PM IST)"]
         MULTI["jobhunt multi-run"]
     end
 
@@ -560,7 +562,7 @@ flowchart TD
 
 ## Automated Scheduled Execution (GitHub Actions)
 
-The scheduled workflow [`.github/workflows/daily.yml`](.github/workflows/daily.yml) executes daily at **04:53 PM IST (11:23 UTC)**:
+The scheduled workflow [`.github/workflows/daily.yml`](.github/workflows/daily.yml) executes daily at **03:25 PM IST (09:55 UTC)**:
 
 - Uses least-privilege `contents: read` permissions.
 - Centralized multi-user batch pipeline crawls all company boards **once** into a shared pool.
@@ -667,7 +669,7 @@ job-hunter/
 │   └── requirements.txt      # Pinned serverless dependencies
 ├── .github/workflows/
 │   ├── ci.yml                # CI test matrix (Python 3.9-3.12), linting, typing & coverage gates
-│   └── daily.yml             # Scheduled daily morning batch crawler & email briefing
+│   └── daily.yml             # Scheduled daily batch crawler & email briefing (09:55 UTC / 03:25 PM IST)
 ├── config.yaml               # Deterministic filter rules & LLM batch thresholds
 ├── companies.yaml            # 111 curated company boards across 4 active seed ATS feeds
 ├── app.py                    # Local WSGI development server

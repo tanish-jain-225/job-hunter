@@ -302,7 +302,7 @@ Returns the authenticated user's candidate profile.
 Update candidate profile and search preferences.
 
 **Auth:** Required  
-**Body:** Partial or full profile JSON (merged with existing profile in Supabase). Supports `notice_period`, `current_ctc_lpa`, `expected_ctc_lpa`, `location_preference`, `preferred_locations`, `skills`, `target_keywords`, `exclude_keywords`, and `mail_mode` (`"daily"` for guaranteed morning briefings or `"onetime"` / `"ondemand"` for manual on-demand alerts).  
+**Body:** Partial or full profile JSON (merged with existing profile in Supabase). Supports `notice_period`, `current_ctc_lpa`, `expected_ctc_lpa`, `location_preference`, `preferred_locations`, `skills`, `target_keywords`, `exclude_keywords`, and `mail_mode` (`"daily"` for scheduled daily briefings, `"onetime"` / `"ondemand"` for manual on-demand alerts, or `"none"` for dashboard-only mode).  
 **Data isolation:** The submitted profile is stored against the authenticated user's identity.
 
 ### POST /api/profile/reset

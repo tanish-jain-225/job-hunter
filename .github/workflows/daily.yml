@@ -3,8 +3,8 @@ run-name: 🏹 Daily Job Hunter Automated Radar (${{ github.event_name }})
 
 on:
   schedule:
-    # 11:23 UTC = 16:53 IST (04:53 PM IST) (Every Single Day, Monday through Sunday)
-    - cron: '23 11 * * *'
+    # 09:55 UTC = 15:25 IST (03:25 PM IST) (Every Single Day, Monday through Sunday)
+    - cron: '55 9 * * *'
   workflow_dispatch:
     inputs:
       mode:
