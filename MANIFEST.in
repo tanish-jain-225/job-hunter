@@ -1,14 +1,22 @@
 include README.md
-recursive-include docs *.md
+include CHANGELOG.md
+include RELEASE_NOTES.md
+include SECURITY.md
 include LICENSE
+include Makefile
+include Dockerfile.worker
 include config.example.yaml
 include companies.yaml
 include profile.example.json
 include .env.example
+include .editorconfig
 include auto.py
+include app.py
+recursive-include assets *
+recursive-include docs *.md
 recursive-include scripts *.sh *.bat
 recursive-include jobhunt *.py
-include app.py
+recursive-include supabase *.sql
 recursive-include templates *
 recursive-include static *
 

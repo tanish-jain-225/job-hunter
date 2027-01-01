@@ -43,8 +43,10 @@ profile_*.json
 !profile.example.json
 resume.pdf
 
-# OS-generated files
+# OS-generated & transient tool files
 .DS_Store
 Thumbs.db
 *.bak
 *.tmp
+debug.log
+.vercel/

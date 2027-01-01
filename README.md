@@ -591,10 +591,12 @@ For a **100-user reference deployment** (~1 digest/user/day), Job Hunter fits co
 
 ```text
 job-hunter/
-├── assets/                   # Vector architecture diagrams, pipeline infographics & branding
-│   ├── logo.png              # Multi-resolution brand mark
+├── assets/                   # Canonical brand identity assets, logo, favicon & diagrams
+│   ├── banner.svg            # Vector header banner
+│   ├── favicon.ico           # Canonical brand favicon
+│   ├── logo.png              # Canonical brand logo PNG
 │   └── pipeline-flow.svg     # 5-stage automated architecture vector diagram
-├── jobhunt/                  # Core Python Package (0 Mypy errors across all source files)
+├── jobhunt/                  # Core Python Package (53 source files, 0 Mypy errors)
 │   ├── __init__.py           # Package version (2.0.2) & public exports
 │   ├── auth.py               # Supabase Auth, JWT verification, session caching & @require_auth
 │   ├── billing.py            # Optional zero-fixed-cost plan entitlements & Razorpay/Stripe webhooks
@@ -615,7 +617,8 @@ job-hunter/
 │   ├── memory_codec.py       # Candidate profile schema encoding & validation
 │   ├── mock.py               # Native ATS JSON fixtures for offline testing
 │   ├── multi.py              # Single-pass multi-tenant batch execution engine
-│   ├── parsers/              # Dedicated modular ATS parser implementations
+│   ├── observability.py      # Optional JSON logs, Sentry SDK init & PostHog HTTP capture
+│   ├── parsers/              # Dedicated modular ATS parser implementations (9 platforms)
 │   │   ├── __init__.py       # Central parser registry & auto-discovery
 │   │   ├── ashby.py          # Ashby JSON API parser
 │   │   ├── bamboohr.py       # BambooHR JSON API parser
@@ -634,6 +637,7 @@ job-hunter/
 │   ├── preflight.py          # Diagnostic preflight self-checks (`jobhunt check`)
 │   ├── providers.py          # Multi-provider AI clients (Gemini, Claude, Groq, Ollama, OpenAI)
 │   ├── providers_throttle.py # Adaptive token pacing & circular multi-key rate limiters
+│   ├── runs.py               # Idempotent run queue (QStash / GitHub Actions / local)
 │   ├── store.py              # seen.json persistence, deduplication, atomic writes & CSV export
 │   ├── store_paths.py        # Cross-platform state store path resolvers & atomic swap helpers
 │   ├── verify.py             # Live ATS career board auditor
@@ -641,48 +645,58 @@ job-hunter/
 │       ├── __init__.py       # Application Factory (create_app), error handlers & security headers
 │       ├── state.py          # Thread-safe pipeline execution state & SSE circular log buffers
 │       └── routes/           # Domain-specific Flask Blueprints
-│           ├── jobs.py       # Job tracking, stage transitions, custom company addition, CSV export
+│           ├── account.py    # Export, delete, verify email, unsubscribe, webhooks & runs
+│           ├── billing.py    # Plan status, optional checkout & Razorpay/Stripe webhooks
+│           ├── jobs.py       # Job tracking, stage transitions, feedback, link check & CSV export
 │           ├── pipeline.py   # Radar dispatch, SSE log streaming, sync heartbeat, digest API
-│           ├── profile.py    # Candidate profile CRUD, Resume Studio & notification preferences
-│           └── views.py      # Landing page, dashboard view, health check & auth config
-├── assets/                   # Canonical brand identity assets, logo, favicon & diagrams
-│   ├── banner.svg            # Vector header banner
-│   ├── favicon.ico           # Canonical brand favicon
-│   ├── logo.png              # Canonical brand logo PNG
-│   └── pipeline-flow.svg     # 5-phase automated architecture infographic
-├── docs/                     # 15 technical architectural manuals and guides
+│           ├── profile.py    # Candidate profile CRUD, Resume Studio (PDF/DOCX/TXT) & alerts
+│           └── views.py      # Landing page, dashboard, legal pages, health check & auth config
+├── docs/                     # 16 technical architectural manuals and setup guides
 ├── templates/
 │   ├── index.html            # Web dashboard single-page HTML layout
+│   ├── legal/                # Public Privacy, Terms & Data Deletion pages
 │   └── partials/             # Modular UI components (dashboard, landing, modals, profile settings)
 ├── static/
 │   ├── css/style.css         # Modern design system, responsive breakpoints down to 300px width
-│   └── js/app.js             # Client-side state, pagination, stage transitions, Supabase auth & live sync
+│   └── js/
+│       ├── app.js            # Client-side state, pagination, stage transitions, auth & live sync
+│       └── modules/
+│           └── product_v2.js # Legal footer, feedback, link health, plan badge & account actions
 ├── supabase/
 │   ├── schema.sql            # Atomic PostgreSQL schema (all 9 tables) with cascading FKs & RLS
 │   ├── teardown.sql          # Atomic, cascade-safe reset and migration teardown script
 │   └── migrations/
 │       └── 002_product_v2.sql # Idempotent v1 -> v2 upgrade migration
-├── tests/                    # 682 automated tests (675 unit/integration + 7 Playwright) with ~91% coverage
+├── scripts/                  # Cross-platform helper launchers (run, apply, test, setup_daily_task)
+├── tests/                    # 40 test files (682 tests: 675 unit/integration + 7 Playwright), ~91% coverage
 │   ├── conftest.py           # Shared Pytest fixtures & mock configuration
 │   ├── test_app.py           # Web dashboard routes & error handling tests
 │   ├── test_auth.py          # Supabase auth token verification & protected endpoint tests
 │   ├── test_resume_accuracy.py # Grounded timeline YoE, fresher clamping & canonical skills
 │   ├── test_browser_playwright.py # End-to-end headless Chromium browser tests
-│   ├── test_coverage_90_perfection.py # Strict >=90% line coverage enforcement & edge case hardening
-│   ├── test_e2e_live_comprehensive.py # Comprehensive 14-suite live integration test matrix
-│   ├── test_parsers_hypothesis.py     # Property-based testing for all 9 ATS parsers
-│   ├── test_deployment_manifests.py   # Vercel, API, .env.example, and CI/CD workflow validation
-│   └── ...                   # Unit, resilience, and scaling tests across all modules
+│   ├── test_product_v2.py    # v2 adapters, routes, webhooks, DOCX, eval & persistence tests
+│   ├── test_zero_env_ownership.py # Zero-.env boot & env-only ownership transfer tests
+│   ├── test_parsers_hypothesis.py # Property-based testing for all 9 ATS parsers
+│   └── ...                   # Unit, resilience, security, and scaling tests across all modules
 ├── api/
 │   ├── index.py              # Vercel Serverless Function entrypoint (WSGI adapter)
 │   └── requirements.txt      # Pinned serverless dependencies
-├── .github/workflows/
-│   ├── ci.yml                # CI test matrix (Python 3.9-3.12), linting, typing & coverage gates
-│   └── daily.yml             # Scheduled daily batch crawler & email briefing (09:55 UTC / 03:25 PM IST)
-├── config.yaml               # Deterministic filter rules & LLM batch thresholds
+├── .github/
+│   ├── CODEOWNERS            # Sole owner review requirement
+│   ├── ISSUE_TEMPLATE/       # Bug report & feature request forms
+│   ├── PULL_REQUEST_TEMPLATE.md # PR checklist template
+│   └── workflows/
+│       ├── ci.yml            # CI test matrix (Python 3.9-3.12), linting, typing & coverage gates
+│       └── daily.yml         # Scheduled daily batch crawler & email briefing (09:55 UTC / 03:25 PM IST)
+├── .editorconfig             # Cross-editor LF/UTF-8/indentation conventions
+├── config.example.yaml       # Example filter rules & LLM batch thresholds
 ├── companies.yaml            # 111 curated company boards across 4 active seed ATS feeds
+├── profile.example.json      # Sample candidate profile schema
+├── Dockerfile.worker         # Optional containerized batch worker image
+├── Makefile                  # Developer shortcut commands (install, dev, check, test, lint, type, mock)
 ├── app.py                    # Local WSGI development server
-└── auto.py                   # Master cross-platform pipeline launcher script
+├── auto.py                   # Master cross-platform pipeline launcher script
+└── run_tests.py              # Unified 4-gate quality, type, test & coverage runner
 ```
 
 ---
