@@ -37,7 +37,7 @@ flowchart TD
 
 1. [Prerequisites & System Requirements](#1-prerequisites--system-requirements)
 2. [Phase 1: Local Environment Preparation](#2-phase-1-local-environment-preparation)
-   - [Step 1.1: Install Python 3.9 – 3.12](#step-11-install-python-39--312)
+   - [Step 1.1: Install Python 3.10 – 3.12](#step-11-install-python-310--312)
    - [Step 1.2: Clone the Repository](#step-12-clone-the-repository)
    - [Step 1.3: Create & Activate Virtual Environment](#step-13-create--activate-virtual-environment)
    - [Step 1.4: Install Dependencies](#step-14-install-dependencies)
@@ -75,7 +75,7 @@ Before you begin, verify your machine meets the minimum requirements:
   - Windows 10/11 (PowerShell or Command Prompt)
   - macOS (Intel or Apple Silicon M1/M2/M3)
   - Linux (Ubuntu, Debian, Fedora, Arch, CentOS)
-* **Python Runtime**: **Python 3.9, 3.10, 3.11, or 3.12** installed and accessible in your system `PATH`. (Python 3.10 or 3.11 recommended).
+* **Python Runtime**: **Python 3.10, 3.11, or 3.12** installed and accessible in your system `PATH`. (Python 3.11 or 3.12 recommended).
 * **Git**: Installed for cloning the repository.
 * **Hardware Requirements**:
   - CPU: Any modern 64-bit dual-core processor.
@@ -86,7 +86,7 @@ Before you begin, verify your machine meets the minimum requirements:
 
 ## 2. Phase 1: Local Environment Preparation
 
-### Step 1.1: Install Python 3.9 – 3.12
+### Step 1.1: Install Python 3.10 – 3.12
 
 Check if Python is already installed on your system:
 
@@ -98,7 +98,7 @@ python --version
 python3 --version
 ```
 
-If Python is not installed or version is `< 3.9`:
+If Python is not installed or version is `< 3.10`:
 * **Windows**: Download from [python.org/downloads](https://www.python.org/downloads/).
   > [!IMPORTANT]
   > On the very first installer window, **check "Add python.exe to PATH"** before clicking Install Now.

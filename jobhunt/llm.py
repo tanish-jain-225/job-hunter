@@ -16,8 +16,7 @@ from typing import Any
 from .fetch import Job
 from .providers import LLMError, Provider, UnsupportedDocument, get_fallback_provider, resolve
 
-_FENCE_OPEN = re.compile(r"^\s*```(?:json|JSON)?\s*", re.M)
-_FENCE_CLOSE = re.compile(r"\s*```\s*$", re.M)
+# Regex helpers for parsing structured JSON responses
 
 DRAFT_KEYS = (
     "fit_summary",

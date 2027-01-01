@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2.3.0] — 2027-01-02
+
+### Changed & Security
+- **Dropped EOL Python 3.9 (`pyproject.toml`, `.github/workflows/ci.yml`, `uv.lock`)**: Updated `requires-python = ">=3.10"`, `[tool.ruff] target-version = "py310"`, and CI matrix to Python `3.10`, `3.11`, `3.12`. Regenerated `uv.lock` (`114` → `73` resolved packages), eliminating all remaining Python 3.9-only legacy pins (`anyio 4.12.1`, `pypdf 6.21.4`, `pytest 8.4.2`, `requests 2.32.5`, `urllib3 2.6.3`) and clearing the final 10 open Dependabot alerts (`53` → `0`).
+- **Cleanup & Test Isolation**: Removed unused constants (`WEBSITE_URL`, `LOGO_URL` in `jobhunt/digest.py`; `_FENCE_OPEN`, `_FENCE_CLOSE` in `jobhunt/llm.py`), cleared class-level mock stores per test in `tests/test_e2e_live_comprehensive.py`, and synced all version badges/docs to `v2.3.0`.
+
+---
+
 ## [2.2.0] — 2027-01-02
 
 ### Security & Dependency Remediation
@@ -418,6 +426,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **9-document docs suite**: SETUP, DEPLOYMENT, ENGINE, DASHBOARD, MULTI_USER, TROUBLESHOOTING, CONTRIBUTING, GUIDE, JOB_HUNT
 - MIT License
 
+[2.3.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.3.0
 [2.2.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.2.0
 [2.1.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.1.0
 [2.0.2]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.2

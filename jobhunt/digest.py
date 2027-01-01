@@ -14,8 +14,6 @@ LINE = "#e2e8f0"
 TEXT = "#0f172a"
 MUTED = "#64748b"
 ACCENT = "#4f46e5"
-WEBSITE_URL = ""
-LOGO_URL = "/logo.png"
 
 
 def _branding_urls() -> tuple[str, str, str]:

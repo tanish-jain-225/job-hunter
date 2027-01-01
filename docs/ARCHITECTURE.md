@@ -80,7 +80,7 @@ flowchart TD
 ```text
 job-hunter/
 ├── CHANGELOG.md                 # Universal release history and notable changes
-├── RELEASE_NOTES.md             # Detailed feature release notes (v2.2.0)
+├── RELEASE_NOTES.md             # Detailed feature release notes (v2.3.0)
 ├── SECURITY.md                  # Vulnerability reporting, security scope, and hardening architecture
 ├── README.md                    # Project homepage, live badges, and architectural overview
 ├── assets/                          # Canonical brand identity assets & diagrams
@@ -108,7 +108,7 @@ job-hunter/
 │   ├── SETUP.md                 # Step-by-step installation and configuration guide
 │   └── TROUBLESHOOTING.md       # Diagnostic guide for common errors and rate limits
 ├── jobhunt/                     # Core Python Package (0 Mypy errors across all source files)
-│   ├── __init__.py              # Package exports and version metadata (__version__ = "2.2.0")
+│   ├── __init__.py              # Package exports and version metadata (__version__ = "2.3.0")
 │   ├── auth.py                  # Supabase Auth, offline HMAC token verification (SUPABASE_JWT_SECRET), and @require_auth decorator
 │   ├── billing.py               # Optional plan limits, entitlements, and Razorpay/Stripe webhook verifiers
 │   ├── branding.py              # Env-driven app branding, URLs, and GitHub repo auto-detection

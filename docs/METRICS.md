@@ -83,7 +83,7 @@ flowchart LR
 ### E. Quality Assurance & Test Verification
 * **696 automated tests** (**689 unit/integration + 7 Playwright browser E2E**) passing with **0 skipped** (`90.58%` statement coverage).
 * Unified 4-gate pipeline via `python run_tests.py` (Ruff, Mypy across 53 source files, Pytest, Coverage >= 90%).
-* **Python Runtime Matrix**: Declared across Python 3.9, 3.10, 3.11, and 3.12 (`pyproject.toml`).
+* **Python Runtime Matrix**: Declared across Python 3.10, 3.11, and 3.12 (`pyproject.toml`).
 
 ---
 

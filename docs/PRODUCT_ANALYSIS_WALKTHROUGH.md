@@ -1,6 +1,6 @@
 # Job Hunter — Architecture, Infrastructure & Market Overview
 
-> **Status:** Open-Source Release (`v2.2.0`) | **Architecture:** Single-Pass Multi-Tenant ATS Intelligence Engine
+> **Status:** Open-Source Release (`v2.3.0`) | **Architecture:** Single-Pass Multi-Tenant ATS Intelligence Engine
 
 ---
 

@@ -12,13 +12,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.2.0"><img src="https://img.shields.io/badge/Release-v2.2.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 2.2.0"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.3.0"><img src="https://img.shields.io/badge/Release-v2.3.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 2.3.0"></a>
   <a href="https://job-hunter-web-board.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Web%20Dashboard-4f46e5?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo"></a>
   <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><img src="https://img.shields.io/badge/Walkthrough-Product%20Video-059669?style=for-the-badge&logo=googledrive&logoColor=white" alt="Product Walkthrough"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanish-jain-225/job-hunter/ci.yml?branch=main&style=for-the-badge&label=CI&color=success" alt="CI Status"></a>
   <a href="tests/"><img src="https://img.shields.io/badge/tests-696%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
   <a href="tests/"><img src="https://img.shields.io/badge/coverage-90.6%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
-  <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
+  <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge" alt="License: MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff-black?style=for-the-badge&logo=ruff" alt="Code Style: Ruff"></a>
   <a href="https://mypy-lang.org"><img src="https://img.shields.io/badge/type%20checked-mypy-blue?style=for-the-badge" alt="Type Checked: Mypy"></a>
@@ -27,7 +27,7 @@
 <p align="center">
   <a href="https://job-hunter-web-board.vercel.app"><strong>Explore Web Board &raquo;</strong></a> &bull;
   <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><strong>Product Walkthrough</strong></a> &bull;
-  <a href="RELEASE_NOTES.md"><strong>Release Notes (v2.2.0)</strong></a> &bull;
+  <a href="RELEASE_NOTES.md"><strong>Release Notes (v2.3.0)</strong></a> &bull;
   <a href="docs/ZERO_COST_ENV_SETUP.md"><strong>Zero-Cost Setup</strong></a> &bull;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a> &bull;
   <a href="docs/PRODUCT_ANALYSIS_WALKTHROUGH.md"><strong>Architecture &amp; Benchmarks</strong></a> &bull;
@@ -285,7 +285,7 @@ Verify the installation:
 
 ```bash
 jobhunt --version
-# Output: jobhunt 2.2.0
+# Output: jobhunt 2.3.0
 ```
 
 ---
@@ -597,7 +597,7 @@ job-hunter/
 │   ├── logo.png              # Canonical brand logo PNG
 │   └── pipeline-flow.svg     # 5-stage automated architecture vector diagram
 ├── jobhunt/                  # Core Python Package (53 source files, 0 Mypy errors)
-│   ├── __init__.py           # Package version (2.2.0) & public exports
+│   ├── __init__.py           # Package version (2.3.0) & public exports
 │   ├── auth.py               # Supabase Auth, JWT verification, session caching & @require_auth
 │   ├── billing.py            # Optional zero-fixed-cost plan entitlements & Razorpay/Stripe webhooks
 │   ├── branding.py           # Env-driven instance ownership & Vercel auto-detection
@@ -686,7 +686,7 @@ job-hunter/
 │   ├── ISSUE_TEMPLATE/       # Bug report & feature request forms
 │   ├── PULL_REQUEST_TEMPLATE.md # PR checklist template
 │   └── workflows/
-│       ├── ci.yml            # CI test matrix (Python 3.9-3.12), linting, typing & coverage gates
+│       ├── ci.yml            # CI test matrix (Python 3.10-3.12), linting, typing & coverage gates
 │       └── daily.yml         # Scheduled daily batch crawler & email briefing (09:55 UTC / 03:25 PM IST)
 ├── .editorconfig             # Cross-editor LF/UTF-8/indentation conventions
 ├── config.example.yaml       # Example filter rules & LLM batch thresholds

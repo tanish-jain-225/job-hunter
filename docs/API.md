@@ -43,7 +43,7 @@ Service health check endpoint for monitoring, uptime verification, and Vercel se
   "status": "healthy",
   "service": "job-hunter",
   "app_name": "Job Hunter",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "environment": "vercel",
   "mode": "cloud",
   "app_base_url": "https://your-deployment.vercel.app",

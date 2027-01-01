@@ -1,15 +1,24 @@
 # 🚀 Release Notes — Job Hunter
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.2.0"><img src="https://img.shields.io/badge/Release-v2.2.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.2.0"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.3.0"><img src="https://img.shields.io/badge/Release-v2.3.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.3.0"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-696%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-90.6%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
-  <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
+  <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
 </p>
 
-> **Current Release**: `v2.2.0` | **Release Date**: January 2, 2027
+> **Current Release**: `v2.3.0` | **Release Date**: January 2, 2027
 >
-> **Quick Links**: [GitHub Release v2.2.0](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.2.0) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+> **Quick Links**: [GitHub Release v2.3.0](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.3.0) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+
+---
+
+## [v2.3.0] - 2027-01-02
+
+### Zero Open Dependabot Advisories & Python 3.10–3.12 Baseline
+* **Dropped EOL Python 3.9**: Updated `requires-python = ">=3.10"`, `[tool.ruff] target-version = "py310"`, and CI matrix to Python `3.10`, `3.11`, `3.12`.
+* **Minimal, Fully Patched Lockfile (`uv.lock`)**: Dropped from `114` → `73` resolved packages, removing every legacy Python 3.9 pin (`anyio 4.12.1`, `pypdf 6.21.4`, `pytest 8.4.2`, `requests 2.32.5`, `urllib3 2.6.3`).
+* **Dead-Code & Test Cleanup**: Removed unused constants (`WEBSITE_URL`, `LOGO_URL`, `_FENCE_OPEN`, `_FENCE_CLOSE`) and reset shared mock dicts per test in `tests/test_e2e_live_comprehensive.py`.
 
 ---
 

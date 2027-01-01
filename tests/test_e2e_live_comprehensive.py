@@ -74,6 +74,8 @@ class TestE2ELiveSuite:
     @pytest.fixture(autouse=True)
     def setup_mock_environment(self, monkeypatch, tmp_path):
         """Automatically mock auth verification and in-memory persistence for all test methods."""
+        self.mock_db.clear()
+        self.mock_jobs_db.clear()
         monkeypatch.setattr("jobhunt.auth.verify_token", lambda token: USER_PAYLOAD)
         monkeypatch.setattr("jobhunt.web.state.get_current_user_context", lambda: (USER_EMAIL, "token"))
         monkeypatch.setattr("jobhunt.web.routes.profile.get_current_user_context", lambda: (USER_EMAIL, "token"))

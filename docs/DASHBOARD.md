@@ -138,7 +138,7 @@ Authorization: Bearer <supabase_access_token>
     "status": "healthy",
     "service": "job-hunter",
     "app_name": "Job Hunter",
-    "version": "2.2.0",
+    "version": "2.3.0",
     "environment": "local",
     "mode": "local",
     "app_base_url": "",
