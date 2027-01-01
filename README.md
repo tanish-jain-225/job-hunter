@@ -12,12 +12,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5"><img src="https://img.shields.io/badge/Release-v1.2.5-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 1.2.5"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.1"><img src="https://img.shields.io/badge/Release-v2.0.1-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 2.0.1"></a>
   <a href="https://job-hunter-web-board.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Web%20Dashboard-4f46e5?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo"></a>
   <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><img src="https://img.shields.io/badge/Walkthrough-Product%20Video-059669?style=for-the-badge&logo=googledrive&logoColor=white" alt="Product Walkthrough"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanish-jain-225/job-hunter/ci.yml?branch=main&style=for-the-badge&label=CI&color=success" alt="CI Status"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-668%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/coverage-92%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-682%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/coverage-91%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge" alt="License: MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff-black?style=for-the-badge&logo=ruff" alt="Code Style: Ruff"></a>
@@ -27,7 +27,8 @@
 <p align="center">
   <a href="https://job-hunter-web-board.vercel.app"><strong>Explore Web Board &raquo;</strong></a> &bull;
   <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><strong>Product Walkthrough</strong></a> &bull;
-  <a href="RELEASE_NOTES.md"><strong>Release Notes (v1.2.5)</strong></a> &bull;
+  <a href="RELEASE_NOTES.md"><strong>Release Notes (v2.0.1)</strong></a> &bull;
+  <a href="docs/ZERO_COST_ENV_SETUP.md"><strong>Zero-Cost Setup</strong></a> &bull;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a> &bull;
   <a href="docs/PRODUCT_ANALYSIS_WALKTHROUGH.md"><strong>Architecture &amp; Benchmarks</strong></a> &bull;
   <a href="docs/GUIDE.md">Candidate Playbook</a> &bull;
@@ -284,7 +285,7 @@ Verify the installation:
 
 ```bash
 jobhunt --version
-# Output: jobhunt 1.2.5
+# Output: jobhunt 2.0.1
 ```
 
 ---
@@ -594,12 +595,18 @@ job-hunter/
 │   ├── logo.png              # Multi-resolution brand mark
 │   └── pipeline-flow.svg     # 5-stage automated architecture vector diagram
 ├── jobhunt/                  # Core Python Package (0 Mypy errors across all source files)
-│   ├── __init__.py           # Package version (1.2.5) & public exports
+│   ├── __init__.py           # Package version (2.0.1) & public exports
 │   ├── auth.py               # Supabase Auth, JWT verification, session caching & @require_auth
+│   ├── billing.py            # Optional zero-fixed-cost plan entitlements & Razorpay/Stripe webhooks
+│   ├── branding.py           # Env-driven instance ownership & Vercel auto-detection
+│   ├── catalog.py            # Shared normalized job catalog, ghost-job age & SSRF-safe link checks
 │   ├── clean.py              # Temporary file and test store cleanup utility
-│   ├── cli.py                # Argparse CLI subcommands (run, multi-run, profile, verify, clean, etc.)
+│   ├── cli.py                # Argparse CLI subcommands (run, multi-run, profile, verify, eval, clean, etc.)
 │   ├── cli_args.py           # Reusable CLI argument parser builders
 │   ├── digest.py             # Responsive HTML email digest generator with XSS escaping
+│   ├── docx_parser.py        # Safe pure-stdlib DOCX resume parser with zip-bomb/XML guards
+│   ├── email_providers.py    # Pluggable Resend/Brevo/SMTP/console adapter & RFC 8058 tokens
+│   ├── eval.py               # Precision/recall & false-exclusion evaluation harness
 │   ├── fetch.py              # Job dataclass & unified ATS scraping orchestrator
 │   ├── llm.py                # Screening, drafting, profile extraction & tolerant JSON parser
 │   ├── llm_utils.py          # Grounded timeline YoE, canonical skills, role synthesis & name sanitization
@@ -651,9 +658,11 @@ job-hunter/
 │   ├── css/style.css         # Modern design system, responsive breakpoints down to 300px width
 │   └── js/app.js             # Client-side state, pagination, stage transitions, Supabase auth & live sync
 ├── supabase/
-│   ├── schema.sql            # Atomic PostgreSQL schema with cascading FKs & Row-Level Security (RLS)
-│   └── teardown.sql          # Atomic, cascade-safe reset and migration teardown script
-├── tests/                    # 668 automated tests (661 unit/integration + 7 Playwright) with ~92% coverage
+│   ├── schema.sql            # Atomic PostgreSQL schema (all 9 tables) with cascading FKs & RLS
+│   ├── teardown.sql          # Atomic, cascade-safe reset and migration teardown script
+│   └── migrations/
+│       └── 002_product_v2.sql # Idempotent v1 -> v2 upgrade migration
+├── tests/                    # 682 automated tests (675 unit/integration + 7 Playwright) with ~91% coverage
 │   ├── conftest.py           # Shared Pytest fixtures & mock configuration
 │   ├── test_app.py           # Web dashboard routes & error handling tests
 │   ├── test_auth.py          # Supabase auth token verification & protected endpoint tests
@@ -706,7 +715,7 @@ job-hunter/
 
 ## Automated Test Suite & Quality Verification
 
-Run the **all-in-one unified verification pipeline** locally (**668 automated tests: 661 unit/integration + 7 Playwright**, `~92%` coverage) in **one single command**:
+Run the **all-in-one unified verification pipeline** locally (**682 automated tests: 675 unit/integration + 7 Playwright**, `~91%` coverage) in **one single command**:
 
 ```bash
 # Unified Pipeline: Runs Ruff Linting + Mypy Static Typing + Full Pytest Suite + Code Coverage in one command:
@@ -729,7 +738,7 @@ python run_tests.py --tests-only
 # Run only Ruff linter and Mypy static type checker
 python run_tests.py --lint-only
 
-# Run only Mypy static type checker (analyzes all 43 source files)
+# Run only Mypy static type checker (analyzes all 53 source files)
 python run_tests.py --mypy-only
 
 # Run tests without coverage overhead (fast turnaround)
@@ -745,9 +754,9 @@ python run_tests.py -k "resume"
 | Verification Gate                | Command                               | Expected Result                                          |  Status  |
 | -------------------------------- | ------------------------------------- | -------------------------------------------------------- | :------: |
 | **1. Unified Verification**      | `python run_tests.py`                 | **All 4 gates pass** (Ruff, Mypy, Pytest, Coverage)      | Verified |
-| **2. Static Type Checker**       | `python run_tests.py --mypy-only`     | Zero type errors across all 43 source files              | Verified |
+| **2. Static Type Checker**       | `python run_tests.py --mypy-only`     | Zero type errors across all 53 source files              | Verified |
 | **3. Code Style & Linter**       | `python run_tests.py --ruff-only`     | All checks passed (0 errors)                             | Verified |
-| **4. Full Automated Test Suite** | `python run_tests.py --tests-only`    | **668 passed tests** with 0 skipped, ~92% coverage       | Verified |
+| **4. Full Automated Test Suite** | `python run_tests.py --tests-only`    | **682 passed tests** with 0 skipped, ~91% coverage       | Verified |
 | **5. Offline Smoke Test**        | `jobhunt run --mock --scorer keyword` | Scans 11 mock jobs, writes `out/digest.html`             | Verified |
 | **6. Live ATS Board Auditor**    | `jobhunt verify --workers 10`         | Verifies live HTTP connectivity across `companies.yaml`  | Verified |
 | **7. Live Gemini Screening**     | `jobhunt run --strict-llm`            | Screens top live postings with Google Gemini 3.5 Flash   | Verified |
@@ -760,6 +769,7 @@ python run_tests.py -k "resume"
 The repository includes a comprehensive 19-document technical documentation suite (4 root guides + 15 architectural manuals in `docs/`):
 
 - **[Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)**: System architecture, external market benchmarks, and real infrastructure constraints.
+- **[Zero-Cost Setup Guide](docs/ZERO_COST_ENV_SETUP.md)**: Tiered `$0/month` onboarding from zero-`.env` local mode to full Vercel/Supabase/Resend/Upstash stack.
 - **[Setup Guide](docs/SETUP.md)**: Detailed step-by-step local installation and cloud setup instructions.
 - **[Deployment Guide](docs/DEPLOYMENT.md)**: 100% Free Production Cloud Deployment on Vercel and Supabase.
 - **[User Guide](docs/GUIDE.md)**: Personal utility workflows, daily routines, and configuration recipes.

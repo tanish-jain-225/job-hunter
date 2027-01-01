@@ -5,6 +5,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2.0.1] — 2027-01-01
+
+### Added & Changed
+- **100% `.env`-Driven Ownership & Zero-`.env` Local Mode (`jobhunt/branding.py`, `templates/`, `static/js/modules/product_v2.js`, `jobhunt/digest.py`, `jobhunt/runs.py`, `jobhunt/catalog.py`, `jobhunt/web/__init__.py`)**:
+  - Removed all hardcoded personal repository, URL, email, and domain strings from runtime code, templates, legal pages, CSP headers, digest emails, and client JS.
+  - Added automatic Vercel system env detection (`VERCEL_PROJECT_PRODUCTION_URL`, `VERCEL_GIT_REPO_OWNER`/`SLUG`) with full override via `APP_NAME`, `APP_BASE_URL`, `GITHUB_REPOSITORY`, `SUPPORT_EMAIL`, and `CONTACT_URL`.
+  - Enriched `/api/health` (`app_name`, `app_base_url`, `github_repo`, `mode`) and `jobhunt check` (`jobhunt/preflight.py`) with non-fatal v2 integration checks.
+  - Rewrote `docs/ZERO_COST_ENV_SETUP.md` into a tiered `$0/month` guide (Tier 0 zero-`.env` → Tier 3 optional free upgrades).
+  - Synced package version metadata (`2.0.1`) in `jobhunt/__init__.py` and `pyproject.toml`, and added `redis>=5.0.0` to `[project.optional-dependencies].web`.
+  - Added `tests/test_zero_env_ownership.py` verifying blank-env boot, full env-only rebranding, Vercel auto-detection, and fail-closed `503` on `VERCEL=1` without Supabase.
+
+## [2.0.0] — 2027-01-01
+
+### Added
+- **Zero-Fixed-Cost SaaS Productization (`$0/month` baseline)**:
+  - **Database Schema v2 (`supabase/migrations/002_product_v2.sql`, `supabase/schema.sql`, `supabase/teardown.sql`)**: Added immutable `auth_user_id` UUID backfill, dual-safe RLS policies (no deprecated `auth.role()`), `jobs`, `user_job_feedback`, `user_subscriptions`, `usage_ledger`, `email_suppressions`, and `audit_events` — all `9` tables live with RLS enabled and `0` Postgres security lints.
+  - **Pluggable Free-Tier Adapters**: `jobhunt/docx_parser.py` (pure-stdlib `.docx` parser with zip-bomb/XML guards), `jobhunt/email_providers.py` (`resend -> brevo -> smtp -> console` + RFC 8058 HTTPS unsubscribe/verify tokens), `jobhunt/runs.py` (`qstash -> github_actions -> local` idempotent run queue), `jobhunt/billing.py` (`BILLING_ENABLED=false` default + Razorpay/Stripe HMAC webhook verifiers), `jobhunt/catalog.py` (normalized catalog, ghost-job warning `>= 45` days, SSRF-safe link checks), `jobhunt/eval.py` (`jobhunt eval export|score`), and `jobhunt/observability.py` (optional JSON logs, Sentry, PostHog).
+  - **Persistence & Routes**: Added v2 methods in `jobhunt/memory.py`, wired `jobhunt/multi.py` (suppression skip, pluggable email sender, shared catalog sync), added `account.py` & `billing.py` blueprints, feedback/verify-link/preview endpoints in `jobs.py`, legal pages (`/privacy`, `/terms`, `/data-deletion`), `Dockerfile.worker`, and CSP-compliant Account/Plan/Privacy controls in Profile Settings (`static/js/modules/product_v2.js`).
+  - **CI & Verification**: Passed **682 automated tests** (**675 unit/integration + 7 Playwright E2E**, `0` skipped) with **`90.98%` statement coverage**, **0 Ruff errors**, and **0 Mypy errors** across **53 source files**.
+
+---
+
 ## [1.2.5] — 2026-12-12
 
 ### Added & Optimized
@@ -362,6 +384,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **9-document docs suite**: SETUP, DEPLOYMENT, ENGINE, DASHBOARD, MULTI_USER, TROUBLESHOOTING, CONTRIBUTING, GUIDE, JOB_HUNT
 - MIT License
 
+[2.0.1]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.1
+[2.0.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.0
 [1.2.5]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5
 [1.2.4]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.4
 [1.2.3]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.3

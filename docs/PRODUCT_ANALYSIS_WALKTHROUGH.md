@@ -1,6 +1,6 @@
 # Job Hunter — Architecture, Infrastructure & Market Overview
 
-> **Status:** Open-Source Public Beta (`v1.2.5`) | **Architecture:** Single-Pass Multi-Tenant ATS Intelligence Engine
+> **Status:** Open-Source Release (`v2.0.1`) | **Architecture:** Single-Pass Multi-Tenant ATS Intelligence Engine
 
 ---
 
@@ -9,8 +9,8 @@
 Key components and measured counts across the project:
 
 * **Core Python Package (`jobhunt/`)**: **43** Python source files totaling **12,197 LOC**
-* **Automated Test Suite (`tests/`)**: **39** test files totaling **12,665 LOC** — **668 tests** (**661** unit/integration + **7** Playwright headless Chromium E2E), **0 skipped**, **~92%** statement coverage (`>=90%` gate enforced via `--cov-fail-under=90`)
-* **Linting & Static Typing**: **0 Ruff violations**, **0 Mypy errors** across all **43** source files in `jobhunt/`
+* **Automated Test Suite (`tests/`)**: **682 tests** (**675** unit/integration + **7** Playwright headless Chromium E2E), **0 skipped**, **~91%** statement coverage (`>=90%` gate enforced via `--cov-fail-under=90`)
+* **Linting & Static Typing**: **0 Ruff violations**, **0 Mypy errors** across all **53** source files in `jobhunt/`
 * **Web Frontend (`templates/` & `static/`)**: **9** HTML templates (**999 LOC**) + **9,314 LOC** of vanilla JavaScript (`static/js/app.js`) and CSS (`static/css/style.css`)
 * **Curated Seed Companies (`companies.yaml`)**: **111** target boards across 4 active seed feeds (**Ashby: 49**, **Greenhouse: 40**, **Lever: 15**, **SmartRecruiters: 7**)
 * **Registered ATS Engines (`jobhunt/parsers/`)**: **9** parsers (**Greenhouse**, **Lever**, **Ashby**, **Workable**, **SmartRecruiters**, **BambooHR**, **Recruitee**, **Breezy HR**, **Pinpoint**) plus custom URL auto-detection (`detector.py`)
@@ -133,6 +133,6 @@ python run_tests.py --cov-fail-under=90
 
 This single command executes:
 1. **Ruff** (`ruff check .`) — 0 violations
-2. **Mypy** (`mypy jobhunt`) — 0 errors across 43 source files
-3. **Pytest + Playwright Chromium E2E** — 668 tests (661 unit/integration + 7 browser E2E), 0 skipped
-4. **Statement Coverage** — enforced `>= 90%` (`~92%` achieved across `jobhunt/`)
+2. **Mypy** (`mypy jobhunt`) — 0 errors across 53 source files
+3. **Pytest + Playwright Chromium E2E** — 682 tests (675 unit/integration + 7 browser E2E), 0 skipped
+4. **Statement Coverage** — enforced `>= 90%` (`~91%` achieved across `jobhunt/`)

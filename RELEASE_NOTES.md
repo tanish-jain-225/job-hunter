@@ -1,15 +1,35 @@
 # 🚀 Release Notes — Job Hunter
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5"><img src="https://img.shields.io/badge/Release-v1.2.5-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v1.2.5"></a>
-  <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-668%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
-  <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-92%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.1"><img src="https://img.shields.io/badge/Release-v2.0.1-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.0.1"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-682%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-91%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
 </p>
 
-> **Current Release**: `v1.2.5` | **Release Date**: December 12, 2026
+> **Current Release**: `v2.0.1` | **Release Date**: January 1, 2027
 >
-> **Quick Links**: [GitHub Release v1.2.5](https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5) &bull; [Changelog](CHANGELOG.md) &bull; [Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+> **Quick Links**: [GitHub Release v2.0.1](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.1) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+
+---
+
+## [v2.0.1] - 2027-01-01
+
+### 🌐 Zero-`.env` Local Mode & 100% `.env`-Driven Ownership
+* **Single Source of Truth (`jobhunt/branding.py`)**: Zero hardcoded personal repo, URL, email, or domain strings across runtime code, templates, legal pages, CSP headers, digest HTML, or client JS.
+* **Seamless Rebranding & Vercel Auto-Detection**: Forks take full ownership via `.env` alone (`APP_NAME`, `APP_BASE_URL`, `GITHUB_REPOSITORY`, `SUPPORT_EMAIL`, `CONTACT_URL`); Vercel automatically detects `VERCEL_PROJECT_PRODUCTION_URL` and `VERCEL_GIT_REPO_OWNER`/`SLUG`.
+* **Diagnostics & Setup**: Enriched `/api/health` (`mode`, `app_name`, `app_base_url`, `github_repo`), enriched `jobhunt check` (`jobhunt/preflight.py`), updated `pyproject.toml` (`redis>=5.0.0` in `web` extra, version `2.0.1`), and rewrote `docs/ZERO_COST_ENV_SETUP.md`.
+* **Automated Tests**: `tests/test_zero_env_ownership.py` verifies blank-env boot, env-only rebranding, Vercel auto-detection, and fail-closed `503` in production without Supabase.
+
+---
+
+## [v2.0.0] - 2027-01-01
+
+### 🚀 Zero-Fixed-Cost SaaS Productization (`$0/month` Baseline)
+* **Supabase Schema v2**: All `9` tables live with RLS enabled (`user_profiles`, `user_tracked_jobs`, `user_pipeline_runs`, `jobs`, `user_job_feedback`, `user_subscriptions`, `usage_ledger`, `email_suppressions`, `audit_events`), immutable `auth_user_id` UUID backfill, and `0` Postgres security lints.
+* **Pluggable Adapters**: `docx_parser.py`, `email_providers.py` (Resend/Brevo/SMTP/console + RFC 8058 HTTPS unsubscribe/verify), `runs.py` (QStash/GitHub Actions/local idempotent queue), `billing.py` (`BILLING_ENABLED=false` default + Razorpay/Stripe HMAC webhooks), `catalog.py` (ghost-job age & SSRF-safe link checks), `eval.py` (`jobhunt eval export|score`), and `observability.py` (JSON logs, Sentry, PostHog).
+* **Account & Privacy UX**: Legal pages (`/privacy`, `/terms`, `/data-deletion`), `GET /api/account/export`, `DELETE /api/account` confirmation guard, feedback & link-check routes, and Step 3 Account/Plan/Privacy controls.
+* **Verification**: **682 passed tests** (675 unit/integration + 7 Playwright E2E, `0` skipped), **`90.98%` statement coverage**, **0 Ruff violations**, and **0 Mypy errors** across **53 source files**.
 
 ---
 

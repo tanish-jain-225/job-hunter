@@ -10,7 +10,9 @@ Job Hunter actively maintains and supports the latest stable releases:
 
 | Version | Supported          | Status |
 | ------- | ------------------ | ------ |
-| 1.2.5   | :white_check_mark: | Current Production Release |
+| 2.0.1   | :white_check_mark: | Current Production Release |
+| 2.0.0   | :white_check_mark: | Previous Release (Upgrade to 2.0.1) |
+| 1.2.5   | :white_check_mark: | Maintenance Release |
 | 1.2.4   | :white_check_mark: | Maintenance Release |
 | 1.2.3   | :white_check_mark: | Maintenance Release |
 | 1.2.2   | :white_check_mark: | Maintenance Release |
@@ -133,5 +135,5 @@ The Flask backend (`jobhunt/web/__init__.py`) enforces strict HTTP security head
 - **[Deployment Guide](docs/DEPLOYMENT.md)** — Free-tier cloud production deployment on Vercel and Supabase.
 - **[REST API Reference](docs/API.md)** — Complete REST API reference.
 - **[Changelog](CHANGELOG.md)** — Release history and notable changes.
-- **[Release Notes](RELEASE_NOTES.md)** — Detailed v1.2.5 release notes.
+- **[Release Notes](RELEASE_NOTES.md)** — Detailed v2.0.1 release notes.
 - **[README.md](README.md)** — Project homepage.
