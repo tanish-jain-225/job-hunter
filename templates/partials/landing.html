@@ -9,11 +9,11 @@
         <span>India-First Autonomous Career Intelligence</span>
       </div>
       <h1 class="landing-hero-title">
-        Stop sifting through job spam.<br>
-        Let AI scout your dream roles.
+        Stop sifting through irrelevant job listings.<br>
+        Let AI screen the matches you review.
       </h1>
       <p class="landing-hero-desc">
-        <strong>Job Hunter</strong> directly crawls 9 major ATS platforms across top Indian unicorns, Global Capability Centers (GCCs), and global tech teams. It deterministically cuts out aggregator noise, evaluates technical fit against your exact career background, and crafts LPA compensation-aware application kits automatically.
+        <strong>{{ app_name }}</strong> directly crawls 9 major ATS platforms across top Indian unicorns, Global Capability Centers (GCCs), and global tech teams. It deterministically cuts out aggregator noise, evaluates technical fit against your exact career background, and crafts LPA compensation-aware application kits automatically.
       </p>
       <div class="landing-hero-features">
         <div class="hero-feat-card">
@@ -31,7 +31,7 @@
           </div>
           <div class="feat-content">
             <strong>Precision Fit Evaluation</strong>
-            <p>State-of-the-art LLMs evaluate technical alignment, highlight strengths, and identify skill gaps.</p>
+            <p>Configured LLMs evaluate technical alignment, highlight strengths, and identify skill gaps.</p>
           </div>
         </div>
         <div class="hero-feat-card">
@@ -50,13 +50,13 @@
     <div class="landing-auth-card" id="auth-card-anchor">
       <div class="auth-card-inner">
         <div class="auth-card-header">
-          <h2 class="auth-card-title">Welcome to Job Hunter</h2>
+          <h2 class="auth-card-title">Welcome to {{ app_name }}</h2>
           <p class="auth-card-subtitle">Sign in or create an account to activate your autonomous radar</p>
         </div>
 
-        <div class="auth-tabs">
-          <button class="auth-tab-btn active" id="tab-signin" data-action="switch-auth-tab" data-tab="signin" type="button">Sign In</button>
-          <button class="auth-tab-btn" id="tab-signup" data-action="switch-auth-tab" data-tab="signup" type="button">Create Account</button>
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button class="auth-tab-btn active" id="tab-signin" data-action="switch-auth-tab" data-tab="signin" type="button" role="tab" aria-selected="true" aria-controls="form-signin">Sign In</button>
+          <button class="auth-tab-btn" id="tab-signup" data-action="switch-auth-tab" data-tab="signup" type="button" role="tab" aria-selected="false" aria-controls="form-signup">Create Account</button>
         </div>
 
         <!-- Sign In Form -->
@@ -114,7 +114,7 @@
   <div class="landing-section" id="pipeline-section">
     <div class="section-header">
       <h2 class="section-title">The 4-Stage Autonomous Pipeline</h2>
-      <p class="section-subtitle">How Job Hunter automates your search overhead while keeping you in total control</p>
+      <p class="section-subtitle">How {{ app_name }} automates your search overhead while keeping you in total control</p>
     </div>
 
     <div class="pipeline-grid">
@@ -136,8 +136,8 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
           </div>
         </div>
-        <h3>Stealth Pre-Filter</h3>
-        <p>Deterministic regex matching removes ~99% of junk titles, out-of-region postings, and stale listings with zero API waste.</p>
+        <h3>Deterministic Pre-Filter</h3>
+        <p>Rule-based title, location, job-type, and freshness checks exclude ineligible postings before any LLM call.</p>
       </div>
 
       <div class="pipeline-card">
@@ -168,7 +168,7 @@
   <div class="landing-section" id="ats-section">
     <div class="section-header">
       <h2 class="section-title">Supported ATS Platforms</h2>
-      <p class="section-subtitle">Seamlessly connects to enterprise hiring systems with zero scraping overhead</p>
+      <p class="section-subtitle">Connects directly to public ATS JSON endpoints rather than brittle HTML scraping</p>
     </div>
 
     <div class="ats-grid">

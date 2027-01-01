@@ -2,31 +2,62 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import pytest
+
 from jobhunt.providers import reset_provider_state
 
 
 @pytest.fixture(autouse=True)
-def reset_memory_cache_state():
-    """Ensure in-memory profile and jobs cache is cleanly isolated for every test."""
+def isolate_env_and_local_state(monkeypatch: pytest.MonkeyPatch):
+    """Prevent local .env leakage and reset in-memory state around every test."""
+    from jobhunt import auth, cli, runs
     from jobhunt.memory import clear_memory_cache
+    from jobhunt.web.routes.account import reset_account_local_state
+    from jobhunt.web.routes.jobs import reset_feedback_local_state
+
+    env_snapshot = dict(os.environ)
+    orig_load_env = cli._load_env
+
+    def _safe_load_env(path=None, *args, **kwargs):
+        # Block only the real workspace .env; allow temp/explicit .env files in unit tests.
+        repo_root = Path(__file__).resolve().parent.parent
+        if path is not None:
+            return orig_load_env(path, *args, **kwargs)
+        candidate = cli._resolve_relative(".env")
+        try:
+            if candidate.resolve() == (repo_root / ".env").resolve():
+                return None
+        except OSError:
+            pass
+        return orig_load_env(*args, **kwargs)
+
+    monkeypatch.setattr(cli, "_load_env", _safe_load_env)
+    auth._ENV_LOADED = True
+
     clear_memory_cache()
+    reset_provider_state()
+    reset_account_local_state()
+    reset_feedback_local_state()
+    runs.reset_local_runs()
+    auth.clear_token_cache()
     yield
     clear_memory_cache()
-
-
-@pytest.fixture(autouse=True)
-def reset_global_provider_state():
-    """Ensure provider state (counters, cooldowns, throttles) is cleanly isolated for every test."""
     reset_provider_state()
-    yield
-    reset_provider_state()
+    reset_account_local_state()
+    reset_feedback_local_state()
+    runs.reset_local_runs()
+    auth.clear_token_cache()
+
+    os.environ.clear()
+    os.environ.update(env_snapshot)
 
 
 @pytest.fixture(autouse=True)
 def isolate_profile_file():
     """Ensure profile.json on disk is preserved and restored across test cases."""
-    from pathlib import Path
     p = Path("profile.json")
     original = p.read_text(encoding="utf-8") if p.is_file() else None
     yield
@@ -34,15 +65,6 @@ def isolate_profile_file():
         p.write_text(original, encoding="utf-8")
     elif p.is_file():
         p.unlink(missing_ok=True)
-
-
-
-@pytest.fixture(scope="session", autouse=True)
-def cleanup_transient_test_artifacts():
-    """Ensure test artifacts are cleaned up when the pytest session completes."""
-    yield
-    from jobhunt.clean import clean_workspace
-    clean_workspace(dry_run=False)
 
 
 class DummyResponse:

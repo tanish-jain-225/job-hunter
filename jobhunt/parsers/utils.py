@@ -75,7 +75,10 @@ def is_safe_url(url: str) -> bool:
         p = urlparse(url.strip())
         if p.scheme.lower() not in ("http", "https"):
             return False
+        # Check credentials and standard ports
         if p.username is not None or p.password is not None:
+            return False
+        if p.port is not None and p.port not in (80, 443):
             return False
         hostname = p.hostname
         if not hostname:

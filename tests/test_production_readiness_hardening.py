@@ -65,9 +65,9 @@ def test_gemini_provider_thread_safe_explicit_api_key():
                 api_key="candidate-isolated-key",
             )
 
-            # Assert requests.post used the explicit candidate key in params & headers
+            # Assert requests.post used the explicit candidate key in header only (never URL query param)
             kwargs = mock_post.call_args[1]
-            assert kwargs["params"]["key"] == "candidate-isolated-key"
+            assert "params" not in kwargs or "key" not in (kwargs.get("params") or {})
             assert kwargs["headers"]["x-goog-api-key"] == "candidate-isolated-key"
 
             # Assert global environment was never mutated

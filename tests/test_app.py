@@ -310,7 +310,7 @@ def test_api_cache_control_headers(client):
     assert "no-store" in res_stats.headers.get("Cache-Control", "")
     assert "no-cache" in res_stats.headers.get("Cache-Control", "")
     assert res_stats.headers.get("X-Content-Type-Options") == "nosniff"
-    assert res_stats.headers.get("X-Frame-Options") == "SAMEORIGIN"
+    assert res_stats.headers.get("X-Frame-Options") == "DENY"
     assert res_stats.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
 
     res_jobs = client.get("/api/jobs")

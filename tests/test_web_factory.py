@@ -14,11 +14,9 @@ def test_create_app_factory():
     app_instance = create_app()
     assert isinstance(app_instance, Flask)
     assert app_instance.name == "jobhunt.web"
-    # Ensure all 4 blueprints are mounted
-    assert "views" in app_instance.blueprints
-    assert "jobs" in app_instance.blueprints
-    assert "profile" in app_instance.blueprints
-    assert "pipeline" in app_instance.blueprints
+    # Ensure all 6 blueprints are mounted
+    for bp in ("views", "jobs", "profile", "pipeline", "account", "billing"):
+        assert bp in app_instance.blueprints
 
 
 def test_create_app_custom_folders(tmp_path: Path):

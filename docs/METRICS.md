@@ -54,7 +54,7 @@ flowchart LR
 | **Supabase PostgreSQL** | 500 MB DB disk & 50,000 MAU (pauses after **7 days** of zero DB activity) | ~450–620 KB (`300` unapplied cap + `2,000`-hash `seen_archive` + 30d run pruning) | **500 MB DB** | ✅ Paginated `>1,000`-row reads + profile-first `/api/sync` |
 | **GitHub Actions** | Unlimited (Public) / 2,000 mins/mo (Private Free) | Shared ATS crawl + concurrent per-user batching | Public unlimited; cron best-effort | ✅ `360m` ceiling + `JOBHUNT_ATS_DISK_CACHE=1`; 60d inactivity disables scheduled workflows |
 | **Vercel Hobby** | 100 GB bandwidth / Fluid Compute up to `300s` `maxDuration` | Lightweight API + `60s` heartbeat / `45s` cache TTL | Serverless HTTP only | ✅ Crawls offload to GitHub Actions |
-| **ATS Board Crawlers** | Public JSON endpoints (`111` curated boards, `9` engines) | 0 extra per user (single global pass) | Upstream rate limits | ✅ Completely independent of user volume in shared crawl |
+| **ATS Board Crawlers** | Public JSON endpoints (`111` curated boards, `9` engines) | 0 extra per user (single global pass) | Upstream rate limits | ✅ Shared crawl reduces per-user ATS load |
 
 ### A. Primary AI Engine: Google Gemini Flash (`gemini-3.5-flash`)
 * **Default Model**: `gemini-3.5-flash`
@@ -81,7 +81,7 @@ flowchart LR
 * **Schedule**: Daily cron at **`09:55 UTC` (`03:25 PM IST`)** (`55 9 * * *`) on a best-effort shared queue (delayed under peak load; auto-disabled after 60 days without repo activity).
 
 ### E. Quality Assurance & Test Verification
-* **682 automated tests** (**675 unit/integration + 7 Playwright browser E2E**) passing with **0 skipped** (`~91%` statement coverage).
+* **696 automated tests** (**689 unit/integration + 7 Playwright browser E2E**) passing with **0 skipped** (`90.58%` statement coverage).
 * Unified 4-gate pipeline via `python run_tests.py` (Ruff, Mypy across 53 source files, Pytest, Coverage >= 90%).
 * **Python Runtime Matrix**: Declared across Python 3.9, 3.10, 3.11, and 3.12 (`pyproject.toml`).
 
@@ -89,7 +89,7 @@ flowchart LR
 
 ## 4. The Steady-State Storage Equilibrium Model
 
-Traditional databases grow indefinitely over time ($O(N \times T)$), eventually causing disk crashes. Job Hunter uses an **$O(N)$ bounded sliding window**:
+Traditional databases grow continuously over time ($O(N \times T)$). Job Hunter uses an **$O(N)$ bounded sliding window**:
 
 $$\text{Database Storage}(t) = N_{\text{users}} \times \left( M_{\text{active\_jobs}} \times S_{\text{job\_record}} + M_{\text{applied\_jobs}} \times S_{\text{job\_record}} + S_{\text{profile}} \right)$$
 
@@ -108,10 +108,10 @@ Where:
 ```mermaid
 timeline
     title Scaling Thresholds & Action Triggers
-    0 to 300 Users : 100% Free
-                   : Zero-maintenance baseline configuration (1 Gemini Key + 1 Gmail)
-    300 to 500 Users : Add second GEMINI_API_KEY (CSV format) for +1,000,000 daily tokens
-                     : Instant zero-downtime key rotation
+    0 to 300 Users : Free-tier compatible
+                   : Baseline setup (Gemini Key + Gmail SMTP + Supabase Free)
+    300 to 500 Users : Add additional GEMINI_API_KEY (CSV format) across separate projects
+                     : Reduces per-project rate-limit pressure
     500 to 1,000 Users : Gmail 500 Email Cap Hit
                        : Add free Brevo (300/day) or Resend (3,000/mo) SMTP provider
     330 to 500 Users : Supabase 500 MB Comfortable Headroom (300 unapplied cap = ~450 KB/user)

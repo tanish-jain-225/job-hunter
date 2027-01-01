@@ -64,6 +64,9 @@ def live_server():
     original_profile = Path("profile.json").read_text(encoding="utf-8") if Path("profile.json").is_file() else None
     clean_workspace(dry_run=False)
 
+    original_env = {
+        k: os.environ.get(k) for k in ("AUTH_REQUIRED", "SUPABASE_URL", "SUPABASE_ANON_KEY")
+    }
     os.environ["AUTH_REQUIRED"] = "false"
     os.environ["SUPABASE_URL"] = ""
     os.environ["SUPABASE_ANON_KEY"] = ""
@@ -83,6 +86,11 @@ def live_server():
         server.shutdown()
         server.server_close()
         thread.join(timeout=2.0)
+        for k, v in original_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
         clean_workspace(dry_run=False)
         if original_profile is not None:
             Path("profile.json").write_text(original_profile, encoding="utf-8")
@@ -188,7 +196,7 @@ def test_landing_page_unauthenticated_render(playwright_browser, live_server):
 
         # Verify hero elements
         title_text = page.inner_text(".landing-hero-title")
-        assert "Stop sifting through job spam" in title_text
+        assert "Stop sifting through irrelevant job listings" in title_text
 
         # Verify auth tab switching
         page.click("#tab-signup")

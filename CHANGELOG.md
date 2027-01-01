@@ -5,6 +5,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2.2.0] — 2027-01-02
+
+### Security & Dependency Remediation
+- **Dependency Lockfile Refresh (`uv.lock`, `pyproject.toml`)**: Upgraded `uv.lock` (`jobhunt` `1.0.7` → `2.2.0`, `certifi`, `PyJWT`, `anyio`, `pypdf`, `urllib3`, `Werkzeug`, `requests`, `pytest`, plus `redis` & `playwright`) to resolve open Dependabot advisories; removed duplicate `flask-limiter` in `web` extra; set `asyncio_default_fixture_loop_scope = "function"` and `Development Status :: 4 - Beta`.
+- **Auth, Secret & Mass-Assignment Hardening**: Fail-closed token secret in production (`jobhunt/email_providers.py`), removed automatic `service_role` retry on failed user-JWT writes/deletes (`jobhunt/memory.py`), enforced strict writable-field allowlists on `POST /api/profile` & `/api/profile/preferences`, moved `GEMINI_API_KEY` to header-only transport (`jobhunt/providers.py`), required `iss`/`aud` claims on local JWT verify and loaded `.env` in `get_admin_emails()` (`jobhunt/auth.py`), aligned `X-Frame-Options: DENY`, escaped email verification URLs, validated `digest.py` href schemes, parsed `EMAIL_FROM` via `parseaddr()` in `mailer.py` & Brevo, unified SSRF checks (mapped IPv6, DNS, ports 80/443), and scanned full `document.xml` bytes for `<!DOCTYPE`/`<!ENTITY`.
+- **Frontend XSS, SRI & A11y**: Replaced open Shadow DOM digest preview with `<iframe sandbox="" srcdoc="...">` + inline error/retry (`static/js/app.js`), escaped hub chips with `textContent`, pinned `@supabase/supabase-js@2.49.1` with SRI hash (`templates/index.html`), gated `maybeShowAdminPill()` behind active auth session, removed duplicate landing footer, added focus trap/Escape to `#jh-admin-modal`, replaced native `window.prompt()`/`localStorage.clear()` with in-app confirmation modal & scoped cleanup (`static/js/modules/product_v2.js`), added ARIA tablist/avatar semantics, defined 13 missing CSS custom properties, kept High Contrast `:focus-visible` outline, and fixed `@media (max-width: 520px)` cascade order.
+
+### Fixed
+- **Account Deletion (`memory.py`, `account.py`)**: Calls Supabase Auth Admin API (`DELETE /auth/v1/admin/users/{id}`) when `service_role` is configured, deletes `email_suppressions` row, records SHA-256 hash instead of raw deleted email in `audit_events` and optional PostHog `distinct_id`, returns HTTP `502` on remote failure, and purges local archives/caches/runs/feedback/logs.
+- **Webhook Protocols & Billing Safety (`runs.py`, `email_providers.py`, `account.py`, `web/routes/billing.py`)**: Added Upstash QStash HS256 JWT body-hash verification + safe `attempt_count` parsing, Resend/Svix signature verification with replay window, and explicit Razorpay/Stripe activation vs revocation allowlists (`payment.failed`/`past_due` never upgrade plans; DB error returns `500`).
+- **Email Failover (`multi.py`, `email_providers.py`, `pipeline.py`, `cli.py`)**: Preserved `auto` failover (`resend → brevo → smtp`) in batch runs, wrapped provider HTTP/SMTP calls safely, and routed CLI/test sends through `email_providers.send_email()`.
+- **Prefilter, Store & Routes (`prefilter.py`, `store.py`, `multi.py`, `jobs.py`, `pipeline.py`, `llm.py`, `llm_utils.py`, `fetch.py`)**: Removed bare `"in"` / `"get"` false matches, added dict `location_preference` & fixed `is_remote_only`, fixed `Store` rollback & Windows path hashing, prevented `prune_old_jobs()` during `__init__`, removed shared `out/digest.html` writes for auth users, aligned `GH_DISPATCH_TOKEN`/`GITHUB_DAILY_WORKFLOW`/`GITHUB_WORKFLOW_REF`, guarded non-string `job_id`/`company`, fixed JSON literal replacement regex and `"sept"` parsing, stripped CR/LF in follow-up notes, and added unique temp filename in `_save_disk_ats_cache()`.
+- **SQL, CI, Packaging & Docs**: Added local migrations `003_*.sql` and `004_*.sql`, synced dual-safe RLS & `updated_at` triggers in `supabase/schema.sql`, updated `daily.yml`/`ci.yml`/`Makefile`/`Dockerfile.worker`/`MANIFEST.in`/`.env.example`, updated legal pages to disclose Vercel Analytics/Speed Insights, Upstash Redis/QStash, and exact retention/deletion behavior, removed overstated phrasing across docs, and corrected historical note that `.github/dependabot.yml` was removed in favor of manual `uv lock --upgrade` on single `main` branch.
+
+### Verification
+- **Tests & Checks**: **696 passed** (`689` unit/integration + `7` Playwright E2E, `0` skipped), **`90.58%` coverage**, `0` Ruff errors, `0` Mypy errors (`54` source files including `api/`).
+
+---
+
 ## [2.1.0] — 2027-01-02
 
 ### Added & Refined
@@ -399,6 +418,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **9-document docs suite**: SETUP, DEPLOYMENT, ENGINE, DASHBOARD, MULTI_USER, TROUBLESHOOTING, CONTRIBUTING, GUIDE, JOB_HUNT
 - MIT License
 
+[2.2.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.2.0
 [2.1.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.1.0
 [2.0.2]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.2
 [2.0.1]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.1

@@ -11,6 +11,7 @@ Utilizes PostgREST REST API over HTTPS with strict tenant isolation and local ca
 
 from __future__ import annotations
 
+import hashlib
 import os
 import threading
 import time
@@ -38,7 +39,21 @@ _SESSION_LOCK = threading.Lock()
 _PROFILE_CACHE: Dict[str, tuple[Dict[str, Any], float]] = {}
 _JOBS_CACHE: Dict[str, tuple[Dict[str, Dict[str, Any]], float]] = {}
 _CACHE_TTL = 45.0
+_MAX_CACHE_ENTRIES = 500
 _CACHE_LOCK = threading.Lock()
+
+
+def _prune_cache_locked(cache: Dict[str, tuple[Any, float]], now: float | None = None) -> None:
+    if len(cache) < _MAX_CACHE_ENTRIES:
+        return
+    cur = now if now is not None else time.time()
+    expired = [k for k, (_, ts) in cache.items() if cur - ts > _CACHE_TTL]
+    for k in expired:
+        cache.pop(k, None)
+    if len(cache) >= _MAX_CACHE_ENTRIES:
+        oldest = sorted(cache.items(), key=lambda kv: kv[1][1])
+        for k, _ in oldest[: len(cache) - _MAX_CACHE_ENTRIES + 1]:
+            cache.pop(k, None)
 
 
 _PROFILE_JSON_EXTRA_KEYS = (
@@ -712,14 +727,6 @@ class SupabaseMemory:
                 json=payload,
                 timeout=self.timeout,
             )
-            if resp.status_code not in (200, 201, 204) and token and self.service_key:
-                resp = _get_session().post(
-                    endpoint,
-                    headers=self._headers(use_service_key=True),
-                    params={"on_conflict": "user_email,job_id"},
-                    json=payload,
-                    timeout=self.timeout,
-                )
             return resp.status_code in (200, 201, 204)
         except Exception as e:
             print(f"[SupabaseMemory] save_user_job error for {clean_email} ({jid}): {e}")
@@ -789,14 +796,6 @@ class SupabaseMemory:
                     json=chunk,
                     timeout=self.timeout,
                 )
-                if resp.status_code not in (200, 201, 204) and token and self.service_key:
-                    resp = _get_session().post(
-                        endpoint,
-                        headers=self._headers(use_service_key=True),
-                        params={"on_conflict": "user_email,job_id"},
-                        json=chunk,
-                        timeout=self.timeout,
-                    )
                 if resp.status_code in (200, 201, 204):
                     inserted_count += len(chunk)
             except Exception as e:
@@ -836,14 +835,6 @@ class SupabaseMemory:
                 "job_id": f"eq.{job_id.strip()}",
             }
             resp = _get_session().patch(endpoint, headers=headers, params=params, json=payload, timeout=self.timeout)
-            if resp.status_code not in (200, 204) and token and self.service_key:
-                resp = _get_session().patch(
-                    endpoint,
-                    headers=self._headers(use_service_key=True),
-                    params=params,
-                    json=payload,
-                    timeout=self.timeout,
-                )
             return resp.status_code in (200, 204)
         except Exception as e:
             print(f"[SupabaseMemory] set_job_applied error for {clean_email} ({job_id}): {e}")
@@ -884,14 +875,6 @@ class SupabaseMemory:
                 "job_id": f"eq.{job_id.strip()}",
             }
             resp = _get_session().patch(endpoint, headers=headers, params=params, json=payload, timeout=self.timeout)
-            if resp.status_code not in (200, 204) and token and self.service_key:
-                resp = _get_session().patch(
-                    endpoint,
-                    headers=self._headers(use_service_key=True),
-                    params=params,
-                    json=payload,
-                    timeout=self.timeout,
-                )
             return resp.status_code in (200, 204)
         except Exception as e:
             print(f"[SupabaseMemory] set_job_stage error for {clean_email} ({job_id}): {e}")
@@ -925,14 +908,6 @@ class SupabaseMemory:
                 "job_id": f"eq.{job_id.strip()}",
             }
             resp = _get_session().patch(endpoint, headers=headers, params=params, json=payload, timeout=self.timeout)
-            if resp.status_code not in (200, 204) and token and self.service_key:
-                resp = _get_session().patch(
-                    endpoint,
-                    headers=self._headers(use_service_key=True),
-                    params=params,
-                    json=payload,
-                    timeout=self.timeout,
-                )
             return resp.status_code in (200, 204)
         except Exception as e:
             print(f"[SupabaseMemory] set_job_notes error for {clean_email} ({job_id}): {e}")
@@ -959,13 +934,6 @@ class SupabaseMemory:
                 "job_id": f"eq.{job_id.strip()}",
             }
             resp = _get_session().delete(endpoint, headers=headers, params=params, timeout=self.timeout)
-            if resp.status_code not in (200, 204) and token and self.service_key:
-                resp = _get_session().delete(
-                    endpoint,
-                    headers=self._headers(use_service_key=True),
-                    params=params,
-                    timeout=self.timeout,
-                )
             return resp.status_code in (200, 204)
         except Exception as e:
             print(f"[SupabaseMemory] delete_user_job error for {clean_email} ({job_id}): {e}")
@@ -1003,13 +971,6 @@ class SupabaseMemory:
             headers = self._headers(token, use_service_key=use_service_key)
             headers["Prefer"] = "return=minimal"
             resp = _get_session().post(endpoint, headers=headers, json=payload, timeout=self.timeout)
-            if resp.status_code not in (200, 201, 204) and token and self.service_key:
-                resp = _get_session().post(
-                    endpoint,
-                    headers=self._headers(use_service_key=True),
-                    json=payload,
-                    timeout=self.timeout,
-                )
             return resp.status_code in (200, 201, 204)
         except Exception as e:
             print(f"[SupabaseMemory] record_pipeline_run error for {clean_email}: {e}")
@@ -1059,13 +1020,6 @@ class SupabaseMemory:
                 "run_timestamp": f"lt.{cutoff}",
             }
             resp = _get_session().delete(endpoint, headers=headers, params=params, timeout=self.timeout)
-            if resp.status_code not in (200, 204) and token and self.service_key:
-                resp = _get_session().delete(
-                    endpoint,
-                    headers=self._headers(use_service_key=True),
-                    params=params,
-                    timeout=self.timeout,
-                )
             return resp.status_code in (200, 204)
         except Exception as e:
             print(f"[SupabaseMemory] prune_pipeline_runs error for {clean_email}: {e}")
@@ -1075,21 +1029,71 @@ class SupabaseMemory:
     # 4. Product v2 Persistence (Account Lifecycle, Feedback, Catalog, Billing)
     # --------------------------------------------------------------------------
     def delete_user_data(self, email: str, token: Optional[str] = None) -> bool:
-        """Delete a user's profile row (ON DELETE CASCADE removes child records)."""
+        """Delete user profile (cascades child records), suppressions, and Auth record when service key is configured."""
         if not self.is_configured or not email:
             return False
         clean_email = email.lower().strip()
         invalidate_user_cache(clean_email)
+        auth_uid: Optional[str] = None
         try:
+            # 1. Look up auth_user_id before deleting user_profiles so we can revoke Supabase Auth access too.
+            if self.service_key:
+                try:
+                    lookup = _get_session().get(
+                        f"{self.url}/rest/v1/user_profiles",
+                        headers=self._headers(use_service_key=True),
+                        params={"email": f"eq.{clean_email}", "select": "auth_user_id"},
+                        timeout=self.timeout,
+                    )
+                    if lookup.status_code == 200:
+                        rows = lookup.json()
+                        if isinstance(rows, list) and rows and rows[0].get("auth_user_id"):
+                            auth_uid = str(rows[0]["auth_user_id"]).strip()
+                except Exception:
+                    auth_uid = None
+
+            # 2. Delete profile row (ON DELETE CASCADE removes tracked jobs, runs, feedback, subscriptions).
             endpoint = f"{self.url}/rest/v1/user_profiles"
             params = {"email": f"eq.{clean_email}"}
             resp = _get_session().delete(
-                endpoint, headers=self._headers(token, use_service_key=bool(self.service_key)), params=params, timeout=self.timeout
+                endpoint,
+                headers=self._headers(token, use_service_key=bool(self.service_key)),
+                params=params,
+                timeout=self.timeout,
             )
             ok = resp.status_code in (200, 204)
-            if ok:
-                self.record_audit_event("account_deleted", user_email=clean_email, metadata={"source": "api"})
-            return ok
+            if not ok:
+                return False
+
+            # 3. Full erasure: remove any email_suppressions row for this address.
+            if self.service_key:
+                try:
+                    _get_session().delete(
+                        f"{self.url}/rest/v1/email_suppressions",
+                        headers=self._headers(use_service_key=True),
+                        params={"email": f"eq.{clean_email}"},
+                        timeout=self.timeout,
+                    )
+                except Exception:
+                    pass
+
+            # 4. Delete Supabase Auth user via Admin API when service key and UID exist.
+            if self.service_key and auth_uid:
+                try:
+                    auth_resp = _get_session().delete(
+                        f"{self.url}/auth/v1/admin/users/{auth_uid}",
+                        headers=self._headers(use_service_key=True),
+                        timeout=self.timeout,
+                    )
+                    if auth_resp.status_code not in (200, 204, 404):
+                        return False
+                except Exception:
+                    return False
+
+            # 5. Record anonymized audit event (SHA-256 hash only — no raw deleted email retained).
+            email_hash = hashlib.sha256(clean_email.encode("utf-8")).hexdigest()[:24]
+            self.record_audit_event("account_deleted", user_email=f"sha256:{email_hash}", metadata={"source": "api"})
+            return True
         except Exception:
             return False
 

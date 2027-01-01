@@ -47,7 +47,7 @@ Thank you for your interest in contributing to `jobhunt`! This guide covers loca
 ## Running Tests & Quality Checks
 
 ### 1. Test Suite (pytest)
-Run the full unit, integration, and headless Playwright E2E test suite without any network requests or API keys (675 unit/integration tests + 7 Playwright E2E = 682 tests, 0 skipped, ~91% coverage — `python run_tests.py` automatically installs Chromium if missing):
+Run the full unit, integration, and headless Playwright E2E test suite without any network requests or API keys (689 unit/integration tests + 7 Playwright E2E = 696 tests, 0 skipped, 90.58% coverage — `python run_tests.py` automatically installs Chromium if missing):
 ```bash
 pytest
 ```
@@ -80,10 +80,16 @@ jobhunt run --mock --scorer keyword
 jobhunt/
   ├── __init__.py       # Package version & public symbols
   ├── auth.py           # Supabase Auth, JWT verification & @require_auth decorator
+  ├── billing.py        # Optional plan limits, entitlements & Razorpay/Stripe webhook verifiers
+  ├── branding.py       # Env-driven app branding, URLs & GitHub repo auto-detection
+  ├── catalog.py        # Shared normalized catalog, ghost-job warnings & SSRF-safe link checks
   ├── clean.py          # Temporary file and test store cleanup utility
   ├── cli.py            # CLI argument parsing and subcommand dispatcher
   ├── cli_args.py       # Reusable CLI argument parser builders
   ├── digest.py         # Responsive HTML email digest generator
+  ├── docx_parser.py    # Pure-stdlib DOCX resume extractor with zip-bomb & XML entity guards
+  ├── email_providers.py # Pluggable email delivery (resend -> brevo -> smtp -> console) & Svix verification
+  ├── eval.py           # Feedback dataset export & threshold evaluation helpers
   ├── fetch.py          # Job dataclass & unified ATS scraping orchestrator
   ├── llm.py            # Screening, drafting, profile generation & forgiving JSON parser
   ├── llm_utils.py      # Shared LLM serialization and prompt formatting helpers
@@ -92,11 +98,13 @@ jobhunt/
   ├── memory_codec.py   # Candidate profile schema encoding & validation
   ├── mock.py           # Native ATS fixtures for testing & offline dry runs
   ├── multi.py          # Single-pass multi-tenant batch execution engine
+  ├── observability.py  # Optional JSON structured logging, Sentry & PostHog helpers
   ├── parsers/          # Modular ATS parsers (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, BambooHR, Recruitee, Breezy, Pinpoint)
   ├── prefilter.py      # Pre-LLM deterministic title/location/age filtering
   ├── preflight.py      # Diagnostic self-checks (`jobhunt check`)
   ├── providers.py      # Swappable LLM clients (Gemini, Anthropic, Groq, OpenAI-compat, Ollama)
   ├── providers_throttle.py # Multi-key circular rate limiters & pacing
+  ├── runs.py           # Idempotent async run ledger (qstash / github_actions / local) & QStash JWT verifier
   ├── store.py          # seen.json state management & CSV exporter
   ├── store_paths.py    # Path resolution and atomic write helpers
   ├── verify.py         # Live ATS career board auditor
@@ -104,9 +112,11 @@ jobhunt/
       ├── __init__.py   # Application Factory (create_app), error handlers & security headers
       ├── state.py      # Thread-safe pipeline execution state & context resolution
       └── routes/       # Modular Flask Blueprints
-          ├── views.py  # Landing UI, dashboard, health check, logo, auth config
-          ├── jobs.py   # Jobs API, application pipeline stage transitions, custom job additions, CSV export
-          ├── profile.py # Candidate profile, notification settings & Resume Studio PDF/TXT parser
+          ├── account.py # Account export/deletion, email verify, unsubscribe, webhooks, runs & admin overview
+          ├── billing.py # Optional billing status, checkout gate & Razorpay/Stripe webhooks
+          ├── views.py  # Landing UI, dashboard, health check, legal pages, logo, auth config
+          ├── jobs.py   # Jobs API, feedback, link checks, catalog preview, custom job additions, CSV export
+          ├── profile.py # Candidate profile, notification settings & Resume Studio PDF/DOCX/TXT parser
           └── pipeline.py # Trigger run, sync heartbeat, execution history, HTML digest
 ```
 

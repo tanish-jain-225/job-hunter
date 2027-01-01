@@ -59,8 +59,9 @@ def extract_text_from_docx(content: bytes) -> str:
     except zipfile.BadZipFile as exc:
         raise ValueError("The uploaded DOCX file is corrupted.") from exc
 
-    # Reject XML DOCTYPE / entity declarations defensively before parsing
-    if b"<!DOCTYPE" in xml_bytes[:4096].upper() or b"<!ENTITY" in xml_bytes[:4096].upper():
+    # Reject XML DOCTYPE / entity declarations defensively across the entire XML payload
+    upper_xml = xml_bytes.upper()
+    if b"<!DOCTYPE" in upper_xml or b"<!ENTITY" in upper_xml:
         raise ValueError("Unsafe XML declarations detected inside DOCX.")
 
     try:

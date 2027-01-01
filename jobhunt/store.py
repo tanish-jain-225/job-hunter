@@ -219,7 +219,7 @@ class Store:
             if self.use_service_key:
                 load_kwargs["use_service_key"] = True
             remote_jobs = self.memory.load_user_jobs(self.user_email, **load_kwargs)
-            if remote_jobs:
+            if remote_jobs and not self.memory.last_error:
                 # Purge local jobs that are no longer present in Supabase remote store
                 local_keys = set(self.data.keys())
                 remote_keys = set(remote_jobs.keys())
@@ -228,13 +228,16 @@ class Store:
                 # Merge remote jobs with local store
                 for jid, rjob in remote_jobs.items():
                     self.data[jid] = rjob
+            elif remote_jobs and self.memory.last_error:
+                # Partial page: merge without deleting local records not yet fetched
+                for jid, rjob in remote_jobs.items():
+                    self.data[jid] = rjob
             elif not self.memory.last_error:
                 # A successful empty result is authoritative. Never resurrect
                 # stale local jobs after a remote deletion or cold start.
                 self.data.clear()
 
-        # Ensure all stored jobs have valid, sanitized apply URLs
-        changed_urls = False
+        # Ensure all stored jobs have valid, sanitized apply URLs (do not prune in __init__)
         for jid, row in list(self.data.items()):
             current_url = row.get("url", "")
             sanitized = sanitize_job_url(
@@ -246,9 +249,6 @@ class Store:
             )
             if sanitized != current_url:
                 row["url"] = sanitized
-                changed_urls = True
-        if changed_urls:
-            self.save(auto_export=False)
 
     def _load_initial_archive(self, seen_archive: Optional[str]) -> list[str]:
         max_cap = _max_seen_archive_count()
@@ -321,6 +321,7 @@ class Store:
     def record(self, jobs: list[Job], emailed: bool = True) -> bool:
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         new_jobs = []
+        inserted_ids: set[str] = set()
         for j in jobs:
             clean_url = sanitize_job_url(
                 j.url,
@@ -347,8 +348,12 @@ class Store:
                 "salary_range": j.salary or "",
                 "draft": j.draft or {},
             }
-            self.data.setdefault(j.job_id, job_dict)
-            new_jobs.append(job_dict)
+            if j.job_id not in self.data:
+                self.data[j.job_id] = job_dict
+                inserted_ids.add(j.job_id)
+                new_jobs.append(job_dict)
+        if not new_jobs:
+            return True
         self.save()
 
         # Cloud sync to Supabase PostgreSQL memory
@@ -360,10 +365,8 @@ class Store:
                 use_service_key=self.use_service_key,
             )
             if not persisted:
-                for job in new_jobs:
-                    jid = str(job.get("job_id") or "")
-                    if jid:
-                        self.data.pop(jid, None)
+                for jid in inserted_ids:
+                    self.data.pop(jid, None)
                 self.save()
                 return False
         return True
@@ -582,7 +585,7 @@ class Store:
 
         with _CSV_EXPORT_LOCK:
             resolved_path = path
-            if str(path) in ("out/tracker.csv", "tracker.csv") and self.user_email:
+            if Path(path).as_posix() in ("out/tracker.csv", "tracker.csv") and self.user_email:
                 user_hash = hashlib.md5(self.user_email.encode("utf-8")).hexdigest()[:12]
                 resolved_path = f"out/tracker_{user_hash}.csv"
             target_path = get_writable_path(resolved_path)
@@ -657,7 +660,10 @@ class Store:
         if not is_prod and not has_env_limit:
             return
 
-        max_count = int(os.environ.get("MAX_TRACKED_JOBS_COUNT") or 300)
+        try:
+            max_count = int(os.environ.get("MAX_TRACKED_JOBS_COUNT") or 300)
+        except (TypeError, ValueError):
+            max_count = 300
 
         if len(self.data) <= max_count:
             return

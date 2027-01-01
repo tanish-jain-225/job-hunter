@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import html
 import json
 import logging
 import os
@@ -11,12 +13,12 @@ from typing import Any
 
 from flask import Blueprint, jsonify, make_response, request
 
-from ... import cli, email_providers, runs
+from ... import branding, cli, email_providers, runs
 from ...auth import is_admin_email, require_admin, require_auth
-from ...memory import SupabaseMemory
+from ...memory import SupabaseMemory, invalidate_user_cache
 from ...observability import capture_event
 from ...store import Store, get_user_profile_path
-from ..state import enforce_rate_limit, get_current_user_context, get_user_profile
+from ..state import clear_user_pipeline_logs, enforce_rate_limit, get_current_user_context, get_user_profile, set_user_pipeline_state
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +28,10 @@ account_bp = Blueprint("account", __name__)
 _STATE_LOCK = threading.Lock()
 _EMAIL_VERIFIED: dict[str, bool] = {}
 _EMAIL_SUPPRESSIONS: dict[str, str] = {}
+
+
+def _hash_email(email: str) -> str:
+    return hashlib.sha256((email or "").strip().lower().encode("utf-8")).hexdigest()[:24]
 
 
 def is_email_suppressed(email: str) -> bool:
@@ -73,13 +79,19 @@ def api_account_export():
     st = Store(cfg.get("seen_file", "state/seen.json"), user_email=email, token=token)
     user_runs = runs.list_runs(email, limit=100)
 
+    clean = email.lower()
     with _STATE_LOCK:
-        verified = _EMAIL_VERIFIED.get(email.lower(), False)
-        suppressed = email.lower() in _EMAIL_SUPPRESSIONS
+        verified = _EMAIL_VERIFIED.get(clean, False)
+        suppressed = clean in _EMAIL_SUPPRESSIONS
+
+    memory = SupabaseMemory(token=token)
+    if memory.is_configured:
+        if isinstance(profile, dict) and profile.get("notification_email_verified") is True:
+            verified = True
+        suppressed = suppressed or memory.is_email_suppressed(clean)
 
     from .jobs import get_user_feedback_list
 
-    memory = SupabaseMemory(token=token)
     feedback_items = memory.get_job_feedback(email, token=token) if memory.is_configured else []
     if not feedback_items:
         feedback_items = get_user_feedback_list(email)
@@ -101,14 +113,14 @@ def api_account_export():
     resp = make_response(json.dumps(payload, indent=2, default=str))
     resp.headers["Content-Type"] = "application/json; charset=utf-8"
     resp.headers["Content-Disposition"] = 'attachment; filename="job-hunter-export.json"'
-    capture_event("account_exported", email)
+    capture_event("account_exported", _hash_email(email))
     return resp
 
 
 @account_bp.route("/api/account", methods=["DELETE"])
 @require_auth
 def api_account_delete():
-    """Delete authenticated user's profile, tracked jobs, and local cached state."""
+    """Delete authenticated user's profile, tracked jobs, auth record (when service role configured), and local caches."""
     enforce_rate_limit("5 per hour")
     email, token = get_current_user_context()
     if not email:
@@ -127,10 +139,12 @@ def api_account_delete():
             400,
         )
 
+    clean = email.lower()
     cfg = cli._cfg(raise_on_error=False)
     profile_path = get_user_profile_path(cfg.get("profile_file", "profile.json"), email)
     seen_path = get_user_profile_path(cfg.get("seen_file", "state/seen.json"), email)
-    for path in (profile_path, seen_path):
+    archive_path = seen_path.with_name(f"{seen_path.stem}_archive.txt")
+    for path in (profile_path, seen_path, archive_path):
         try:
             if path.is_file():
                 path.unlink()
@@ -144,25 +158,48 @@ def api_account_delete():
             delete_fn = getattr(memory, "delete_user_data", None)
             if callable(delete_fn):
                 remote_deleted = bool(delete_fn(email, token=token))
-            else:
-                memory.upsert_user_profile(
-                    email,
-                    {"name": "", "profile_json": {}, "custom_companies": [], "email_alerts_enabled": False},
-                    token=token,
-                )
-                remote_deleted = True
         except Exception as exc:
-            logger.warning("Remote account deletion warning for %s: %s", email, type(exc).__name__)
+            logger.warning("Remote account deletion error for %s: %s", _hash_email(email), type(exc).__name__)
+            remote_deleted = False
+        if not remote_deleted:
+            return (
+                jsonify(
+                    {
+                        "status": "error",
+                        "message": "Could not complete remote account deletion. Please try again.",
+                        "remote_deleted": False,
+                    }
+                ),
+                502,
+            )
 
+    # Clear all local & in-memory state for this user
+    invalidate_user_cache(clean)
     with _STATE_LOCK:
-        _EMAIL_VERIFIED.pop(email.lower(), None)
-        _EMAIL_SUPPRESSIONS.pop(email.lower(), None)
+        _EMAIL_VERIFIED.pop(clean, None)
+        _EMAIL_SUPPRESSIONS.pop(clean, None)
+    try:
+        runs.delete_user_runs(clean)
+    except Exception:
+        pass
+    try:
+        from .jobs import clear_user_feedback
 
-    capture_event("account_deleted", email)
+        clear_user_feedback(clean)
+    except Exception:
+        pass
+    try:
+        clear_user_pipeline_logs(clean)
+        set_user_pipeline_state(clean, running=False)
+    except Exception:
+        pass
+
+    capture_event("account_deleted", _hash_email(email))
+    app_name = branding.get_app_name()
     return jsonify(
         {
             "status": "success",
-            "message": "Your Job Hunter account data has been deleted.",
+            "message": f"Your {app_name} account data has been deleted.",
             "remote_deleted": remote_deleted,
         }
     )
@@ -177,14 +214,19 @@ def api_email_verify_request():
     if not email:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
 
-    token_str = email_providers.sign_action_token("verify_email", email, ttl_seconds=86400 * 2)
+    app_name = branding.get_app_name()
+    try:
+        token_str = email_providers.sign_action_token("verify_email", email, ttl_seconds=86400 * 2)
+    except RuntimeError as exc:
+        return jsonify({"status": "error", "message": str(exc)}), 500
     verify_url = email_providers.build_verify_url(email) or f"/api/email/verify?token={token_str}"
-    html = (
-        f"<p>Verify your email for Job Hunter daily briefings:</p>"
-        f'<p><a href="{verify_url}">Confirm email address</a></p>'
+    safe_url = html.escape(verify_url, quote=True)
+    body = (
+        f"<p>Verify your email for {html.escape(app_name)} daily briefings:</p>"
+        f'<p><a href="{safe_url}">Confirm email address</a></p>'
         f"<p>This link expires in 48 hours.</p>"
     )
-    ok, detail = email_providers.send_email("Verify your Job Hunter email", html, to_addr=email)
+    ok, detail = email_providers.send_email(f"Verify your {app_name} email", body, to_addr=email)
     return jsonify(
         {
             "status": "success" if ok else "error",
@@ -206,8 +248,8 @@ def api_email_verify_confirm():
     memory = SupabaseMemory()
     if memory.is_configured:
         memory.set_email_verified(email, verified=True)
-        memory.record_audit_event("email_verified", user_email=email)
-    capture_event("email_verified", email)
+        memory.record_audit_event("email_verified", user_email=_hash_email(email))
+    capture_event("email_verified", _hash_email(email))
     return jsonify({"status": "success", "message": "Email verified successfully.", "email": email})
 
 
@@ -223,38 +265,47 @@ def api_unsubscribe():
         return jsonify({"status": "error", "message": "Invalid or expired unsubscribe token."}), 400
 
     record_email_suppression(email, reason="unsubscribe")
-    capture_event("email_unsubscribed", email)
+    capture_event("email_unsubscribed", _hash_email(email))
     if request.method == "GET":
-        html = (
-            "<!doctype html><html><head><title>Unsubscribed — Job Hunter</title></head>"
+        app_name = html.escape(branding.get_app_name())
+        page = (
+            f"<!doctype html><html><head><title>Unsubscribed — {app_name}</title></head>"
             "<body style='font-family:Inter,sans-serif;max-width:520px;margin:80px auto;padding:24px;'>"
             "<h1>You are unsubscribed</h1>"
             "<p>Daily email briefings have been paused for this address. "
             "You can re-enable alerts anytime inside Profile Settings.</p>"
-            "<p><a href='/'>Return to Job Hunter</a></p></body></html>"
+            f"<p><a href='/'>Return to {app_name}</a></p></body></html>"
         )
-        return make_response(html, 200, {"Content-Type": "text/html; charset=utf-8"})
+        return make_response(page, 200, {"Content-Type": "text/html; charset=utf-8"})
     return jsonify({"status": "success", "message": "Unsubscribed successfully.", "email": email})
 
 
 @account_bp.route("/api/webhooks/email", methods=["POST"])
 def api_email_webhook():
-    """Receive bounce/complaint webhooks from Resend/Brevo and suppress affected emails."""
+    """Receive bounce/complaint webhooks from Resend/Svix/Brevo and suppress affected emails."""
     secret = (os.environ.get("EMAIL_WEBHOOK_SECRET") or "").strip()
-    sig = request.headers.get("X-Webhook-Signature") or request.headers.get("Svix-Signature") or ""
+    sig = request.headers.get("Svix-Signature") or request.headers.get("X-Webhook-Signature") or ""
+    svix_id = request.headers.get("Svix-Id") or ""
+    svix_ts = request.headers.get("Svix-Timestamp") or ""
     raw_body = request.get_data() or b""
-    if not secret or not email_providers.verify_email_webhook_signature(raw_body, sig, secret):
+    if not secret or not email_providers.verify_email_webhook_signature(
+        raw_body, sig, secret, svix_id=svix_id, svix_timestamp=svix_ts
+    ):
         return jsonify({"status": "error", "message": "Invalid webhook signature."}), 401
 
     payload: dict[str, Any] = request.get_json(silent=True) or {}
     event_type = str(payload.get("type") or payload.get("event") or "").lower()
-    email = str(payload.get("email") or (payload.get("data") or {}).get("to") or "").strip().lower()
-    if isinstance((payload.get("data") or {}).get("to"), list) and payload["data"]["to"]:
-        email = str(payload["data"]["to"][0]).strip().lower()
+    raw_data_obj = payload.get("data")
+    data_obj: dict[str, Any] = raw_data_obj if isinstance(raw_data_obj, dict) else {}
+    to_val = data_obj.get("to")
+    if isinstance(to_val, list) and to_val:
+        target_email = str(to_val[0]).strip().lower()
+    else:
+        target_email = str(payload.get("email") or to_val or "").strip().lower()
 
-    if email and any(tok in event_type for tok in ("bounce", "complaint", "spam", "unsubscribe")):
-        record_email_suppression(email, reason=event_type[:64], source="webhook")
-        return jsonify({"status": "success", "suppressed": True, "email": email})
+    if target_email and any(tok in event_type for tok in ("bounce", "complaint", "spam", "unsubscribe")):
+        record_email_suppression(target_email, reason=event_type[:64], source="webhook")
+        return jsonify({"status": "success", "suppressed": True, "email": target_email})
     return jsonify({"status": "success", "suppressed": False})
 
 
@@ -266,6 +317,17 @@ def api_create_run():
     email, _ = get_current_user_context()
     if not email:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
+
+    from ... import billing
+
+    if billing.is_billing_enabled():
+        memory = SupabaseMemory()
+        sub = memory.get_user_subscription(email) if memory.is_configured else {}
+        plan = str((sub or {}).get("plan") or "free")
+        recent_count = len(runs.list_runs(email, limit=100))
+        allowed, reason = billing.check_entitlement(plan, "max_daily_runs", recent_count)
+        if not allowed:
+            return jsonify({"status": "error", "message": reason}), 402
 
     idem_key = request.headers.get("Idempotency-Key") or None
     data = request.get_json(silent=True) or {}
@@ -311,7 +373,11 @@ def api_qstash_webhook():
     run_id = str(payload.get("run_id") or "").strip()
     if not run_id:
         return jsonify({"status": "error", "message": "run_id is required."}), 400
-    updated = runs.update_run(run_id, status="running", attempt_count=int(payload.get("attempt_count", 0)) + 1)
+    try:
+        attempt_count = int(payload.get("attempt_count", 0))
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "attempt_count must be an integer."}), 400
+    updated = runs.update_run(run_id, status="running", attempt_count=attempt_count + 1)
     if not updated:
         return jsonify({"status": "error", "message": "Run not found."}), 404
     return jsonify({"status": "success", "run": updated})
@@ -321,7 +387,7 @@ def api_qstash_webhook():
 @require_admin
 def api_admin_overview():
     """Admin-only operational summary restricted to ADMIN_EMAILS."""
-    from ... import billing, branding, email_providers, runs as run_mod
+    from ... import billing, runs as run_mod
     from ...auth import get_admin_emails
 
     is_vercel = os.environ.get("VERCEL") == "1"

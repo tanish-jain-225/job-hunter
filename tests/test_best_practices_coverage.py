@@ -112,16 +112,20 @@ def test_app_api_email_test_missing_target_and_smtp(client, monkeypatch: pytest.
     assert r1.status_code == 400
     assert "No destination email address found" in r1.json["message"]
 
-    # Target email provided but SMTP not configured
+    # Target email provided but no email delivery provider configured
     monkeypatch.setattr("app._get_current_user_context", lambda: ("target@example.com", None))
+    monkeypatch.setenv("EMAIL_PROVIDER", "auto")
+    monkeypatch.setenv("RESEND_API_KEY", "")
+    monkeypatch.setenv("BREVO_API_KEY", "")
     monkeypatch.setenv("SMTP_PASS", "")
     r2 = client.post("/api/email/test")
     assert r2.status_code == 400
-    assert "SMTP is not configured" in r2.json["message"]
+    assert "No email delivery provider" in r2.json["message"]
 
 
 def test_app_api_email_test_delivery_exception(client, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr("app._get_current_user_context", lambda: ("target@example.com", None))
+    monkeypatch.setenv("EMAIL_PROVIDER", "smtp")
     monkeypatch.setenv("SMTP_PASS", "valid-app-password")
     monkeypatch.setattr("jobhunt.mailer.send", MagicMock(side_effect=Exception("Connection refused by SMTP server")))
     r = client.post("/api/email/test")

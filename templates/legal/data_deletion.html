@@ -23,19 +23,21 @@
     <div class="meta">{{ app_name }} · GDPR &amp; India DPDP Friendly</div>
 
     <h2>Export Your Data</h2>
-    <p>Signed-in users can download a complete JSON archive of their profile, tracked jobs, relevance feedback, and pipeline run history anytime from <strong>Settings → Account &amp; Privacy → Export Data</strong> (or <code>GET /api/account/export</code>).</p>
+    <p>Signed-in users can download a JSON archive of their profile, tracked jobs, relevance feedback, and in-process pipeline run history anytime from <strong>Settings → Account &amp; Privacy → Export Data</strong> (or <code>GET /api/account/export</code>).</p>
 
     <h2>Reset Profile Only</h2>
     <p>Click the reset icon inside Profile Settings (<code>POST /api/profile/reset</code>) to wipe resume text, skills, and search preferences while keeping your account.</p>
 
     <h2>Permanently Delete Your Account</h2>
-    <p>Use <strong>Settings → Account &amp; Privacy → Delete Account</strong> and type <code>DELETE</code> to confirm (<code>DELETE /api/account</code> with <code>{"confirm": "DELETE"}</code>). This cascades removal across:</p>
+    <p>Use <strong>Settings → Account &amp; Privacy → Delete Account</strong> and type <code>DELETE</code> to confirm (<code>DELETE /api/account</code> with <code>{"confirm": "DELETE"}</code>). This removes:</p>
     <ul>
-      <li>Your profile, extracted resume text, and notification settings</li>
-      <li>All tracked jobs, notes, and generated application kits</li>
-      <li>All job relevance feedback and pipeline run logs</li>
-      <li>Your Supabase Auth record (when server service credentials are configured)</li>
+      <li>Your profile row, extracted resume text, and notification settings</li>
+      <li>All tracked jobs, notes, and generated application kits (via database cascade)</li>
+      <li>All job relevance feedback, subscriptions, and pipeline run logs (via database cascade)</li>
+      <li>Any email suppression entry recorded for your address</li>
+      <li>Your Supabase Auth user record via the Admin API (when <code>SUPABASE_SERVICE_ROLE_KEY</code> is configured)</li>
     </ul>
+    <p>A non-reversible SHA-256 hash is logged in <code>audit_events</code> solely to record that a deletion completed; your raw email address is not retained. If remote deletion fails, the API returns HTTP <code>502</code> so you can retry.</p>
 
     <h2>Unsubscribe From Emails</h2>
     <p>Every email briefing includes a one-click HTTPS unsubscribe link (RFC 8058). You can also switch to <strong>Dashboard Only</strong> mode anytime inside Settings.</p>

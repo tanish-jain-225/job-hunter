@@ -49,7 +49,7 @@ def add_cache_headers(response):
     """Add security headers and ensure dynamic API responses are never improperly cached."""
     # Standard security headers
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
     if request.is_secure:

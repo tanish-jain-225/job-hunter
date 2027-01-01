@@ -12,12 +12,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.1.0"><img src="https://img.shields.io/badge/Release-v2.1.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 2.1.0"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.2.0"><img src="https://img.shields.io/badge/Release-v2.2.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 2.2.0"></a>
   <a href="https://job-hunter-web-board.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Web%20Dashboard-4f46e5?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo"></a>
   <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><img src="https://img.shields.io/badge/Walkthrough-Product%20Video-059669?style=for-the-badge&logo=googledrive&logoColor=white" alt="Product Walkthrough"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanish-jain-225/job-hunter/ci.yml?branch=main&style=for-the-badge&label=CI&color=success" alt="CI Status"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-682%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/coverage-91%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-696%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/coverage-90.6%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge" alt="License: MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff-black?style=for-the-badge&logo=ruff" alt="Code Style: Ruff"></a>
@@ -27,7 +27,7 @@
 <p align="center">
   <a href="https://job-hunter-web-board.vercel.app"><strong>Explore Web Board &raquo;</strong></a> &bull;
   <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><strong>Product Walkthrough</strong></a> &bull;
-  <a href="RELEASE_NOTES.md"><strong>Release Notes (v2.1.0)</strong></a> &bull;
+  <a href="RELEASE_NOTES.md"><strong>Release Notes (v2.2.0)</strong></a> &bull;
   <a href="docs/ZERO_COST_ENV_SETUP.md"><strong>Zero-Cost Setup</strong></a> &bull;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a> &bull;
   <a href="docs/PRODUCT_ANALYSIS_WALKTHROUGH.md"><strong>Architecture &amp; Benchmarks</strong></a> &bull;
@@ -285,7 +285,7 @@ Verify the installation:
 
 ```bash
 jobhunt --version
-# Output: jobhunt 2.1.0
+# Output: jobhunt 2.2.0
 ```
 
 ---
@@ -500,7 +500,7 @@ The web dashboard is an interactive single-page application built with modern va
 
 ## Cloud Production Deployment (Vercel + Supabase)
 
-For multi-tenant cloud hosting, **Job Hunter** is designed to run 100% free using:
+For multi-tenant cloud hosting, **Job Hunter** is designed for free-tier compatibility (subject to provider quotas) using:
 
 - **Vercel**: Hosts the Flask WSGI web application (`api/index.py`) and static dashboard assets.
 - **Supabase**: Manages user authentication and PostgreSQL storage with Row-Level Security.
@@ -597,7 +597,7 @@ job-hunter/
 │   ├── logo.png              # Canonical brand logo PNG
 │   └── pipeline-flow.svg     # 5-stage automated architecture vector diagram
 ├── jobhunt/                  # Core Python Package (53 source files, 0 Mypy errors)
-│   ├── __init__.py           # Package version (2.1.0) & public exports
+│   ├── __init__.py           # Package version (2.2.0) & public exports
 │   ├── auth.py               # Supabase Auth, JWT verification, session caching & @require_auth
 │   ├── billing.py            # Optional zero-fixed-cost plan entitlements & Razorpay/Stripe webhooks
 │   ├── branding.py           # Env-driven instance ownership & Vercel auto-detection
@@ -668,7 +668,7 @@ job-hunter/
 │   └── migrations/
 │       └── 002_product_v2.sql # Idempotent v1 -> v2 upgrade migration
 ├── scripts/                  # Cross-platform helper launchers (run, apply, test, setup_daily_task)
-├── tests/                    # 40 test files (682 tests: 675 unit/integration + 7 Playwright), ~91% coverage
+├── tests/                    # 41 test files (696 tests: 689 unit/integration + 7 Playwright), 90.58% coverage
 │   ├── conftest.py           # Shared Pytest fixtures & mock configuration
 │   ├── test_app.py           # Web dashboard routes & error handling tests
 │   ├── test_auth.py          # Supabase auth token verification & protected endpoint tests
@@ -682,7 +682,7 @@ job-hunter/
 │   ├── index.py              # Vercel Serverless Function entrypoint (WSGI adapter)
 │   └── requirements.txt      # Pinned serverless dependencies
 ├── .github/
-│   ├── CODEOWNERS            # Sole owner review requirement
+│   ├── CODEOWNERS            # Owner review requirement (equal code owners)
 │   ├── ISSUE_TEMPLATE/       # Bug report & feature request forms
 │   ├── PULL_REQUEST_TEMPLATE.md # PR checklist template
 │   └── workflows/
@@ -717,19 +717,19 @@ job-hunter/
 - **Secret Separation**: The administrative `SUPABASE_SERVICE_ROLE_KEY` is reserved exclusively for the scheduled GitHub Actions worker and is never returned by API routes or included in frontend assets.
 - **Memory-Only Processing**: Uploaded resumes are parsed in-memory; raw binary files are not persisted to disk. Extracted text context is stored within the candidate's account.
 - **Automatic Credential Scrubbing**: Profile updates automatically purge sensitive credentials (`api_key`, `token`, `secret`, `password`) to prevent storage in profiles.
-- **Header + REST Credential Transport**: Google Gemini requests send the API key via `x-goog-api-key` headers alongside standard REST query auth (`params={"key": key}`), while Anthropic/Groq/OpenAI-compatible clients transmit credentials strictly via HTTP headers.
+- **Header-Only Credential Transport**: Google Gemini requests send the API key strictly via the `x-goog-api-key` header (no URL query parameter), and Anthropic/Groq/OpenAI-compatible clients transmit credentials strictly via HTTP headers.
 - **Defensive Prompt Injection Mitigation**: Job descriptions are isolated within `<untrusted_job_description>` XML tags in screening and drafting pipelines, paired with strict system prompt defenses that instruct models to treat job text strictly as data and ignore embedded prompt overrides.
 - **Thread-Safe Key Propagation**: In multi-user setups, candidate-specific API keys are passed directly through function parameters rather than mutating process-level `os.environ["GEMINI_API_KEY"]`, guaranteeing thread safety and eliminating cross-tenant key leakage.
 - **RFC-Compliant Email Deliverability**: Digest emails include standard `Message-ID`, `Date`, `Auto-Submitted: auto-generated`, and `Precedence: bulk` headers alongside clean plain-text alternatives to prevent spam classification.
-- **Cryptographic Reactive Store Versioning**: `get_store_version()` generates deterministic SHA-256 tokens for tamper-proof, zero-refresh multi-tab reactivity and state cache validation.
-- **Production Exception Masking**: Generic error messages are served to API clients in production (`VERCEL=1` / `FLASK_ENV=production`), completely suppressing stack traces and system internals.
+- **Deterministic Reactive Store Versioning**: `get_store_version()` generates deterministic SHA-256 change-detection tokens for multi-tab reactivity and state cache validation.
+- **Production Exception Masking**: Generic error messages are served to API clients in production (`VERCEL=1` / `FLASK_ENV=production`), suppressing stack traces.
 - **No Automated Submissions**: The engine drafts materials and generates direct links, leaving actual job application submission in the hands of the candidate.
 
 ---
 
 ## Automated Test Suite & Quality Verification
 
-Run the **all-in-one unified verification pipeline** locally (**682 automated tests: 675 unit/integration + 7 Playwright**, `~91%` coverage) in **one single command**:
+Run the **all-in-one unified verification pipeline** locally (**696 automated tests: 689 unit/integration + 7 Playwright**, `90.58%` coverage) in **one single command**:
 
 ```bash
 # Unified Pipeline: Runs Ruff Linting + Mypy Static Typing + Full Pytest Suite + Code Coverage in one command:
@@ -768,9 +768,9 @@ python run_tests.py -k "resume"
 | Verification Gate                | Command                               | Expected Result                                          |  Status  |
 | -------------------------------- | ------------------------------------- | -------------------------------------------------------- | :------: |
 | **1. Unified Verification**      | `python run_tests.py`                 | **All 4 gates pass** (Ruff, Mypy, Pytest, Coverage)      | Verified |
-| **2. Static Type Checker**       | `python run_tests.py --mypy-only`     | Zero type errors across all 53 source files              | Verified |
+| **2. Static Type Checker**       | `python run_tests.py --mypy-only`     | Zero type errors across all 54 source files              | Verified |
 | **3. Code Style & Linter**       | `python run_tests.py --ruff-only`     | All checks passed (0 errors)                             | Verified |
-| **4. Full Automated Test Suite** | `python run_tests.py --tests-only`    | **682 passed tests** with 0 skipped, ~91% coverage       | Verified |
+| **4. Full Automated Test Suite** | `python run_tests.py --tests-only`    | **696 passed tests** with 0 skipped, 90.58% coverage     | Verified |
 | **5. Offline Smoke Test**        | `jobhunt run --mock --scorer keyword` | Scans 11 mock jobs, writes `out/digest.html`             | Verified |
 | **6. Live ATS Board Auditor**    | `jobhunt verify --workers 10`         | Verifies live HTTP connectivity across `companies.yaml`  | Verified |
 | **7. Live Gemini Screening**     | `jobhunt run --strict-llm`            | Screens top live postings with Google Gemini 3.5 Flash   | Verified |
@@ -785,7 +785,7 @@ The repository includes a comprehensive 20-document technical documentation suit
 - **[Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)**: System architecture, external market benchmarks, and real infrastructure constraints.
 - **[Zero-Cost Setup Guide](docs/ZERO_COST_ENV_SETUP.md)**: Tiered `$0/month` onboarding from zero-`.env` local mode to full Vercel/Supabase/Resend/Upstash stack.
 - **[Setup Guide](docs/SETUP.md)**: Detailed step-by-step local installation and cloud setup instructions.
-- **[Deployment Guide](docs/DEPLOYMENT.md)**: 100% Free Production Cloud Deployment on Vercel and Supabase.
+- **[Deployment Guide](docs/DEPLOYMENT.md)**: Free-tier cloud deployment on Vercel and Supabase.
 - **[User Guide](docs/GUIDE.md)**: Personal utility workflows, daily routines, and configuration recipes.
 - **[REST API Reference](docs/API.md)**: Complete endpoint specifications, request formats, and response codes.
 - **[Architecture Overview](docs/ARCHITECTURE.md)**: Component diagrams, state machines, and lifecycle workflows.

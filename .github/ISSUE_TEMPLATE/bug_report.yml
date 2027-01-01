@@ -37,4 +37,4 @@ body:
     id: version
     attributes:
       label: Version / Commit
-      placeholder: e.g. v2.0.1
+      placeholder: e.g. v2.2.0

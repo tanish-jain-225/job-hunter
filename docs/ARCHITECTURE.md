@@ -18,7 +18,7 @@ Welcome to the **Job Hunter** developer architecture and onboarding guide. This 
 3. **Resilient Multi-Tier AI Provider Strategy**: Google Gemini 3.5 Flash is the default intelligence engine with circular multi-key CSV rotation, per-key AIMD adaptive throttling (`5.0s` / `12 RPM` baseline ramping down to `0.05s` on paid tiers), and dynamic fallback cascades to `gemini-flash-latest` and `gemini-flash-lite-latest`.
 4. **Responsive Fluid Layout**: The frontend uses responsive Flexbox-based styling and mobile breakpoints for compact viewports.
 5. **Multi-Tenant Security by Default**: PostgreSQL Row-Level Security and authenticated route guards protect tenant data. The current database key is normalized email; immutable user-ID tenancy remains a hardening task.
-6. **Resilient Session & Offline Token Architecture**: The backend supports sub-millisecond offline HMAC-SHA256 signature verification via `SUPABASE_JWT_SECRET` with zero external network hops, immune to rate limits. The frontend client pairs this with proactive token refresh (<90s expiry) and automatic silent 401 retry.
+6. **Resilient Session & Offline Token Architecture**: Supports local HMAC-SHA256 signature verification via `SUPABASE_JWT_SECRET` (with required `iss`/`aud` claims) plus proactive frontend token refresh (<90s expiry) and silent 401 retry.
 
 ---
 
@@ -80,7 +80,7 @@ flowchart TD
 ```text
 job-hunter/
 ├── CHANGELOG.md                 # Universal release history and notable changes
-├── RELEASE_NOTES.md             # Detailed feature release notes (v2.0.2)
+├── RELEASE_NOTES.md             # Detailed feature release notes (v2.2.0)
 ├── SECURITY.md                  # Vulnerability reporting, security scope, and hardening architecture
 ├── README.md                    # Project homepage, live badges, and architectural overview
 ├── assets/                          # Canonical brand identity assets & diagrams
@@ -108,12 +108,18 @@ job-hunter/
 │   ├── SETUP.md                 # Step-by-step installation and configuration guide
 │   └── TROUBLESHOOTING.md       # Diagnostic guide for common errors and rate limits
 ├── jobhunt/                     # Core Python Package (0 Mypy errors across all source files)
-│   ├── __init__.py              # Package exports and version metadata (__version__ = "2.0.2")
+│   ├── __init__.py              # Package exports and version metadata (__version__ = "2.2.0")
 │   ├── auth.py                  # Supabase Auth, offline HMAC token verification (SUPABASE_JWT_SECRET), and @require_auth decorator
+│   ├── billing.py               # Optional plan limits, entitlements, and Razorpay/Stripe webhook verifiers
+│   ├── branding.py              # Env-driven app branding, URLs, and GitHub repo auto-detection
+│   ├── catalog.py               # Normalized shared job catalog, ghost-job warnings, and SSRF-safe link checks
 │   ├── clean.py                 # CLI tool for safely purging test fixtures and transient stores
-│   ├── cli.py                   # Command-line interface dispatcher (run, multi-run, check, applied, stats, profile, web, verify, clean)
+│   ├── cli.py                   # Command-line interface dispatcher (run, multi-run, check, applied, stats, profile, web, verify, clean, eval)
 │   ├── cli_args.py              # CLI argument parser builder utilities
 │   ├── digest.py                # Responsive HTML email digest builder with inline CSS and logo guard
+│   ├── docx_parser.py           # Pure-stdlib DOCX resume parser with zip-bomb and XML entity guards
+│   ├── email_providers.py       # Pluggable email delivery (resend -> brevo -> smtp -> console), RFC 8058 & Svix verification
+│   ├── eval.py                  # Feedback dataset export and threshold evaluation CLI helpers
 │   ├── fetch.py                 # Job dataclass and unified ATS scraping orchestrator
 │   ├── llm.py                   # Candidate screening, kit drafting prompts, and resilient JSON parsers
 │   ├── llm_utils.py             # Grounded timeline YoE, canonical skills, role synthesis & name sanitization
@@ -122,6 +128,7 @@ job-hunter/
 │   ├── memory_codec.py          # Candidate profile schema encoding & validation
 │   ├── mock.py                  # Offline mock ATS fixtures for zero-network testing
 │   ├── multi.py                 # Single-pass multi-tenant batch crawler and dispatcher
+│   ├── observability.py         # Optional JSON structured logging, Sentry, and PostHog event helpers
 │   ├── parsers/                 # Dedicated modular ATS parser implementations (9 ATS engines)
 │   │   ├── __init__.py          # Central parser registry & discovery
 │   │   ├── ashby.py             # Ashby JSON API parser
@@ -141,6 +148,7 @@ job-hunter/
 │   ├── preflight.py             # Diagnostic preflight self-checks (`jobhunt check`)
 │   ├── providers.py             # Strategy pattern LLM clients (Gemini, Claude, Groq, Ollama)
 │   ├── providers_throttle.py    # Adaptive token pacing & circular multi-key rate limiters
+│   ├── runs.py                  # Idempotent async run ledger (qstash / github_actions / local) & QStash JWT verifier
 │   ├── store.py                 # Local JSON state store with sliding window pruning, file locks & CSV export
 │   ├── store_paths.py           # Cross-platform state store path resolvers & atomic swap helpers
 │   ├── verify.py                # Live ATS endpoint auditor CLI tool
@@ -148,20 +156,26 @@ job-hunter/
 │       ├── __init__.py          # Application Factory (create_app), error handlers, and security headers
 │       ├── state.py             # Circular SSE streaming log buffers and process state
 │       └── routes/              # Modular Flask Blueprints
-│           ├── views.py         # Landing view, dashboard shell, health checks, logo, and favicon
-│           ├── jobs.py          # Jobs API, application stage transitions, custom ATS boards, CSV export
-│           ├── profile.py       # Profile CRUD, notification settings, Resume Studio upload
+│           ├── account.py       # Account export/deletion, email verify, unsubscribe, webhooks, runs & admin overview
+│           ├── billing.py       # Optional billing status, checkout gate & Razorpay/Stripe webhooks
+│           ├── views.py         # Landing view, dashboard shell, health checks, legal pages, logo & favicon
+│           ├── jobs.py          # Jobs API, feedback, link checks, catalog preview, custom boards & CSV export
+│           ├── profile.py       # Profile CRUD, notification settings, Resume Studio (PDF/DOCX/TXT)
 │           └── pipeline.py      # Live on-demand pipeline runner, sync heartbeat, and SSE stream
 ├── static/                      # Frontend Assets
 │   ├── css/
-│   │   └── style.css            # 12-section pure Flexbox executive light mode design system
+│   │   └── style.css            # Responsive pure Flexbox light mode design system
 │   └── js/
-│       └── app.js               # SPA client controller, 60s idle-aware sync, proactive token refresh & 401 retry, job board pagination
+│       ├── app.js               # SPA client controller, sync, token refresh & job board pagination
+│       └── modules/
+│           └── product_v2.js    # Legal footer, feedback/export/deletion modals & admin overview modal
 ├── supabase/                    # Database Architecture
-│   ├── schema.sql               # Atomic PostgreSQL schema: tables, indexes, cascading FKs, and RLS policies
+│   ├── schema.sql               # Atomic PostgreSQL schema: 9 tables, dual-safe RLS, triggers & indexes
+│   ├── migrations/              # Ordered SQL migrations (002, 003, 004)
 │   └── teardown.sql             # Atomic, cascade-safe database reset and migration teardown script
 ├── templates/                   # Jinja2 HTML Templates
-│   ├── index.html               # Main shell template with modern favicon tags and font preloads
+│   ├── index.html               # Main shell template with favicon tags, font preloads & pinned Supabase SDK
+│   ├── legal/                   # Privacy, Terms & Data Deletion pages
 │   └── partials/                # Modular UI partials
 │       ├── add_company.html     # Custom ATS board ingestion modal (+ Add Board)
 │       ├── add_job.html         # Manual job opportunity entry modal
@@ -171,7 +185,7 @@ job-hunter/
 │       ├── navbar.html          # Navigation header, brand mark, and user context pill
 │       ├── onboarding.html      # Legacy setup stub maintained for DOM backwards compatibility (wizard removed)
 │       └── profile_settings.html # 3-step settings modal: (1) Resume & automatic AI extraction, (2) Criteria review, (3) Alerts & Save
-├── tests/                       # Automated Test Suite (682 passing tests: 675 unit/integration + 7 Playwright E2E, ~91% coverage)
+├── tests/                       # Automated Test Suite (696 passing tests: 689 unit/integration + 7 Playwright E2E, 90.58% coverage)
 │   ├── conftest.py              # Pytest fixtures, mock state, and thread-safe provider reset
 │   ├── test_production_readiness_hardening.py # Thread-safe API keys, prompt isolation, alias caching, mailer RFC headers
 │   ├── test_coverage_90_perfection.py # Strict >=90% line coverage enforcement & edge case hardening

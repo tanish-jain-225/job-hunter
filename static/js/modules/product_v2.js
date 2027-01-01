@@ -15,8 +15,61 @@
     }
   }
 
+  function hasActiveAuthSession() {
+    try {
+      if (window.appState && (window.appState.user || window.appState.session)) {
+        return true;
+      }
+      if (window.localStorage) {
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i) || "";
+          if (k.indexOf("sb-") === 0 && k.indexOf("-auth-token") !== -1) {
+            const raw = window.localStorage.getItem(k);
+            if (raw && raw.indexOf("access_token") !== -1) return true;
+          }
+        }
+      }
+    } catch (_e) {
+      // ignore storage errors
+    }
+    return false;
+  }
+
+  function clearJobHuntLocalStorage() {
+    try {
+      if (!window.localStorage) return;
+      const toRemove = [];
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const k = window.localStorage.key(i) || "";
+        if (k.indexOf("jobhunt") === 0 || k.indexOf("jh_") === 0 || k.indexOf("sb-") === 0) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach(function (k) {
+        window.localStorage.removeItem(k);
+      });
+    } catch (_e) {
+      // ignore storage errors
+    }
+  }
+
+  function isLandingFooterVisible() {
+    const lf = document.querySelector(".landing-footer");
+    if (!lf) return false;
+    const style = window.getComputedStyle(lf);
+    return style.display !== "none" && style.visibility !== "hidden" && lf.offsetParent !== null;
+  }
+
   function ensureLegalFooter() {
-    if (document.getElementById("jh-legal-footer")) return;
+    const existing = document.getElementById("jh-legal-footer");
+    if (isLandingFooterVisible()) {
+      if (existing) existing.style.display = "none";
+      return;
+    }
+    if (existing) {
+      existing.style.display = "flex";
+      return;
+    }
     const footer = document.createElement("footer");
     footer.id = "jh-legal-footer";
     footer.setAttribute("aria-label", "Legal and product links");
@@ -51,6 +104,102 @@
       footer.appendChild(a);
     });
     document.body.appendChild(footer);
+  }
+
+  function showDeleteConfirmModal(appName) {
+    return new Promise(function (resolve) {
+      const existing = document.getElementById("jh-delete-modal");
+      if (existing) existing.remove();
+      const prevFocus = document.activeElement;
+
+      const overlay = document.createElement("div");
+      overlay.id = "jh-delete-modal";
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-label", "Confirm account deletion");
+      overlay.style.cssText =
+        "position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,0.55);" +
+        "display:flex;align-items:center;justify-content:center;padding:16px;";
+
+      const card = document.createElement("div");
+      card.style.cssText =
+        "width:100%;max-width:440px;background:#fff;color:#0f172a;border-radius:14px;" +
+        "padding:22px 24px;box-shadow:0 24px 60px rgba(15,23,42,0.22);font-family:Inter,sans-serif;";
+
+      const title = document.createElement("h3");
+      title.textContent = "Delete " + appName + " Account?";
+      title.style.cssText = "margin:0 0 8px;font-size:18px;";
+
+      const desc = document.createElement("p");
+      desc.textContent = "This permanently deletes your profile, tracked jobs, feedback, and login record. Type DELETE to confirm.";
+      desc.style.cssText = "margin:0 0 12px;font-size:13.5px;color:#475569;line-height:1.5;";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = "DELETE";
+      input.setAttribute("aria-label", "Type DELETE to confirm");
+      input.style.cssText =
+        "width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #cbd5e1;" +
+        "border-radius:8px;font-size:14px;margin-bottom:14px;";
+
+      const actions = document.createElement("div");
+      actions.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.textContent = "Cancel";
+      cancelBtn.style.cssText =
+        "padding:8px 14px;border:1px solid #cbd5e1;background:#fff;color:#334155;" +
+        "border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;";
+
+      const confirmBtn = document.createElement("button");
+      confirmBtn.type = "button";
+      confirmBtn.textContent = "Delete Permanently";
+      confirmBtn.disabled = true;
+      confirmBtn.style.cssText =
+        "padding:8px 14px;border:0;background:#dc2626;color:#fff;" +
+        "border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;opacity:0.5;";
+
+      function close(result) {
+        overlay.remove();
+        document.removeEventListener("keydown", onKey);
+        if (prevFocus && typeof prevFocus.focus === "function") prevFocus.focus();
+        resolve(result);
+      }
+
+      function onKey(evt) {
+        if (evt.key === "Escape") {
+          evt.preventDefault();
+          close(false);
+        }
+      }
+
+      input.addEventListener("input", function () {
+        const ready = input.value.trim() === "DELETE";
+        confirmBtn.disabled = !ready;
+        confirmBtn.style.opacity = ready ? "1" : "0.5";
+      });
+      cancelBtn.addEventListener("click", function () {
+        close(false);
+      });
+      confirmBtn.addEventListener("click", function () {
+        if (input.value.trim() === "DELETE") close(true);
+      });
+      overlay.addEventListener("click", function (evt) {
+        if (evt.target === overlay) close(false);
+      });
+      document.addEventListener("keydown", onKey);
+
+      actions.appendChild(cancelBtn);
+      actions.appendChild(confirmBtn);
+      card.appendChild(title);
+      card.appendChild(desc);
+      card.appendChild(input);
+      card.appendChild(actions);
+      overlay.appendChild(card);
+      document.body.appendChild(overlay);
+      input.focus();
+    });
   }
 
   window.JobHunterV2 = {
@@ -118,8 +267,8 @@
 
     deleteAccountData: async function () {
       const appName = (document.body && document.body.getAttribute("data-jh-app-name")) || "this app";
-      const typed = window.prompt("Type DELETE to permanently delete your " + appName + " profile & tracked jobs:");
-      if (typed !== "DELETE") return false;
+      const confirmed = await showDeleteConfirmModal(appName);
+      if (!confirmed) return false;
       try {
         const resp = await safeFetch("/api/account", {
           method: "DELETE",
@@ -129,11 +278,7 @@
         const data = await resp.json();
         if (resp.ok && data.status === "success") {
           showMsg("Your account data has been deleted.", "success");
-          try {
-            window.localStorage.clear();
-          } catch (_e) {
-            // ignore storage errors
-          }
+          clearJobHuntLocalStorage();
           window.setTimeout(function () {
             window.location.href = "/";
           }, 900);
@@ -189,6 +334,7 @@
   function renderAdminModal(data) {
     const existing = document.getElementById("jh-admin-modal");
     if (existing) existing.remove();
+    const prevFocus = document.activeElement;
     const overlay = document.createElement("div");
     overlay.id = "jh-admin-modal";
     overlay.setAttribute("role", "dialog");
@@ -211,9 +357,33 @@
     closeBtn.textContent = "×";
     closeBtn.setAttribute("aria-label", "Close admin overview");
     closeBtn.style.cssText = "border:0;background:transparent;font-size:22px;cursor:pointer;color:#64748b;";
-    closeBtn.addEventListener("click", function () {
+
+    function closeAdmin() {
       overlay.remove();
-    });
+      document.removeEventListener("keydown", onKeydown);
+      if (prevFocus && typeof prevFocus.focus === "function") prevFocus.focus();
+    }
+
+    function onKeydown(evt) {
+      if (evt.key === "Escape") {
+        evt.preventDefault();
+        closeAdmin();
+      } else if (evt.key === "Tab") {
+        const focusables = card.querySelectorAll("button, a, input, select, textarea, [tabindex]:not([tabindex='-1'])");
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (evt.shiftKey && document.activeElement === first) {
+          evt.preventDefault();
+          last.focus();
+        } else if (!evt.shiftKey && document.activeElement === last) {
+          evt.preventDefault();
+          first.focus();
+        }
+      }
+    }
+
+    closeBtn.addEventListener("click", closeAdmin);
     hdr.appendChild(title);
     hdr.appendChild(closeBtn);
     card.appendChild(hdr);
@@ -248,19 +418,24 @@
       card.appendChild(row);
     });
     overlay.addEventListener("click", function (evt) {
-      if (evt.target === overlay) overlay.remove();
+      if (evt.target === overlay) closeAdmin();
     });
+    document.addEventListener("keydown", onKeydown);
     overlay.appendChild(card);
     document.body.appendChild(overlay);
+    closeBtn.focus();
   }
 
   async function maybeShowAdminPill() {
     if (document.getElementById("jh-admin-pill")) return;
+    // Skip unauthenticated visitors to avoid unnecessary 401 calls on the landing page.
+    if (!hasActiveAuthSession()) return;
     try {
       const resp = await safeFetch("/api/auth/user");
       if (!resp.ok) return;
       const data = await resp.json();
       if (!data || !data.user || data.user.is_admin !== true) return;
+      ensureLegalFooter();
       const footer = document.getElementById("jh-legal-footer");
       if (!footer) return;
       const dot = document.createElement("span");

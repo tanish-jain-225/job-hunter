@@ -528,7 +528,6 @@ class GeminiProvider(Provider):
                 try:
                     r = requests.post(
                         url,
-                        params={"key": key},
                         headers={"x-goog-api-key": key},
                         json=req_body,
                         timeout=_request_timeout(),
@@ -543,7 +542,6 @@ class GeminiProvider(Provider):
                         req_body = body
                         r = requests.post(
                             url,
-                            params={"key": key},
                             headers={"x-goog-api-key": key},
                             json=req_body,
                             timeout=_request_timeout(),

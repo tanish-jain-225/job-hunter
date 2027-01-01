@@ -17,8 +17,7 @@ identity guarantees, not extra steps required for the current deployment.
   authenticated email. The scheduled workflow is the only all-user batch path.
 - Cookie-authenticated mutations require matching same-origin `Origin` or
   `Referer` metadata.
-- Resume upload behavior is now consistent: PDF and TXT are supported; DOCX is
-  not advertised or silently decoded as text.
+- Resume upload supports PDF, DOCX, and TXT parsed in memory (DOCX uses stdlib ZIP/XML extraction with zip-bomb and DOCTYPE/ENTITY guards).
 - Offline HMAC token verification (`SUPABASE_JWT_SECRET`) and resilient client-side session auto-refresh lifecycle prevent false-positive session drops on Vercel.
 - Thread-safe candidate API key propagation prevents cross-tenant secret leakage across concurrent requests without mutating `os.environ`.
 - Defensive prompt injection XML isolation (`<untrusted_job_description>`) with active closing tag stripping ensures candidate screening and drafting cannot be hijacked by adversarial job descriptions.
@@ -27,7 +26,7 @@ identity guarantees, not extra steps required for the current deployment.
 - Multi-currency salary regex extraction (`₹X-Y LPA`, `₹Xk/mo`, USD/EUR) and enterprise ATS pagination (SmartRecruiters offset up to 500, Workable cursor up to 500) ensure rich compensation data and complete listing coverage.
 - Dynamic asset hashing (`asset_hash`) ensures instant cache-busting of CSS and JS on production deployments.
 - Ephemeral Vercel serverless worker state automatically hydrates from Supabase `user_pipeline_runs`.
-- Regression status: 682 tests pass on the current suite (675 unit/integration + 7 Playwright browser E2E, 0 skipped); strict Mypy typing checks (0 errors across all 53 `jobhunt/` source files), Ruff linter (0 errors), >=90% test coverage (`~91%` achieved), and workflow YAML validation pass.
+- Regression status: 696 tests pass on the current suite (689 unit/integration + 7 Playwright browser E2E, 0 skipped); strict Mypy typing checks (0 errors across all 54 source files in `jobhunt` + `api`), Ruff linter (0 errors), >=90% test coverage (`90.58%` achieved), and workflow YAML validation pass.
 
 ## Current release status
 

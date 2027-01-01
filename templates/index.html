@@ -7,7 +7,7 @@
   
   <!-- Primary Meta Tags & SEO -->
   <meta name="title" content="{{ app_name }} — Autonomous AI Career Intelligence">
-  <meta name="description" content="Autonomous AI career intelligence engine. Crawls 9 major ATS platforms across 111 curated company career boards, scores technical fit with frontier LLMs, and crafts tailored application kits.">
+  <meta name="description" content="Open-source job discovery and application prep platform. Reads 9 public ATS platforms across 111 seed company boards, filters by eligibility rules first, scores unseen matches with configured LLMs, and drafts application kits for human review.">
   <meta name="keywords" content="job search, career intelligence, ATS scout, greenhouse, lever, ashby, AI job hunter, tech jobs India, remote jobs">
   <meta name="author" content="{{ app_name }}">
   <meta name="robots" content="index, follow">
@@ -17,14 +17,14 @@
   <meta property="og:type" content="website">
   {% if app_base_url %}<meta property="og:url" content="{{ app_base_url }}">{% endif %}
   <meta property="og:title" content="{{ app_name }} — Autonomous AI Career Intelligence">
-  <meta property="og:description" content="Stop sifting through job spam. Let AI scout your dream roles across 111 company ATS boards automatically.">
+  <meta property="og:description" content="Filter public ATS job boards by eligibility rules first, score unseen matches with AI, and review tailored application drafts before applying.">
   <meta property="og:image" content="{{ app_base_url ~ '/logo.png' if app_base_url else '/logo.png' }}">
 
   <!-- Twitter -->
   <meta name="twitter:card" content="summary">
   {% if app_base_url %}<meta name="twitter:url" content="{{ app_base_url }}">{% endif %}
   <meta name="twitter:title" content="{{ app_name }} — Autonomous AI Career Intelligence">
-  <meta name="twitter:description" content="Stop sifting through job spam. Let AI scout your dream roles across 111 company ATS boards automatically.">
+  <meta name="twitter:description" content="Filter public ATS job boards by eligibility rules first, score unseen matches with AI, and review tailored application drafts before applying.">
   <meta name="twitter:image" content="{{ app_base_url ~ '/logo.png' if app_base_url else '/logo.png' }}">
 
   <!-- Brand Favicon & Touch Icons -->
@@ -39,8 +39,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   
-  <!-- Supabase JS Client SDK -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Supabase JS Client SDK (pinned with SRI) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js" integrity="sha384-tuevtT+97g9yLeuT/m52ejUJbc0hzsN6MPLiQEccySreiGjrcgk2tMBJR7/l6HGM" crossorigin="anonymous"></script>
   
   <!-- Custom Stylesheet -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ app_version }}&amp;h={{ asset_hash('css/style.css') }}">

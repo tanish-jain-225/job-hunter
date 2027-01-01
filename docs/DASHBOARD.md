@@ -86,7 +86,7 @@ The dashboard is designed as a single-page application with a premium Light Mode
 * An **"On-Demand Pipeline Trigger"** button in the sidebar triggers a live crawl across all configured ATS job boards directly from the web UI. Real-time console logs display progress and stats.
 
 ### 8.  Supabase Authentication & Session Protection
-* Enterprise-grade authentication via **Supabase Auth** protects confidential career intelligence, target match scores, application drafts, and pipeline trigger controls.
+* Row-level-isolated authentication via **Supabase Auth** protects career intelligence, match scores, application drafts, and pipeline trigger controls.
 * All production deployments require authentication for private REST API endpoints, regardless of an accidental `AUTH_REQUIRED=false` setting. Local single-user development may explicitly disable authentication.
 * Authenticated profile data is loaded per user from Supabase, with an isolated user cache used only as a local resilience fallback.
 
@@ -137,11 +137,20 @@ Authorization: Bearer <supabase_access_token>
   {
     "status": "healthy",
     "service": "job-hunter",
-    "version": "2.0.2",
+    "app_name": "Job Hunter",
+    "version": "2.2.0",
     "environment": "local",
+    "mode": "local",
+    "app_base_url": "",
+    "github_repo": "",
     "auth_required": false,
     "memory_connected": true,
     "database_status": "connected",
+    "email_provider": "smtp",
+    "queue_backend": "local",
+    "billing_enabled": false,
+    "rate_limit_backend": "memory",
+    "analytics": "none",
     "llm_default_model": "gemini-3.5-flash",
     "timestamp": 1771587600.0,
     "utc_time": "2026-08-20 12:45:00Z"

@@ -285,7 +285,19 @@ def api_profile():
         existing = memory.get_user_profile(email, token=token) if memory.is_configured else {}
         if not existing:
             existing = {} if memory.is_configured else (get_user_profile(cfg, email, token) or {})
-        merged_profile = {**(existing or {}), **data, "email": email}
+        _ALLOWED_PROFILE_FIELDS = {
+            "name", "title", "current_title", "summary", "profile_text", "resume_text",
+            "phone", "candidate_email", "github", "linkedin", "portfolio", "education",
+            "graduation_year", "experience_years", "years_experience", "experience_level",
+            "skills", "core_skills", "target_keywords", "target_titles", "exclude_keywords",
+            "avoid_roles", "preferred_locations", "location_preference", "job_types",
+            "preferred_sectors", "min_salary_lpa", "current_ctc_lpa", "expected_ctc_lpa",
+            "notice_period", "projects", "experience",
+            "certifications", "languages", "email_notifications_enabled", "email_alerts_enabled",
+            "notification_email", "min_score_notification", "mail_mode",
+        }
+        filtered_data = {k: v for k, v in data.items() if k in _ALLOWED_PROFILE_FIELDS}
+        merged_profile = {**(existing or {}), **filtered_data, "email": email}
 
         # Normalize experience_years and bidirectional alias years_experience
         y_val = data.get("experience_years") if "experience_years" in data else data.get("years_experience")
@@ -387,7 +399,7 @@ def api_profile():
             else:
                 merged_profile["experience_level"] = "5+"
 
-        if "exclude_keywords" not in data and "exclude_keywords" not in existing and not merged_profile.get("exclude_keywords"):
+        if "exclude_keywords" not in data and not (existing or {}).get("exclude_keywords") and not merged_profile.get("exclude_keywords"):
             exp_lvl = merged_profile.get("experience_level")
             if exp_lvl in ("fresher", "0-1"):
                 merged_profile["exclude_keywords"] = ["Director", "VP", "Chief", "Head of", "Principal"]
@@ -957,7 +969,16 @@ def api_profile_preferences():
             existing = memory.get_user_profile(email, token=token) or create_blank_profile(email)
         else:
             existing = get_user_profile(cfg, email, token) or create_blank_profile(email)
-        merged = {**(existing or {}), **data, "email": email}
+        _ALLOWED_PREF_FIELDS = {
+            "experience_level", "notice_period", "job_types", "preferred_sectors",
+            "target_keywords", "target_titles", "exclude_keywords", "avoid_roles",
+            "preferred_locations", "location_preference", "min_salary_lpa",
+            "current_ctc_lpa", "expected_ctc_lpa",
+            "email_notifications_enabled", "email_alerts_enabled", "notification_email",
+            "min_score_notification", "mail_mode",
+        }
+        filtered_pref = {k: v for k, v in data.items() if k in _ALLOWED_PREF_FIELDS}
+        merged = {**(existing or {}), **filtered_pref, "email": email}
         merged.pop("id", None)
         merged["experience_level"] = str(merged.get("experience_level") or "").strip()[:30]
         merged["notice_period"] = str(merged.get("notice_period") or "30_days").strip()[:30]

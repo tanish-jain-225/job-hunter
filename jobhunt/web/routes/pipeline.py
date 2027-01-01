@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from flask import Blueprint, current_app, jsonify, request, send_file
 
-from ... import cli, digest, mailer
+from ... import cli, digest
 from ...auth import require_auth
 from ...fetch import Job
 from ...memory import SupabaseMemory
@@ -539,10 +539,12 @@ def api_digest():
         profile=profile_data,
     )
     html_content = _sanitize_digest_html(html_content)
-    try:
-        digest.write(html_content, digest_file)
-    except Exception:
-        pass
+    # Avoid writing authenticated per-user digests into a shared file on disk.
+    if not email:
+        try:
+            digest.write(html_content, digest_file)
+        except Exception:
+            pass
 
     # Cache this dynamically generated briefing into user profile in Supabase
     if email and memory.is_configured:
@@ -653,12 +655,18 @@ def api_run():
     st = Store(seen_file, user_email=email, token=token, seen_archive=web_archive)
 
     gh_token = (
-        os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or os.environ.get("GITHUB_PAT") or ""
+        os.environ.get("GH_DISPATCH_TOKEN")
+        or os.environ.get("GITHUB_DISPATCH_TOKEN")
+        or os.environ.get("GH_TOKEN")
+        or os.environ.get("GITHUB_TOKEN")
+        or os.environ.get("GITHUB_PAT")
+        or ""
     ).strip()
-    v_owner = os.environ.get("VERCEL_GIT_REPO_OWNER")
-    v_slug = os.environ.get("VERCEL_GIT_REPO_SLUG")
-    v_repo = f"{v_owner}/{v_slug}" if (v_owner and v_slug) else None
-    repo_name = (os.environ.get("GITHUB_REPOSITORY") or v_repo or "").strip()
+    from ...branding import get_github_repo, user_agent
+
+    repo_name = (get_github_repo() or "").strip()
+    workflow_file = (os.environ.get("GITHUB_DAILY_WORKFLOW") or "daily.yml").strip()
+    workflow_ref = (os.environ.get("GITHUB_WORKFLOW_REF") or "main").strip()
 
     # Dispatch a user-scoped worker run. The email comes from the verified session,
     # never from request JSON, so one user cannot select another user's profile.
@@ -692,14 +700,14 @@ def api_run():
         try:
             import requests
 
-            gh_url = f"https://api.github.com/repos/{repo_name}/actions/workflows/daily.yml/dispatches"
+            gh_url = f"https://api.github.com/repos/{repo_name}/actions/workflows/{workflow_file}/dispatches"
             gh_headers = {
                 "Authorization": f"Bearer {gh_token}",
                 "Accept": "application/vnd.github+json",
-                "User-Agent": "Job-Hunter-Web-App",
+                "User-Agent": user_agent("JobHunterWebApp"),
                 "X-GitHub-Api-Version": "2022-11-28",
             }
-            gh_payload = {"ref": "main", "inputs": {"mode": "user", "user_email": email}}
+            gh_payload = {"ref": workflow_ref, "inputs": {"mode": "user", "user_email": email}}
             gh_resp = requests.post(gh_url, json=gh_payload, headers=gh_headers, timeout=8)
             if gh_resp.status_code in (200, 204):
                 _GH_STATUS_CACHE.pop(repo_name, None)
@@ -953,12 +961,20 @@ def api_email_test():
     if not target_email:
         return jsonify({"status": "error", "message": "No destination email address found in profile."}), 400
 
-    smtp_pass = os.environ.get("SMTP_PASS", "")
-    if not smtp_pass or "your-gmail" in smtp_pass or "paste-your" in smtp_pass:
+    from ... import email_providers
+
+    email_provider_name = email_providers.resolve_email_provider()
+    smtp_pass = (os.environ.get("SMTP_PASS") or "").strip()
+    smtp_ready = bool(smtp_pass and "your-gmail" not in smtp_pass and "paste-your" not in smtp_pass)
+    has_delivery = (
+        email_provider_name in ("resend", "brevo")
+        or (email_provider_name == "smtp" and smtp_ready)
+    )
+    if not has_delivery:
         return jsonify(
             {
                 "status": "error",
-                "message": "SMTP is not configured on the server. Please set SMTP_USER and SMTP_PASS in .env",
+                "message": "No email delivery provider is configured. Set RESEND_API_KEY, BREVO_API_KEY, or SMTP credentials in .env.",
             }
         ), 400
 
@@ -997,12 +1013,15 @@ def api_email_test():
     )
 
     try:
-        mailer.send(f"[Test Briefing] {subject}", html_content, to_email=target_email)
+        ok, detail = email_providers.send_email(f"[Test Briefing] {subject}", html_content, to_addr=target_email)
+        if not ok:
+            raise RuntimeError(detail)
         return jsonify(
             {
                 "status": "success",
                 "message": f"Test briefing successfully sent to {target_email}!",
                 "target_email": target_email,
+                "provider": detail,
             }
         )
     except Exception as e:

@@ -3,15 +3,15 @@
     
     <!-- Brand & Live State Indicator -->
     <div class="nav-brand-cluster">
-      <a href="/" class="brand-link" title="Job Hunter Home" style="flex-shrink:0;">
+      <a href="/" class="brand-link" title="{{ app_name }} Home" style="flex-shrink:0;">
         <div class="brand-logo-frame" style="flex-shrink:0;aspect-ratio:1/1;margin-right:12px;">
-          <img src="/logo.png" alt="Job Hunter" id="brand-logo-img" class="brand-logo" style="flex-shrink:0;width:100%;height:100%;aspect-ratio:1/1;object-fit:contain;">
+          <img src="/logo.png" alt="{{ app_name }}" id="brand-logo-img" class="brand-logo" style="flex-shrink:0;width:100%;height:100%;aspect-ratio:1/1;object-fit:contain;">
           <div class="brand-fallback-icon" id="brand-fallback" style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"></circle><line x1="22" y1="12" x2="18" y2="12"></line><line x1="6" y1="12" x2="2" y2="12"></line><line x1="12" y1="6" x2="12" y2="2"></line><line x1="12" y1="22" x2="12" y2="18"></line></svg>
           </div>
         </div>
         <div class="brand-text-block">
-          <span class="brand-title">Job Hunter</span>
+          <span class="brand-title">{{ app_name }}</span>
           <span class="brand-badge">Career Intelligence</span>
         </div>
       </a>
@@ -48,7 +48,7 @@
 
       <!-- User Authentication Status Pill -->
       <div class="user-auth-pill" id="user-auth-pill">
-        <div class="user-avatar" id="user-avatar" title="Candidate Profile Settings" data-action="open-profile-modal">U</div>
+        <div class="user-avatar" id="user-avatar" title="Candidate Profile Settings" data-action="open-profile-modal" role="button" tabindex="0" aria-label="Open Candidate Profile Settings">U</div>
         <div class="user-info-text" data-action="open-profile-modal" role="button" tabindex="0" title="Click to open Candidate Profile & Settings">
           <span class="user-email" id="user-email">user@domain.com</span>
           <span class="user-status-badge">Authenticated</span>

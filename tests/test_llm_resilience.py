@@ -54,8 +54,8 @@ def test_gemini_provider_multi_key_rotation(monkeypatch):
         assert res == '[{"job_id": "test:1", "score": 9.0}]'
         assert mock_post.call_count == 2
         # Check that request rotated to the other key
-        first_call_key = mock_post.call_args_list[0][1].get("params")["key"]
-        second_call_key = mock_post.call_args_list[1][1].get("params")["key"]
+        first_call_key = mock_post.call_args_list[0][1]["headers"]["x-goog-api-key"]
+        second_call_key = mock_post.call_args_list[1][1]["headers"]["x-goog-api-key"]
         assert first_call_key != second_call_key
         assert {first_call_key, second_call_key} == {"key1", "key2"}
 
@@ -151,7 +151,7 @@ def test_gemini_model_first_three_keys_and_scoped_cooldown(monkeypatch):
     calls: list[tuple[str, str]] = []
 
     def fake_post(url, **kwargs):
-        key = kwargs["params"]["key"]
+        key = kwargs["headers"]["x-goog-api-key"]
         calls.append((url, key))
         if "gemini-3.5-flash:generateContent" in url:
             return _gemini_err(429, "Quota exceeded", {"Retry-After": "30"})
@@ -182,7 +182,7 @@ def test_gemini_rotates_keys_on_5xx_network_and_malformed_json(monkeypatch):
     seen_503: list[str] = []
 
     def post_503(url, **kwargs):
-        seen_503.append(kwargs["params"]["key"])
+        seen_503.append(kwargs["headers"]["x-goog-api-key"])
         if len(seen_503) == 1:
             return _gemini_err(503, "High demand")
         return _gemini_ok("ok-503")
@@ -196,7 +196,7 @@ def test_gemini_rotates_keys_on_5xx_network_and_malformed_json(monkeypatch):
     seen_net: list[str] = []
 
     def post_net(url, **kwargs):
-        seen_net.append(kwargs["params"]["key"])
+        seen_net.append(kwargs["headers"]["x-goog-api-key"])
         if len(seen_net) == 1:
             raise requests.Timeout("timed out")
         return _gemini_ok("ok-net")
@@ -210,7 +210,7 @@ def test_gemini_rotates_keys_on_5xx_network_and_malformed_json(monkeypatch):
     seen_json: list[str] = []
 
     def post_bad_json(url, **kwargs):
-        seen_json.append(kwargs["params"]["key"])
+        seen_json.append(kwargs["headers"]["x-goog-api-key"])
         if len(seen_json) == 1:
             bad = MagicMock()
             bad.status_code = 200
@@ -233,7 +233,7 @@ def test_gemini_disables_invalid_key_and_rotates(monkeypatch):
     calls_req2: list[str] = []
 
     def post_req1(url, **kwargs):
-        key = kwargs["params"]["key"]
+        key = kwargs["headers"]["x-goog-api-key"]
         calls_req1.append(key)
         if key == "bad_400":
             return _gemini_err(400, '{"error":{"status":"INVALID_ARGUMENT","message":"API_KEY_INVALID"}}')
@@ -248,7 +248,7 @@ def test_gemini_disables_invalid_key_and_rotates(monkeypatch):
     assert _is_key_disabled("bad_400") or _is_key_disabled("bad_403")
 
     def post_req2(url, **kwargs):
-        calls_req2.append(kwargs["params"]["key"])
+        calls_req2.append(kwargs["headers"]["x-goog-api-key"])
         return _gemini_ok("req2-ok")
 
     with patch("requests.post", side_effect=post_req2), patch("time.sleep"):
@@ -266,7 +266,7 @@ def test_gemini_five_keys_without_four_key_cap(monkeypatch):
     seen: list[str] = []
 
     def post_five(url, **kwargs):
-        seen.append(kwargs["params"]["key"])
+        seen.append(kwargs["headers"]["x-goog-api-key"])
         if len(seen) < 5:
             return _gemini_err(429, "Quota exceeded", {"Retry-After": "15"})
         return _gemini_ok("fifth-ok")

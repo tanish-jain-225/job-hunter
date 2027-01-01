@@ -191,11 +191,13 @@ DROP POLICY IF EXISTS "Allow user to manage own profile" ON public.user_profiles
 CREATE POLICY "Allow user to manage own profile"
     ON public.user_profiles FOR ALL
     USING (
-        lower((select auth.jwt()) ->> 'email') = lower(email) 
+        (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
+        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(email))
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     )
     WITH CHECK (
-        lower((select auth.jwt()) ->> 'email') = lower(email) 
+        (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
+        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(email))
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     );
 
@@ -204,11 +206,13 @@ DROP POLICY IF EXISTS "Allow user to access own tracked jobs" ON public.user_tra
 CREATE POLICY "Allow user to access own tracked jobs"
     ON public.user_tracked_jobs FOR ALL
     USING (
-        lower((select auth.jwt()) ->> 'email') = lower(user_email) 
+        (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
+        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(user_email))
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     )
     WITH CHECK (
-        lower((select auth.jwt()) ->> 'email') = lower(user_email) 
+        (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
+        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(user_email))
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     );
 
@@ -217,11 +221,13 @@ DROP POLICY IF EXISTS "Allow user to access own pipeline runs" ON public.user_pi
 CREATE POLICY "Allow user to access own pipeline runs"
     ON public.user_pipeline_runs FOR ALL
     USING (
-        lower((select auth.jwt()) ->> 'email') = lower(user_email) 
+        (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
+        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(user_email))
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     )
     WITH CHECK (
-        lower((select auth.jwt()) ->> 'email') = lower(user_email) 
+        (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
+        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(user_email))
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     );
 
@@ -297,12 +303,12 @@ CREATE POLICY "Users manage own job feedback"
     ON public.user_job_feedback FOR ALL
     USING (
         (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
-        OR lower((select auth.jwt()) ->> 'email') = lower(user_email)
+        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(user_email))
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     )
     WITH CHECK (
         (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
-        OR lower((select auth.jwt()) ->> 'email') = lower(user_email)
+        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(user_email))
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     );
 
@@ -332,7 +338,7 @@ CREATE POLICY "Users read own subscription"
     ON public.user_subscriptions FOR SELECT
     USING (
         (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
-        OR lower((select auth.jwt()) ->> 'email') = lower(user_email)
+        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(user_email))
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     );
 DROP POLICY IF EXISTS "Users read own usage ledger" ON public.usage_ledger;
@@ -387,9 +393,27 @@ GRANT ALL ON public.user_job_feedback TO authenticated, service_role;
 GRANT SELECT ON public.user_subscriptions, public.usage_ledger TO authenticated;
 GRANT ALL ON public.user_subscriptions, public.usage_ledger, public.email_suppressions, public.audit_events TO service_role;
 
+DROP TRIGGER IF EXISTS set_jobs_updated_at ON public.jobs;
+CREATE TRIGGER set_jobs_updated_at
+    BEFORE UPDATE ON public.jobs
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+DROP TRIGGER IF EXISTS set_user_subscriptions_updated_at ON public.user_subscriptions;
+CREATE TRIGGER set_user_subscriptions_updated_at
+    BEFORE UPDATE ON public.user_subscriptions
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+DROP TRIGGER IF EXISTS set_usage_ledger_updated_at ON public.usage_ledger;
+CREATE TRIGGER set_usage_ledger_updated_at
+    BEFORE UPDATE ON public.usage_ledger
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
 GRANT ALL ON SEQUENCE public.user_tracked_jobs_id_seq TO authenticated, service_role;
 GRANT ALL ON SEQUENCE public.user_pipeline_runs_id_seq TO authenticated, service_role;
-GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
+GRANT ALL ON SEQUENCE public.user_job_feedback_id_seq TO authenticated, service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.usage_ledger_id_seq TO authenticated;
+GRANT ALL ON SEQUENCE public.usage_ledger_id_seq TO service_role;
+GRANT ALL ON SEQUENCE public.audit_events_id_seq TO service_role;
 
 GRANT EXECUTE ON FUNCTION public.handle_updated_at() TO authenticated, service_role;
 

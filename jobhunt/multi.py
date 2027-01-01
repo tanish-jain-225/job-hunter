@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parent.parent
 _BATCH_PROFILE_COLUMNS = (
     "email,name,title,experience_years,experience_level,skills,"
     "target_keywords,exclude_keywords,preferred_locations,job_types,education,"
-    "email_notifications_enabled,notification_email,min_score_notification,"
+    "email_notifications_enabled,notification_email,notification_email_verified,email_suppressed,min_score_notification,"
     "onboarding_completed,min_salary_lpa,preferred_sectors,profile_json,created_at"
 )
 
@@ -323,8 +323,19 @@ def _process_single_user(
                         except TypeError:
                             mailer.send(subject, html_content, to_email=target_email)
                     else:
+                        # Pass provider=None when EMAIL_PROVIDER=auto so send_email() runs full failover.
+                        configured_email_provider = (os.environ.get("EMAIL_PROVIDER") or "auto").strip().lower()
+                        forced_provider = (
+                            active_email_provider
+                            if configured_email_provider in ("resend", "brevo", "smtp", "console")
+                            else None
+                        )
                         ok, detail = email_providers.send_email(
-                            subject, html_content, to_addr=target_email, provider=active_email_provider
+                            subject,
+                            html_content,
+                            to_addr=target_email,
+                            smtp_session=smtp_session if isinstance(smtp_session, mailer.SMTPSession) else None,
+                            provider=forced_provider,
                         )
                         if not ok:
                             raise RuntimeError(detail)
@@ -519,9 +530,13 @@ def run_multi_user_pipeline(
                 synced = memory.upsert_shared_jobs(normalized_catalog)
                 if isinstance(synced, int) and synced > 0:
                     print(f"  Synced {synced} normalized postings to shared Supabase catalog.")
-            cache_path = Path("state/raw_jobs_cache.json")
+            from .store_paths import get_writable_path
+
+            cache_path = get_writable_path("state/raw_jobs_cache.json")
             cache_path.parent.mkdir(parents=True, exist_ok=True)
-            cache_path.write_text(json.dumps(normalized_catalog[:500]), encoding="utf-8")
+            tmp_cache = cache_path.with_name(f"{cache_path.name}.{os.getpid()}.tmp")
+            tmp_cache.write_text(json.dumps(normalized_catalog[:500]), encoding="utf-8")
+            tmp_cache.replace(cache_path)
         except Exception as e:
             print(f"  ! Shared catalog sync notice: {e}")
 

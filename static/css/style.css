@@ -25,6 +25,21 @@
   --border-hover: #cbd5e1;
   --border-active: #818cf8;
 
+  /* Border Radius & Alias Compatibility Tokens */
+  --accent: var(--primary);
+  --accent-light: var(--primary-light);
+  --bg-hover: var(--bg-muted);
+  --border-color: var(--border);
+  --border-light: var(--border-muted);
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --muted: var(--text-muted);
+  --surface: var(--bg-surface);
+  --text: var(--text-body);
+  --text-heading: var(--text-main);
+  --text-primary: var(--text-main);
+  --text-secondary: var(--text-body);
+  --trans-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
   /* Primary Executive Sapphire / Indigo */
   --primary: #4f46e5;
   --primary-hover: #4338ca;
@@ -182,9 +197,9 @@ pre,
     monospace;
 }
 
-/* Focus Outlines */
+/* Focus Outlines (keeps transparent outline for Windows High Contrast mode) */
 :focus-visible {
-  outline: none;
+  outline: 2px solid transparent;
   box-shadow:
     0 0 0 3px var(--primary-glow),
     0 0 0 1px var(--primary);
@@ -3108,6 +3123,23 @@ input:checked + .slider::before {
   }
 }
 
+/* Narrow Tablets / Large Phones (<= 520px) — ordered before <= 480px */
+@media (max-width: 520px) {
+  .wizard-progress-bar {
+    padding: 10px 14px 0;
+  }
+
+  .wizard-step-footer {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .wizard-step-footer .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 /* Small Phones (<= 480px) */
 @media (max-width: 480px) {
   body {
@@ -3386,22 +3418,6 @@ input:checked + .slider::before {
   color: var(--text-body);
   font-weight: 400;
   line-height: 1.5;
-}
-
-@media (max-width: 520px) {
-  .wizard-progress-bar {
-    padding: 10px 14px 0;
-  }
-
-  .wizard-step-footer {
-    flex-direction: column-reverse;
-    gap: 8px;
-  }
-
-  .wizard-step-footer .btn {
-    width: 100%;
-    justify-content: center;
-  }
 }
 
 /* ==============================================================================

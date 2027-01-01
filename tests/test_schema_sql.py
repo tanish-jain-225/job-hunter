@@ -28,7 +28,7 @@ def test_schema_and_teardown_transaction_safety():
 
 
 def test_schema_tables_and_foreign_keys():
-    """schema.sql must create all 3 tables with proper foreign key cascades."""
+    """schema.sql must create all 9 tables with proper foreign key cascades."""
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
 
     expected_tables = [
@@ -125,11 +125,16 @@ def _extract_table_columns(schema_sql: str, table: str) -> set[str]:
         col = stripped.split()[0]
         cols.add(col)
 
-    for alter_col in re.findall(
-        rf"ALTER TABLE public\.{table}\s+ADD COLUMN IF NOT EXISTS\s+([a-zA-Z_][a-zA-Z0-9_]*)",
+    for alter_block in re.findall(
+        rf"ALTER TABLE public\.{table}\s+(.*?);",
         schema_sql,
+        flags=re.DOTALL,
     ):
-        cols.add(alter_col)
+        for alter_col in re.findall(
+            r"ADD COLUMN IF NOT EXISTS\s+([a-zA-Z_][a-zA-Z0-9_]*)",
+            alter_block,
+        ):
+            cols.add(alter_col)
     return cols
 
 

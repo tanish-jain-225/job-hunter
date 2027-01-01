@@ -94,7 +94,9 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APP_NAME: ${{ secrets.APP_NAME }}
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CONTACT_URL: ${{ secrets.CONTACT_URL }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
           SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
           EMAIL_TOKEN_SECRET: ${{ secrets.EMAIL_TOKEN_SECRET }}
@@ -102,6 +104,7 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
           LOG_FORMAT: ${{ secrets.LOG_FORMAT }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
@@ -110,6 +113,8 @@ jobs:
           AUTH_REQUIRED: "false"
           CI: "true"
           MAX_TRACKED_JOBS_COUNT: "${{ secrets.MAX_TRACKED_JOBS_COUNT || '300' }}"
+          MAX_SEEN_ARCHIVE_COUNT: "${{ secrets.MAX_SEEN_ARCHIVE_COUNT || '2000' }}"
+          MAX_DAILY_SEND: "${{ secrets.MAX_DAILY_SEND || '100' }}"
           JOBHUNT_ATS_DISK_CACHE: "1"
           TARGET_USER_EMAIL: ${{ github.event.inputs.user_email }}
         run: |

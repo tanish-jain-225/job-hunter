@@ -2488,7 +2488,7 @@ function updateHubChipsActiveState() {
     const rawCity = chip.getAttribute('data-city') || chip.innerText.replace(/^[+✓]\s*/, '').trim();
     const isActive = currentCities.some(c => c.toLowerCase() === rawCity.toLowerCase());
     chip.classList.toggle('active', isActive);
-    chip.innerHTML = (isActive ? '✓ ' : '+ ') + rawCity;
+    chip.textContent = (isActive ? '✓ ' : '+ ') + rawCity;
   });
 }
 
@@ -3591,15 +3591,38 @@ async function refreshDigest(force = false) {
                .replace(/<td[^>]*>\s*Tracker:\s*<b>.*?<\/b>\s*total seen\s*<\/td>/gis, '')
                .replace(/Tracker:\s*<b>\d+<\/b>\s*total seen/gi, '');
     if (container.tagName === 'IFRAME') {
+      container.setAttribute('sandbox', '');
       container.srcdoc = html;
     } else {
-      if (!digestShadowRoot) {
-        digestShadowRoot = container.shadowRoot || container.attachShadow({ mode: 'open' });
+      let frame = container.querySelector('iframe.digest-sandbox-frame');
+      if (!frame) {
+        container.textContent = '';
+        frame = document.createElement('iframe');
+        frame.className = 'digest-sandbox-frame';
+        frame.setAttribute('sandbox', '');
+        frame.setAttribute('title', 'Executive Career Digest Briefing');
+        frame.style.cssText = 'width:100%;min-height:680px;border:0;background:#fff;border-radius:10px;';
+        container.appendChild(frame);
       }
-      digestShadowRoot.innerHTML = html;
+      frame.srcdoc = html;
     }
   } catch (e) {
     console.warn('Digest preview notice:', e);
+    if (container && container.tagName !== 'IFRAME') {
+      container.textContent = '';
+      const errWrap = document.createElement('div');
+      errWrap.style.cssText = 'padding:28px;text-align:center;color:#475569;font-size:14px;';
+      const msg = document.createElement('p');
+      msg.textContent = 'Could not load the latest digest preview right now.';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'btn btn-secondary btn-sm';
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', () => refreshDigest());
+      errWrap.appendChild(msg);
+      errWrap.appendChild(retry);
+      container.appendChild(errWrap);
+    }
   } finally {
     appState.digestRefreshing = false;
   }
@@ -3714,7 +3737,8 @@ window.addEventListener('pagehide', () => {
 
 // Keyboard Shortcuts: '/' to search, 'Esc' to close modal
 document.addEventListener('keydown', (e) => {
-  const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) || document.activeElement.isContentEditable;
+  const activeEl = document.activeElement;
+  const isTyping = activeEl && (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName) || activeEl.isContentEditable);
   const activeOverlay = _getActiveModalOverlay();
   if (e.key === 'Tab' && activeOverlay) {
     const focusables = _getModalFocusableElements(activeOverlay);
@@ -3754,8 +3778,8 @@ document.addEventListener('keydown', (e) => {
       closeKitModal();
     } else if (document.getElementById('profile-modal')?.classList.contains('active')) {
       closeProfileModal();
-    } else if (document.getElementById('onboarding-modal')?.classList.contains('active')) {
-      closeOnboardingModal(true);
+    } else if (document.getElementById('jh-admin-modal')) {
+      document.getElementById('jh-admin-modal')?.remove();
     } else {
       const searchInput = document.getElementById('tracker-search-input');
       if (searchInput && searchInput.value) {

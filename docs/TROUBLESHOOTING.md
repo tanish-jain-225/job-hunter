@@ -37,8 +37,8 @@ This guide covers solutions to common errors, configurations, and questions enco
   1. **Configure `SUPABASE_JWT_SECRET`**:
      * Open your Supabase Dashboard $\rightarrow$ **Project Settings** $\rightarrow$ **API** $\rightarrow$ **JWT Settings**.
      * Copy the **Legacy JWT Secret** (used to verify HMAC-SHA256 tokens).
-     * Add `SUPABASE_JWT_SECRET=<your-secret>` to your local [`.env`](../.env) and in **Vercel Dashboard $\rightarrow$ Settings $\rightarrow$ Environment Variables**.
-     * *Result*: Verification becomes an instant, local mathematical signature check that executes in $<1$ ms with zero network calls, completely immune to rate limits and external timeouts.
+     * Add `SUPABASE_JWT_SECRET=<your-secret>` to your local `.env` (copied from [`.env.example`](../.env.example)) and in **Vercel Dashboard $\rightarrow$ Settings $\rightarrow$ Environment Variables**.
+     * *Result*: Verification becomes a local HMAC-SHA256 signature check without outbound Supabase Auth roundtrips on cache misses (subject to issuer/audience checks).
   2. **Proactive Refresh & Silent 401 Retries**:
      * Job Hunter's frontend ([`static/js/app.js`](../static/js/app.js)) automatically inspects token expiration (`expires_at`) before every API call, refreshing nearing tokens proactively.
      * If a `401` is ever returned, the client silently invokes `supabaseClient.auth.refreshSession()` and retries the request once before declaring a session expired.
@@ -107,7 +107,7 @@ This guide covers solutions to common errors, configurations, and questions enco
 
 ### Issue: Filter keywords like `"C++"` match unexpected job titles (like `"Frontend React Developer"`) on Python 3.11+
 * **Why it happens:** Python 3.11+ introduced native support for possessive quantifiers (e.g., `++`, `*+`, `?+`, `}+`). If a keyword like `"C++"` is compiled directly as a regular expression, Python 3.11 compiles it successfully as a possessive quantifier of `"C"` (matching `C` one or more times possessively). Because of this, it matches any job title containing a case-insensitive `c` (like `"React"`).
-* **The Solution:** The prefilter compiler in [`jobhunt/prefilter.py`](../jobhunt/prefilter.py) automatically detects and escapes possessive quantifier sequences (`++`, `*+`, `?+`, `}+`) before compiling them, ensuring they are treated as literal strings. Update to `v2.0.2` if you encounter this on an older checkout.
+* **The Solution:** The prefilter compiler in [`jobhunt/prefilter.py`](../jobhunt/prefilter.py) automatically detects and escapes possessive quantifier sequences (`++`, `*+`, `?+`, `}+`) before compiling them, ensuring they are treated as literal strings. Update to `v2.2.0` if you encounter this on an older checkout.
 
 ---
 

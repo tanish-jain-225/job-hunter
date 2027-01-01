@@ -123,9 +123,9 @@ When you open Job Hunter:
 3. Enter your email address and choose a password (minimum 6 characters), then click **Create Account & Start**.
 4. *(Optional: Click "Continue with Google" if Google OAuth is configured).*
 
-### Why Your Data is 100% Private:
-* Every user account is isolated by **PostgreSQL Row-Level Security (RLS)** in Supabase.
-* Your resume text, target search criteria, compensation details, notice period, tracked applications, interview notes, and custom company boards are strictly locked to your account ID. No other user can ever view your job pipeline.
+### How Account Data Is Isolated:
+* Every user account is isolated by **PostgreSQL Row-Level Security (RLS)** in Supabase (standard user requests cannot read other tenants' rows).
+* Scheduled background batch runs use `SUPABASE_SERVICE_ROLE_KEY` exclusively to process opted-in profiles and dispatch briefings.
 
 ---
 
@@ -395,7 +395,7 @@ If you enable daily briefings in **Settings**, Job Hunter sends a clean, respons
 * **Executive Radar Metrics**: Total postings scanned, candidates filtered, and high-match count.
 * **Top Matching Opportunities**: Direct 1-click apply links, match score badges, and why-it-fits summaries.
 * **Inline Outreach Copy**: Preview referral notes and cover letters directly from your smartphone.
-* **Zero Spam Guarantee**: On days when zero roles meet your threshold, a clean zero-match digest confirms the radar ran successfully without cluttering your inbox.
+* **Zero-Match Quiet Briefing**: On days when zero roles meet your threshold, a concise zero-match digest confirms the radar ran successfully.
 
 ---
 
@@ -464,7 +464,7 @@ jobhunt multi-run --user-email candidate@example.com --send
 **A:** No. Job Hunter adheres strictly to the Golden Rule: *Human-in-the-loop authorization*. It scouts, filters, scores, and drafts materials, but you always review and submit the application yourself.
 
 #### Q: How much does Job Hunter cost to use?
-**A:** **$0.00 / month forever**. Google Gemini Flash (`gemini-3.5-flash`) offers generous free daily quotas, Supabase provides free database storage, Vercel hosts the web app for free, and Gmail SMTP provides 500 free daily notification emails.
+**A:** Self-hosting is MIT-licensed with **$0 fixed platform fees** on external free tiers (Google AI Studio, Supabase, Vercel Hobby, Gmail SMTP, Upstash Redis), subject to each provider's published quotas and terms.
 
 #### Q: Can I add companies that aren't in the default list?
 **A:** Yes! Click **+ Add Board** in the tracker toolbar and paste any careers URL from Greenhouse, Lever, Ashby, Workable, SmartRecruiters, BambooHR, Recruitee, Breezy HR, or Pinpoint.

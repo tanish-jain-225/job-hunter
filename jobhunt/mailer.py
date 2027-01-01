@@ -64,7 +64,9 @@ def build_message(subject: str, html_body: str, to_addr: str, from_addr: str) ->
     msg["From"] = safe_from
     msg["To"] = safe_to
     msg["Date"] = email.utils.formatdate(localtime=True)
-    msg["Message-ID"] = email.utils.make_msgid(domain=safe_from.split("@")[-1] if "@" in safe_from else None)
+    _, parsed_from = email.utils.parseaddr(safe_from)
+    msgid_domain = parsed_from.split("@")[-1].strip() if "@" in parsed_from else None
+    msg["Message-ID"] = email.utils.make_msgid(domain=msgid_domain or None)
     msg["Auto-Submitted"] = "auto-generated"
     msg["Precedence"] = "bulk"
     msg["X-Auto-Response-Suppress"] = "All"

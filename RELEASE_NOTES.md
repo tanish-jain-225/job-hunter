@@ -1,15 +1,26 @@
 # 🚀 Release Notes — Job Hunter
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.1.0"><img src="https://img.shields.io/badge/Release-v2.1.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.1.0"></a>
-  <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-682%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
-  <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-91%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.2.0"><img src="https://img.shields.io/badge/Release-v2.2.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.2.0"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-696%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-90.6%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
 </p>
 
-> **Current Release**: `v2.1.0` | **Release Date**: January 2, 2027
+> **Current Release**: `v2.2.0` | **Release Date**: January 2, 2027
 >
-> **Quick Links**: [GitHub Release v2.1.0](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.1.0) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+> **Quick Links**: [GitHub Release v2.2.0](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.2.0) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+
+---
+
+## [v2.2.0] - 2027-01-02
+
+### Security, Dependency & Reliability Hardening
+* **Dependencies (`uv.lock`, `pyproject.toml`)**: Refreshed `uv.lock` (`jobhunt` `1.0.7` → `2.2.0`, patched `certifi`, `PyJWT`, `anyio`, `pypdf`, `urllib3`, `Werkzeug`, `requests`, `pytest`, plus `redis` & `playwright`).
+* **Security & Privacy**: Header-only Gemini API key transport, fail-closed prod signing secret, removed RLS `service_role` write retries, profile/preferences field allowlists, required JWT `iss`/`aud`, unified SSRF checks (mapped IPv6/DNS/ports), full-payload DOCX DOCTYPE/ENTITY check, sandboxed `<iframe sandbox="">` digest preview, pinned `@supabase/supabase-js@2.49.1` with SRI, and `X-Frame-Options: DENY`.
+* **Account Deletion & Webhooks**: Real Auth Admin deletion + suppression removal + SHA-256 hashed audit/analytics identifiers + HTTP `502` on remote error; real QStash HS256 JWT & Svix/Resend signature verification; explicit Razorpay/Stripe webhook event allowlists with HTTP `500` retry on DB failure.
+* **Email, Prefilter, Store & Legal**: Fixed `auto` email failover (`resend → brevo → smtp`) in batch runs, prefilter `"in"`/`"get"` false positives & dict `location_preference`, `Store` rollback & Windows path hashing, legal page disclosures (Vercel Analytics/Speed Insights, Upstash Redis/QStash), SQL migrations `003`/`004` + dual-safe `schema.sql`, and grounded docs.
+* **Verification**: **696 passed tests** (`689` unit/integration + `7` Playwright E2E, `0` skipped), **`90.58%` coverage**, `0` Ruff errors, `0` Mypy errors (`54` source files).
 
 ---
 

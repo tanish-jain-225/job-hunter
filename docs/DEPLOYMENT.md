@@ -154,14 +154,14 @@ Job Hunter executes a centralized single-pass crawl across eligible users every 
 1. Any candidate visits `https://your-project.vercel.app`.
 2. Signs in with email/password or Magic Link.
 3. The candidate configures their profile and radar criteria via the 3-step **Profile & Search Settings**:
-   - *Step 1 (Resume Upload)*: Upload `.pdf`/`.txt` resume with 100% in-memory extraction; AI auto-extraction runs automatically with 2-tier fallback protection (AI cascade $\rightarrow$ smart local regex parser).
+   - *Step 1 (Resume Upload)*: Upload `.pdf`/`.docx`/`.txt` resume with in-memory extraction; AI extraction falls back to local regex parsing when unavailable.
    - *Step 2 (Profile & Search Criteria)*: Review and refine extracted target roles, skills, experience, notice period, CTC (LPA), excluded keywords, job types, and locations.
    - *Step 3 (Delivery & Alert Settings)*: Match score threshold and notification preference (*Daily Automated Briefing* vs. *On-Demand Only*), notice period, current & expected CTC in LPA, and location preferences.
 4. The system screens target boards, ranks opportunities, drafts custom cover notes and cold messages, and organizes everything onto their private interactive job tracker!
 
 ---
 
-## Security & Tenant Isolation Guarantee
+## Security & Tenant Isolation Controls
 
 * **Row-Level Security (RLS)**: PostgreSQL enforces that users can only view and update their own tracked jobs, application kits, and profiles.
 * **No File Persistence**: Uploaded resumes are decoded in-memory for one-time text extraction; no candidate PDFs or binary documents are stored on disk or cloud buckets.

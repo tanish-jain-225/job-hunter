@@ -260,7 +260,7 @@ def _save_disk_ats_cache(cache_key: str, jobs: Sequence[Job]) -> None:
             for j in jobs
         ]
         payload = {"hash": cache_key, "cached_at": time.time(), "jobs": serializable}
-        tmp_path = cache_path.with_suffix(".tmp")
+        tmp_path = cache_path.with_name(f"{cache_path.name}.{os.getpid()}.{time.time_ns()}.tmp")
         tmp_path.write_text(json.dumps(payload), encoding="utf-8")
         tmp_path.replace(cache_path)
     except Exception:

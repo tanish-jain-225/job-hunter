@@ -118,13 +118,17 @@ def test_verify_token_with_jwt_secret():
     os.environ["SUPABASE_JWT_SECRET"] = secret
     os.environ["AUTH_REQUIRED"] = "true"
 
+    sup_url = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
     payload = {
         "sub": "user_12345",
         "email": "candidate@example.com",
         "role": "authenticated",
+        "aud": "authenticated",
         "exp": time.time() + 3600,
         "user_metadata": {"full_name": "Job Hunter Candidate"},
     }
+    if sup_url:
+        payload["iss"] = f"{sup_url}/auth/v1"
     token = jwt.encode(payload, secret, algorithm="HS256")
 
     user_info = verify_token(token)
@@ -248,7 +252,11 @@ def test_require_auth_decorator():
     # 3. When valid Bearer token is provided
     secret = "decorator-test-secret-key-32-chars"
     os.environ["SUPABASE_JWT_SECRET"] = secret
-    token = jwt.encode({"sub": "admin_user", "email": "admin@career.org"}, secret, algorithm="HS256")
+    token = jwt.encode(
+        {"sub": "admin_user", "email": "admin@career.org", "iss": "https://mock.supabase.co/auth/v1", "aud": "authenticated"},
+        secret,
+        algorithm="HS256",
+    )
     res = client.get("/protected", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 200
     assert res.json is not None
@@ -278,7 +286,11 @@ def test_api_auth_user_route():
     os.environ["SUPABASE_JWT_SECRET"] = secret
     os.environ["AUTH_REQUIRED"] = "true"
 
-    token = jwt.encode({"sub": "user_42", "email": "dev@supabase.co"}, secret, algorithm="HS256")
+    sup_url = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
+    claims = {"sub": "user_42", "email": "dev@supabase.co", "aud": "authenticated"}
+    if sup_url:
+        claims["iss"] = f"{sup_url}/auth/v1"
+    token = jwt.encode(claims, secret, algorithm="HS256")
     res = client.get("/api/auth/user", headers={"Authorization": f"Bearer {token}"})
     assert res.status_code == 200
     assert res.json is not None
@@ -322,6 +334,17 @@ def test_protected_routes_deny_unauthenticated():
         ("GET", "/api/history"),
         ("POST", "/api/email/test"),
         ("GET", "/api/auth/user"),
+        ("GET", "/api/account/export"),
+        ("DELETE", "/api/account"),
+        ("POST", "/api/email/verify/request"),
+        ("POST", "/api/runs"),
+        ("GET", "/api/runs"),
+        ("GET", "/api/runs/run_abc123"),
+        ("GET", "/api/admin/overview"),
+        ("GET", "/api/billing/status"),
+        ("POST", "/api/billing/checkout"),
+        ("POST", "/api/jobs/feedback"),
+        ("POST", "/api/jobs/verify-link"),
     ]
 
     for method, path in endpoints:
@@ -342,8 +365,8 @@ def test_public_routes_accessible_unauthenticated():
     os.environ["SUPABASE_ANON_KEY"] = "test-key"
     os.environ["AUTH_REQUIRED"] = "true"
 
-    # Only public discovery routes are accessible without auth
-    public_routes = ["/", "/api/auth/config", "/api/health", "/logo.png"]
+    # Only public discovery & legal routes are accessible without auth
+    public_routes = ["/", "/api/auth/config", "/api/health", "/logo.png", "/privacy", "/terms", "/data-deletion", "/api/catalog/preview"]
     for path in public_routes:
         res = client.get(path)
         assert res.status_code == 200, f"Expected 200 for public route {path}, got {res.status_code}"

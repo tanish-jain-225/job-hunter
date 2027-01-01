@@ -2,8 +2,8 @@
 
 Supported EMAIL_PROVIDER values:
   - auto (default): resend -> brevo -> smtp -> console
-  - resend: Resend HTTP API (Free: 100/day, 3,000/mo)
-  - brevo: Brevo HTTP API (Free: 300/day, ~9,000/mo)
+  - resend: Resend HTTP API (free-tier limits apply)
+  - brevo: Brevo HTTP API (free-tier limits apply)
   - smtp: Existing SMTPSession (Gmail / Workspace / SES / custom SMTP)
   - console: Safe dry-run logger (no external send)
 """
@@ -11,6 +11,7 @@ Supported EMAIL_PROVIDER values:
 from __future__ import annotations
 
 import base64
+import email.utils
 import hashlib
 import hmac
 import json
@@ -21,19 +22,37 @@ from typing import Any
 
 import requests
 
-from . import mailer
+from . import branding, mailer
 
 logger = logging.getLogger(__name__)
+
+_LOCAL_DEV_TOKEN_FALLBACK = "jobhunt-local-dev-token-secret"
+
+
+def _is_production() -> bool:
+    return bool(
+        (os.environ.get("VERCEL") or "").strip()
+        or (os.environ.get("FLASK_ENV") or "").strip().lower() == "production"
+    )
+
+
+def _strip_crlf(value: str) -> str:
+    return value.replace("\r", " ").replace("\n", " ").strip()
 
 
 def _token_secret() -> bytes:
     raw = (
-        os.environ.get("EMAIL_TOKEN_SECRET")
-        or os.environ.get("FLASK_SECRET_KEY")
-        or os.environ.get("SUPABASE_JWT_SECRET")
-        or "jobhunt-local-dev-token-secret"
+        (os.environ.get("EMAIL_TOKEN_SECRET") or "").strip()
+        or (os.environ.get("FLASK_SECRET_KEY") or "").strip()
+        or (os.environ.get("SUPABASE_JWT_SECRET") or "").strip()
     )
-    return raw.encode("utf-8")
+    if raw:
+        return raw.encode("utf-8")
+    if _is_production():
+        raise RuntimeError(
+            "No signing secret configured. Set EMAIL_TOKEN_SECRET, FLASK_SECRET_KEY, or SUPABASE_JWT_SECRET in production."
+        )
+    return _LOCAL_DEV_TOKEN_FALLBACK.encode("utf-8")
 
 
 def sign_action_token(purpose: str, email: str, ttl_seconds: int = 86400 * 30) -> str:
@@ -53,38 +72,52 @@ def verify_action_token(token: str, expected_purpose: str) -> str | None:
     """Validate signature, expiration, and purpose; return lowercase email or None."""
     if not token or "." not in token:
         return None
+    try:
+        secret = _token_secret()
+    except RuntimeError:
+        logger.error("Cannot verify action token: signing secret is not configured in production.")
+        return None
     b64, sig = token.rsplit(".", 1)
-    expected_sig = hmac.new(_token_secret(), b64.encode("ascii"), hashlib.sha256).hexdigest()
+    expected_sig = hmac.new(secret, b64.encode("ascii"), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(sig, expected_sig):
         return None
     try:
         padded = b64 + "=" * (-len(b64) % 4)
         payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+        if not isinstance(payload, dict):
+            return None
+        exp = int(payload.get("exp", 0))
     except Exception:
         return None
     if payload.get("p") != expected_purpose:
         return None
-    if int(payload.get("exp", 0)) < int(time.time()):
+    if exp < int(time.time()):
         return None
-    email = str(payload.get("e") or "").strip().lower()
-    return email or None
+    addr = str(payload.get("e") or "").strip().lower()
+    return addr or None
 
 
 def build_unsubscribe_url(email: str) -> str | None:
-    """Build real HTTPS RFC 8058 one-click unsubscribe URL when APP_BASE_URL is configured."""
-    base = (os.environ.get("APP_BASE_URL") or "").strip().rstrip("/")
+    """Build real HTTPS RFC 8058 one-click unsubscribe URL when a base URL is configured."""
+    base = (branding.get_app_base_url() or "").strip().rstrip("/")
     if not base:
         return None
-    tok = sign_action_token("unsubscribe", email, ttl_seconds=86400 * 365)
+    try:
+        tok = sign_action_token("unsubscribe", email, ttl_seconds=86400 * 365)
+    except RuntimeError:
+        return None
     return f"{base}/api/unsubscribe?token={tok}"
 
 
 def build_verify_url(email: str) -> str | None:
-    """Build signed email-verification URL when APP_BASE_URL is configured."""
-    base = (os.environ.get("APP_BASE_URL") or "").strip().rstrip("/")
+    """Build signed email-verification URL when a base URL is configured."""
+    base = (branding.get_app_base_url() or "").strip().rstrip("/")
     if not base:
         return None
-    tok = sign_action_token("verify_email", email, ttl_seconds=86400 * 2)
+    try:
+        tok = sign_action_token("verify_email", email, ttl_seconds=86400 * 2)
+    except RuntimeError:
+        return None
     return f"{base}/api/email/verify?token={tok}"
 
 
@@ -97,30 +130,38 @@ def resolve_email_provider() -> str:
         return "resend"
     if (os.environ.get("BREVO_API_KEY") or "").strip():
         return "brevo"
-    smtp_pass = (os.environ.get("SMTP_PASS") or "").strip()
-    if smtp_pass and "your-gmail" not in smtp_pass and "paste-your" not in smtp_pass:
+    if _has_smtp_credentials():
         return "smtp"
     return "console"
 
 
+def _has_smtp_credentials() -> bool:
+    smtp_pass = (os.environ.get("SMTP_PASS") or "").strip()
+    return bool(smtp_pass and "your-gmail" not in smtp_pass and "paste-your" not in smtp_pass)
+
+
 def _send_via_resend(to_addr: str, subject: str, html_body: str, unsub_url: str | None) -> tuple[bool, str]:
     api_key = (os.environ.get("RESEND_API_KEY") or "").strip()
-    from_addr = (os.environ.get("EMAIL_FROM") or "Job Hunter <onboarding@resend.dev>").strip()
+    app_name = branding.get_app_name()
+    from_addr = _strip_crlf(os.environ.get("EMAIL_FROM") or f"{app_name} <onboarding@resend.dev>")
     if not api_key:
         return False, "RESEND_API_KEY is not configured."
     headers: dict[str, str] = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     payload: dict[str, Any] = {
         "from": from_addr,
-        "to": [to_addr],
-        "subject": subject,
+        "to": [_strip_crlf(to_addr)],
+        "subject": _strip_crlf(subject),
         "html": html_body,
     }
     if unsub_url:
         payload["headers"] = {
-            "List-Unsubscribe": f"<{unsub_url}>",
+            "List-Unsubscribe": f"<{_strip_crlf(unsub_url)}>",
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         }
-    resp = requests.post("https://api.resend.com/emails", json=payload, headers=headers, timeout=15)
+    try:
+        resp = requests.post("https://api.resend.com/emails", json=payload, headers=headers, timeout=15)
+    except requests.RequestException as exc:
+        return False, f"Resend request error: {exc}"
     if 200 <= resp.status_code < 300:
         return True, "resend"
     return False, f"Resend HTTP {resp.status_code}: {resp.text[:240]}"
@@ -128,30 +169,39 @@ def _send_via_resend(to_addr: str, subject: str, html_body: str, unsub_url: str 
 
 def _send_via_brevo(to_addr: str, subject: str, html_body: str, unsub_url: str | None) -> tuple[bool, str]:
     api_key = (os.environ.get("BREVO_API_KEY") or "").strip()
-    sender_email = (os.environ.get("EMAIL_FROM") or os.environ.get("SMTP_USER") or "noreply@example.com").strip()
+    raw_from = _strip_crlf(os.environ.get("EMAIL_FROM") or os.environ.get("SMTP_USER") or "noreply@example.com")
+    display_name, parsed_email = email.utils.parseaddr(raw_from)
+    sender_email = parsed_email or raw_from
+    sender_name = display_name or branding.get_app_name()
     if not api_key:
         return False, "BREVO_API_KEY is not configured."
     headers = {"api-key": api_key, "Content-Type": "application/json", "Accept": "application/json"}
     payload: dict[str, Any] = {
-        "sender": {"name": "Job Hunter", "email": sender_email},
-        "to": [{"email": to_addr}],
-        "subject": subject,
+        "sender": {"name": _strip_crlf(sender_name), "email": _strip_crlf(sender_email)},
+        "to": [{"email": _strip_crlf(to_addr)}],
+        "subject": _strip_crlf(subject),
         "htmlContent": html_body,
     }
     if unsub_url:
         payload["headers"] = {
-            "List-Unsubscribe": f"<{unsub_url}>",
+            "List-Unsubscribe": f"<{_strip_crlf(unsub_url)}>",
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         }
-    resp = requests.post("https://api.brevo.com/v3/smtp/email", json=payload, headers=headers, timeout=15)
+    try:
+        resp = requests.post("https://api.brevo.com/v3/smtp/email", json=payload, headers=headers, timeout=15)
+    except requests.RequestException as exc:
+        return False, f"Brevo request error: {exc}"
     if 200 <= resp.status_code < 300:
         return True, "brevo"
     return False, f"Brevo HTTP {resp.status_code}: {resp.text[:240]}"
 
 
-def _has_smtp_credentials() -> bool:
-    smtp_pass = (os.environ.get("SMTP_PASS") or "").strip()
-    return bool(smtp_pass and "your-gmail" not in smtp_pass and "paste-your" not in smtp_pass)
+def _send_via_smtp_safe(subject: str, html_body: str, to_addr: str, smtp_session: Any = None) -> tuple[bool, str]:
+    try:
+        mailer.send(_strip_crlf(subject), html_body, to_email=_strip_crlf(to_addr), session=smtp_session)
+        return True, "smtp"
+    except Exception as exc:
+        return False, f"SMTP error: {exc}"
 
 
 def send_email(
@@ -164,38 +214,105 @@ def send_email(
 ) -> tuple[bool, str]:
     """Send an email using the selected provider adapter. Returns (ok, provider_or_error).
 
-    When running in ``auto`` mode, if Resend or Brevo fails (for example, an unverified
-    sender domain or upstream quota limit), automatically falls back to Gmail SMTP.
+    When running in ``auto`` mode, attempts configured providers in order:
+    resend -> brevo -> smtp -> console.
     """
+    clean_to = _strip_crlf(to_addr)
+    clean_subject = _strip_crlf(subject)
     configured = (provider or os.environ.get("EMAIL_PROVIDER") or "auto").strip().lower()
-    selected = (provider or resolve_email_provider()).strip().lower()
-    unsub_url = build_unsubscribe_url(to_addr)
+    if configured not in ("auto", "resend", "brevo", "smtp", "console"):
+        configured = "auto"
+    unsub_url = build_unsubscribe_url(clean_to)
 
-    if selected == "resend":
-        ok, detail = _send_via_resend(to_addr, subject, html_body, unsub_url)
-        if not ok and configured == "auto" and _has_smtp_credentials():
-            logger.warning("Resend delivery failed (%s); falling back to SMTP.", detail)
-            mailer.send(subject, html_body, to_email=to_addr, session=smtp_session)
-            return True, "smtp"
-        return ok, detail
-    if selected == "brevo":
-        ok, detail = _send_via_brevo(to_addr, subject, html_body, unsub_url)
-        if not ok and configured == "auto" and _has_smtp_credentials():
-            logger.warning("Brevo delivery failed (%s); falling back to SMTP.", detail)
-            mailer.send(subject, html_body, to_email=to_addr, session=smtp_session)
-            return True, "smtp"
-        return ok, detail
-    if selected == "smtp":
-        mailer.send(subject, html_body, to_email=to_addr, session=smtp_session)
-        return True, "smtp"
-    logger.info("[email:console] To=%s | Subject=%s | Bytes=%d", to_addr, subject, len(html_body))
+    if configured == "console":
+        logger.info("[email:console] To=%s | Subject=%s | Bytes=%d", clean_to, clean_subject, len(html_body))
+        return True, "console"
+    if configured == "smtp":
+        return _send_via_smtp_safe(clean_subject, html_body, clean_to, smtp_session=smtp_session)
+    if configured == "resend":
+        return _send_via_resend(clean_to, clean_subject, html_body, unsub_url)
+    if configured == "brevo":
+        return _send_via_brevo(clean_to, clean_subject, html_body, unsub_url)
+
+    # auto mode: full fallback chain resend -> brevo -> smtp -> console
+    errors: list[str] = []
+    if (os.environ.get("RESEND_API_KEY") or "").strip():
+        ok, detail = _send_via_resend(clean_to, clean_subject, html_body, unsub_url)
+        if ok:
+            return True, detail
+        logger.warning("Resend delivery failed (%s); trying next provider.", detail)
+        errors.append(detail)
+    if (os.environ.get("BREVO_API_KEY") or "").strip():
+        ok, detail = _send_via_brevo(clean_to, clean_subject, html_body, unsub_url)
+        if ok:
+            return True, detail
+        logger.warning("Brevo delivery failed (%s); trying next provider.", detail)
+        errors.append(detail)
+    if _has_smtp_credentials():
+        ok, detail = _send_via_smtp_safe(clean_subject, html_body, clean_to, smtp_session=smtp_session)
+        if ok:
+            return True, detail
+        logger.warning("SMTP fallback failed (%s).", detail)
+        errors.append(detail)
+    if errors:
+        return False, "; ".join(errors)
+    logger.info("[email:console] To=%s | Subject=%s | Bytes=%d", clean_to, clean_subject, len(html_body))
     return True, "console"
 
 
-def verify_email_webhook_signature(raw_body: bytes, signature: str, secret: str) -> bool:
-    """Verify HMAC-SHA256 webhook signature (constant-time compare)."""
+def verify_svix_signature(
+    raw_body: bytes,
+    svix_id: str,
+    svix_timestamp: str,
+    svix_signature: str,
+    secret: str,
+    *,
+    tolerance_seconds: int = 300,
+) -> bool:
+    """Verify Resend/Svix webhook signatures (v1,<base64> over id.timestamp.body)."""
+    if not secret or not svix_id or not svix_timestamp or not svix_signature:
+        return False
+    try:
+        ts = int(svix_timestamp.strip())
+    except (TypeError, ValueError):
+        return False
+    if abs(int(time.time()) - ts) > tolerance_seconds:
+        return False
+    raw_secret = secret.strip()
+    if raw_secret.startswith("whsec_"):
+        try:
+            key = base64.b64decode(raw_secret[len("whsec_") :])
+        except Exception:
+            return False
+    else:
+        key = raw_secret.encode("utf-8")
+    signed_content = f"{svix_id.strip()}.{ts}.".encode("utf-8") + raw_body
+    expected_b64 = base64.b64encode(hmac.new(key, signed_content, hashlib.sha256).digest()).decode("ascii")
+    for part in svix_signature.split():
+        if "," not in part:
+            continue
+        ver, sig_val = part.split(",", 1)
+        if ver.strip() == "v1" and hmac.compare_digest(sig_val.strip(), expected_b64):
+            return True
+    return False
+
+
+def verify_email_webhook_signature(
+    raw_body: bytes,
+    signature: str,
+    secret: str,
+    *,
+    svix_id: str = "",
+    svix_timestamp: str = "",
+    tolerance_seconds: int = 300,
+) -> bool:
+    """Verify Svix/Resend signatures (when svix headers present) or raw HMAC-SHA256."""
     if not secret or not signature:
         return False
+    if svix_id and svix_timestamp:
+        return verify_svix_signature(
+            raw_body, svix_id, svix_timestamp, signature, secret, tolerance_seconds=tolerance_seconds
+        )
     digest = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
     clean_sig = signature.strip().removeprefix("sha256=")
     return hmac.compare_digest(digest, clean_sig)

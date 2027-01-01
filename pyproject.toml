@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jobhunt"
-version = "2.1.0"
+version = "2.2.0"
 description = "An open-source job-search agent that finds, filters, ranks, and drafts application kits from public ATS boards."
 readme = "README.md"
 authors = [
@@ -14,7 +14,7 @@ license = "MIT"
 requires-python = ">=3.9"
 keywords = ["job-search", "career-agent", "ats", "llm", "automation", "python"]
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: End Users/Desktop",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.9",
@@ -35,7 +35,7 @@ dependencies = [
 
 [project.optional-dependencies]
 anthropic = ["anthropic>=0.40.0"]
-web = ["flask-limiter>=3.5.0", "redis>=5.0.0"]
+web = ["redis>=5.0.0"]
 browser = [
     "playwright>=1.40.0",
     "pytest-playwright>=0.4.0",
@@ -57,7 +57,9 @@ dev = [
 jobhunt = "jobhunt.cli:main"
 
 [project.urls]
-Documentation = "https://github.com/topics/job-search"
+Homepage = "https://github.com/tanish-jain-225/job-hunter"
+Documentation = "https://github.com/tanish-jain-225/job-hunter/tree/main/docs"
+Repository = "https://github.com/tanish-jain-225/job-hunter"
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -68,6 +70,7 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 addopts = "-v --strict-markers"
 pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
 markers = [
     "live: marks tests as end-to-end live suite (run with -m live or excluded with -m 'not live')",
     "playwright: marks tests as browser-based playwright suite (run with -m playwright)",

@@ -150,10 +150,14 @@ def parse_json(raw: str) -> Any:
         except (json.JSONDecodeError, TypeError):
             continue
 
-    # Try converting Python literals outside quotes (True -> true, False -> false, None -> null)
-    py_literal_fixed = re.sub(r"\bTrue\b", "true", sanitized)
-    py_literal_fixed = re.sub(r"\bFalse\b", "false", py_literal_fixed)
-    py_literal_fixed = re.sub(r"\bNone\b", "null", py_literal_fixed)
+    # Convert Python literals only outside quoted JSON strings (never corrupt string values).
+    def _replace_py_literal(match: re.Match[str]) -> str:
+        if match.group(1) is not None:
+            return match.group(1)
+        tok = match.group(2)
+        return {"True": "true", "False": "false", "None": "null"}.get(tok, tok)
+
+    py_literal_fixed = re.sub(r'("(?:\\.|[^"\\])*")|\b(True|False|None)\b', _replace_py_literal, sanitized)
     try:
         return json.loads(py_literal_fixed, strict=False)
     except (json.JSONDecodeError, TypeError):
@@ -553,7 +557,7 @@ def parse_month_year(s: str) -> tuple[int, int] | None:
         "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
         "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
         "january": 1, "february": 2, "march": 3, "april": 4, "june": 6,
-        "july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12,
+        "july": 7, "august": 8, "sept": 9, "september": 9, "october": 10, "november": 11, "december": 12,
     }
     m1 = re.search(r"([a-z]+)[\s,.-]+(20\d\d|19\d\d)", cleaned)
     if m1 and m1.group(1) in month_map:
@@ -913,7 +917,7 @@ def sanitize_candidate_name(raw_name: str | None, text_lines: list[str] | None =
         "executive summary", "objective", "career objective", "about me",
         "profile", "personal profile", "experience", "work experience",
         "skills", "technical skills", "education", "projects", "certifications",
-        "software engineer", "developer", "student", "candidate", "dombivli", "mumbai", "india",
+        "software engineer", "developer", "student", "candidate", "mumbai", "india",
         "product manager", "product designer", "data analyst", "account executive", "marketing manager",
         "financial analyst", "recruiter", "operations manager",
     }

@@ -12,6 +12,7 @@
     .meta { color:#64748b; font-size:13px; margin-bottom:24px; }
     h2 { font-size:18px; margin-top:26px; color:#0f172a; }
     p, li { color:#334155; font-size:14.5px; }
+    code { background:#f1f5f9; padding:2px 6px; border-radius:5px; font-size:13px; }
     a { color:#4f46e5; text-decoration:none; }
     .back { display:inline-block; margin-top:24px; font-weight:600; font-size:14px; }
   </style>
@@ -21,7 +22,7 @@
     <h1>Privacy Policy</h1>
     <div class="meta">{{ app_name }} · Effective January 1, 2027 · Open Source (MIT)</div>
 
-    <p>Job Hunter collects only the data required to filter public job postings, generate optional application drafts, and send email briefings you explicitly enable.</p>
+    <p>{{ app_name }} collects only the data required to filter public job postings, generate optional application drafts, and send email briefings you explicitly enable.</p>
 
     <h2>1. Information We Process</h2>
     <ul>
@@ -34,16 +35,19 @@
     <h2>2. Third-Party Processors</h2>
     <ul>
       <li><strong>Supabase:</strong> Authentication and row-level-isolated PostgreSQL storage.</li>
-      <li><strong>LLM Providers (Gemini / Groq / Anthropic):</strong> Receives job descriptions and profile context solely to score matches and draft notes. Do not include sensitive personal identifiers in free-text fields.</li>
-      <li><strong>Email Delivery (Brevo / Resend / SMTP):</strong> Used only when you enable briefings or click test email.</li>
-      <li><strong>Optional Telemetry (PostHog / Sentry):</strong> When configured by the operator, captures anonymous product events and error traces without resume contents.</li>
+      <li><strong>Hosting &amp; Built-in Telemetry (Vercel):</strong> On Vercel deployments, built-in Vercel Web Analytics and Speed Insights (<code>/_vercel/insights/script.js</code> and <code>/_vercel/speed-insights/script.js</code>) collect aggregated page-view and performance metrics.</li>
+      <li><strong>Rate Limiting (Upstash Redis):</strong> When configured, stores ephemeral rate-limit counters derived from client IP addresses.</li>
+      <li><strong>Async Run Queue (Upstash QStash, optional):</strong> Used only when enabled by the operator to trigger background pipeline callbacks.</li>
+      <li><strong>LLM Providers (Gemini / Groq / Anthropic / OpenAI-compatible / Ollama):</strong> Receives job descriptions and profile context solely to score matches and draft notes. Do not include sensitive personal identifiers in free-text fields.</li>
+      <li><strong>Email Delivery (Resend / Brevo / SMTP):</strong> Used only when you enable briefings, request email verification, or send a test email.</li>
+      <li><strong>Optional Error/Event Telemetry (Sentry / PostHog):</strong> Disabled by default. When configured by an operator, event identifiers use a truncated SHA-256 hash of email addresses rather than raw email strings, and resume contents are not transmitted.</li>
     </ul>
 
     <h2>3. Data Retention, Export &amp; Deletion</h2>
-    <p>Unapplied jobs use a rolling retention cap (default 300 rows per user); jobs marked Applied, Interviewing, or Offer are kept until you delete them. You can export your data anytime via <code>GET /api/account/export</code> or permanently delete your account via <a href="/data-deletion">Data Deletion</a>.</p>
+    <p>Unapplied jobs use a rolling retention cap (default 300 rows per user); jobs marked <code>applied</code>, <code>interviewing</code>, <code>offer</code>, or <code>rejected</code> are kept until you delete them. Pipeline run logs are pruned after 30 days. Account-deletion audit entries store only a SHA-256 hash (not your raw email address). You can export your data anytime via <code>GET /api/account/export</code> or delete your account via <a href="/data-deletion">Data Deletion</a>.</p>
 
     <h2>4. AI Output Disclaimer</h2>
-    <p>Match scores, salary notes, and application drafts are generated automatically and may contain inaccuracies. Job Hunter never submits applications on your behalf—always verify details before sending.</p>
+    <p>Match scores, salary notes, and application drafts are generated automatically and may contain inaccuracies. {{ app_name }} never submits applications on your behalf—always verify details before sending.</p>
 
     <h2>5. Contact</h2>
     {% if contact_url %}

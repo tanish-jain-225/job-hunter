@@ -240,7 +240,7 @@ def api_delete_custom_company():
         pjson_raw = prof.get("profile_json")
         pjson: dict[str, Any] = dict(pjson_raw) if isinstance(pjson_raw, dict) else {}
         existing = list(prof.get("custom_companies") or pjson.get("custom_companies") or [])
-        filtered = [c for c in existing if not (str(c.get("ats")).lower() == ats and str(c.get("slug")).lower() == slug)]
+        filtered = [c for c in existing if not (str(c.get("ats")).lower() == ats and str(c.get("slug")).lower() == slug.lower())]
         pjson["custom_companies"] = filtered
         prof["custom_companies"] = filtered
         prof["profile_json"] = pjson
@@ -259,7 +259,7 @@ def api_delete_custom_company():
         if not prof and not email:
             prof = cli._load_profile(cfg, raise_on_error=False) or {}
         existing = list(prof.get("custom_companies") or [])
-        filtered = [c for c in existing if not (str(c.get("ats")).lower() == ats and str(c.get("slug")).lower() == slug)]
+        filtered = [c for c in existing if not (str(c.get("ats")).lower() == ats and str(c.get("slug")).lower() == slug.lower())]
         prof["custom_companies"] = filtered
         try:
             profile_path.parent.mkdir(parents=True, exist_ok=True)
@@ -447,7 +447,7 @@ def api_jobs():
             reverse=True,
         )
     elif sort_by == "company":
-        jobs_list.sort(key=lambda j: j.get("company", "").lower())
+        jobs_list.sort(key=lambda j: str(j.get("company") or "").lower())
     else:  # default: date
         jobs_list.sort(key=lambda j: j.get("first_seen", ""), reverse=True)
 
@@ -485,8 +485,10 @@ def api_applied():
     """Mark or unmark a job as applied with immediate version bump."""
     email, token = get_current_user_context()
     data = request.get_json(silent=True) or {}
-    job_id = data.get("job_id", "").strip()
-    action = data.get("action", "mark").lower().strip()
+    raw_jid = data.get("job_id")
+    job_id = raw_jid.strip() if isinstance(raw_jid, str) else ""
+    raw_action = data.get("action", "mark")
+    action = raw_action.lower().strip() if isinstance(raw_action, str) else "mark"
 
     if not job_id:
         return jsonify({"status": "error", "message": "Job ID is required"}), 400
@@ -528,7 +530,8 @@ def api_delete():
     """Delete a job entry from the tracking store with immediate version bump."""
     email, token = get_current_user_context()
     data = request.get_json(silent=True) or {}
-    job_id = data.get("job_id", "").strip()
+    raw_jid = data.get("job_id")
+    job_id = raw_jid.strip() if isinstance(raw_jid, str) else ""
 
     if not job_id:
         return jsonify({"status": "error", "message": "Job ID is required"}), 400
@@ -565,8 +568,10 @@ def api_jobs_stage():
     """Update job application pipeline stage (to_apply, applied, interviewing, offer, rejected)."""
     email, token = get_current_user_context()
     data = request.get_json(silent=True) or {}
-    job_id = data.get("job_id", "").strip()
-    stage = data.get("stage", "to_apply").lower().strip()
+    raw_jid = data.get("job_id")
+    job_id = raw_jid.strip() if isinstance(raw_jid, str) else ""
+    raw_stage = data.get("stage", "to_apply")
+    stage = raw_stage.lower().strip() if isinstance(raw_stage, str) else "to_apply"
 
     if not job_id:
         return jsonify({"status": "error", "message": "Job ID is required"}), 400
@@ -815,6 +820,13 @@ def get_user_feedback_list(email: str) -> list[dict[str, Any]]:
     clean = (email or "").strip().lower()
     with _FEEDBACK_LOCK:
         return [dict(item) for item in _LOCAL_FEEDBACK.get(clean, [])]
+
+
+def clear_user_feedback(email: str) -> None:
+    """Clear local cached feedback entries for a single user (account deletion)."""
+    clean = (email or "").strip().lower()
+    with _FEEDBACK_LOCK:
+        _LOCAL_FEEDBACK.pop(clean, None)
 
 
 def reset_feedback_local_state() -> None:

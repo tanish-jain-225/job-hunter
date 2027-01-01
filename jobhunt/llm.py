@@ -197,7 +197,7 @@ Extraction Guidelines:
 
 7. Education & Graduation Year (education & graduation_year):
    - Extract the highest degree, major, university/college name, graduation year, and GPA/CGPA if stated.
-   - Example: "B.E. in Automation and Robotics Engineering, VESIT Mumbai (2027), 7.43 CGPA" or "MBA in Marketing, IIM Bangalore (2024)".
+   - Example: "B.S. in Computer Science, State University (2025), 3.7 GPA" or "MBA in Marketing, Example Business School (2024)".
    - Set `graduation_year` to integer completion year (e.g. 2027).
 
 8. Locations & Preferences (preferred_locations & location_preference):
@@ -1174,7 +1174,10 @@ def keyword_screen(jobs: list[Job], profile: dict, **_) -> list[Job]:
         blob = f"{j.title} {j.description}".lower()
         title_lower = j.title.lower()
 
-        hits = sorted(s for s in skills if s in blob)
+        hits = sorted(
+            s for s in skills
+            if re.search(rf"(?<![a-z0-9]){re.escape(s)}(?![a-z0-9])", blob)
+        )
         domain_hits = [d for d in domains if d in blob]
 
         overlap = len(hits) / max(len(skills), 1) if skills else 0.5
@@ -1205,9 +1208,9 @@ def generate_followup_note(
     stage: str = "applied",
 ) -> dict[str, str]:
     """Generate professional follow-up templates (email & LinkedIn) for applied opportunities."""
-    name = (candidate_name or "Candidate").strip()
-    title = (job_title or "Professional Opportunity").strip()
-    comp = (company or "Hiring Team").strip()
+    name = (candidate_name or "Candidate").replace("\r", " ").replace("\n", " ").strip()
+    title = (job_title or "Professional Opportunity").replace("\r", " ").replace("\n", " ").strip()
+    comp = (company or "Hiring Team").replace("\r", " ").replace("\n", " ").strip()
     date_str = f" on {applied_on}" if applied_on else " recently"
 
     subject = f"Following up: {title} application - {name}"

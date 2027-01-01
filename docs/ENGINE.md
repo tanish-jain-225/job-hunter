@@ -48,7 +48,7 @@ For the surviving postings, Job Hunter performs a cheap, batched evaluation pass
 ### High-Throughput Batching & Cost Reduction
 Rather than sending job descriptions one-by-one, Job Hunter pre-ranks unseen jobs and screens in clean harmonic batches of **10 jobs per LLM call** (configured via `screen_batch_size: 10`, single-batch screening). It truncates each job description to **1000 characters** (configured via `screen_jd_chars`), keeping rich context for evaluation.
 
-When `GEMINI_API_KEY` is configured (with single key or multi-key CSV rotation `key1,key2,key3`), Job Hunter routes all batch screening to **Google Gemini (`gemini-3.5-flash`)**, leveraging Gemini's massive 1M token context window and 1,000,000+ daily tokens per project allowance at zero cost.
+When `GEMINI_API_KEY` is configured (with single key or multi-key CSV rotation `key1,key2,key3`), Job Hunter routes batch screening to **Google Gemini (`gemini-3.5-flash`)** subject to your Google AI Studio project's live rate limits and daily quota.
 
 ### Evaluation Criteria
 The LLM is prompted to assign a score from **`0.0` to `10.0`** based on:
@@ -137,7 +137,7 @@ GEMINI_API_KEY=AIzaSy_...        # Default: batch screening & rich drafting (dyn
 
 ## Resilience & Fallback Mechanics
 
-Job Hunter is built to ensure a scheduled crawl never fails due to network hiccups, API outages, or rate limits.
+Job Hunter degrades gracefully during transient network hiccups, API outages, or rate limits via retries, model fallbacks, and offline keyword scoring.
 
 ### 1. Offline Keyword Scorer Fallback
 If your LLM provider is down, hits rate limits, or is not configured, the engine automatically falls back to the **Keyword Scorer** (defined in `jobhunt.llm`). 

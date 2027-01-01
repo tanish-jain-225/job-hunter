@@ -84,10 +84,20 @@ def normalize_job_record(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def _is_disallowed_ip(ip_str: str) -> bool:
-    """Block private, loopback, link-local, multicast, reserved, and unspecified IPs."""
+    """Block private, loopback, link-local, multicast, reserved, unspecified, and mapped IPv4 IPs."""
     try:
         ip = ipaddress.ip_address(ip_str)
     except ValueError:
+        return True
+    ip_v4 = getattr(ip, "ipv4_mapped", None)
+    if ip_v4 is not None and (
+        ip_v4.is_private
+        or ip_v4.is_loopback
+        or ip_v4.is_link_local
+        or ip_v4.is_multicast
+        or ip_v4.is_reserved
+        or ip_v4.is_unspecified
+    ):
         return True
     return (
         ip.is_private
@@ -100,18 +110,26 @@ def _is_disallowed_ip(ip_str: str) -> bool:
 
 
 def is_safe_public_url(url: str) -> tuple[bool, str]:
-    """Validate that a URL uses http/https and resolves only to public IP addresses."""
+    """Validate that a URL uses http/https on standard ports and resolves only to public IPs."""
     parsed = urlparse((url or "").strip())
-    if parsed.scheme not in ("http", "https"):
+    if parsed.scheme.lower() not in ("http", "https"):
         return False, "Only http and https URLs are allowed."
+    if parsed.username is not None or parsed.password is not None:
+        return False, "Credentials in URLs are not allowed."
+    if parsed.port is not None and parsed.port not in (80, 443):
+        return False, "Only standard HTTP/HTTPS ports (80, 443) are allowed."
     host = parsed.hostname
     if not host:
         return False, "URL hostname is missing."
-    if host.lower() in ("localhost", "localhost.localdomain") or host.lower().endswith(".local"):
+    lower_host = host.lower().rstrip(".")
+    if (
+        lower_host in ("localhost", "localhost.localdomain", "metadata.google.internal")
+        or lower_host.endswith((".local", ".localhost", ".internal", ".arpa"))
+    ):
         return False, "Localhost and internal hostnames are blocked."
 
     try:
-        ip_literal = ipaddress.ip_address(host)
+        ip_literal = ipaddress.ip_address(lower_host)
     except ValueError:
         ip_literal = None
 
@@ -121,7 +139,11 @@ def is_safe_public_url(url: str) -> tuple[bool, str]:
         return True, "ok"
 
     try:
-        addr_info = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), proto=socket.IPPROTO_TCP)
+        addr_info = socket.getaddrinfo(
+            lower_host,
+            parsed.port or (443 if parsed.scheme.lower() == "https" else 80),
+            proto=socket.IPPROTO_TCP,
+        )
     except socket.gaierror:
         return False, "Could not resolve hostname."
     if not addr_info:

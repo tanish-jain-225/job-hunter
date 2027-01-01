@@ -1,7 +1,7 @@
 .PHONY: install dev check test lint type mock clean
 
 install:
-	python -m pip install -e ".[dev]"
+	python -m pip install -e ".[dev,web]"
 
 dev:
 	python -m jobhunt web

@@ -42,11 +42,20 @@ Service health check endpoint for monitoring, uptime verification, and Vercel se
 {
   "status": "healthy",
   "service": "job-hunter",
-  "version": "2.0.2",
+  "app_name": "Job Hunter",
+  "version": "2.2.0",
   "environment": "vercel",
+  "mode": "cloud",
+  "app_base_url": "https://your-deployment.vercel.app",
+  "github_repo": "owner/repo",
   "auth_required": true,
   "memory_connected": true,
   "database_status": "connected",
+  "email_provider": "smtp",
+  "queue_backend": "github_actions",
+  "billing_enabled": false,
+  "rate_limit_backend": "redis",
+  "analytics": "vercel",
   "llm_default_model": "gemini-3.5-flash",
   "timestamp": 1725450000.0,
   "utc_time": "2026-09-04 13:00:00Z"
@@ -402,6 +411,37 @@ All errors follow this shape:
 | 429 | Rate limit exceeded |
 | 503 | Required cloud persistence or production configuration is unavailable |
 | 500 | Internal server error |
+
+---
+
+## Product v2 & Legal Endpoints
+
+| Method | Endpoint | Auth | Purpose |
+|---|---|---|---|
+| `GET` | `/privacy` | Public | Privacy Policy page (`templates/legal/privacy.html`) |
+| `GET` | `/terms` | Public | Terms of Service page (`templates/legal/terms.html`) |
+| `GET` | `/data-deletion` | Public | Data export & deletion page (`templates/legal/data_deletion.html`) |
+| `GET` | `/api/index.py` | Public | Vercel health/router compatibility alias |
+| `GET` | `/api/catalog/preview` | Public | Preview shared normalized job catalog (paginated) |
+| `POST` | `/api/jobs/feedback` | Auth | Upsert relevance feedback (`up`, `down`, `irrelevant`, `stale_link`, `applied_good`, `ghost`) |
+| `POST` | `/api/jobs/verify-link` | Auth | SSRF-safe live reachability check for a job URL |
+| `GET` | `/api/account/export` | Auth | Download JSON archive of profile, tracked jobs, feedback, and runs |
+| `DELETE` | `/api/account` | Auth | Permanently delete profile, cascaded rows, suppressions, Auth record (when service role set), and local caches (`{"confirm": "DELETE"}`) |
+| `POST` | `/api/email/verify/request` | Auth | Send signed 48-hour email verification link |
+| `GET` | `/api/email/verify` | Signed token | Confirm verification link and mark email verified |
+| `GET`, `POST` | `/api/unsubscribe` | Signed token | RFC 8058 one-click unsubscribe |
+| `POST` | `/api/webhooks/email` | Svix / HMAC | Bounce/complaint webhook (`Svix-Id` / `Svix-Timestamp` / `Svix-Signature` or `X-Webhook-Signature`) |
+| `POST` | `/api/runs` | Auth | Enqueue idempotent async run (`Idempotency-Key` header) |
+| `GET` | `/api/runs` | Auth | List recent in-process pipeline runs for authenticated user |
+| `GET` | `/api/runs/<run_id>` | Auth | Fetch single pipeline run status (owner-scoped) |
+| `POST` | `/api/webhooks/qstash` | QStash JWT / HMAC | Verify `Upstash-Signature` JWT (or HMAC fallback) and advance run status |
+| `GET` | `/api/admin/overview` | Admin (`ADMIN_EMAILS`) | Aggregate operational stats and active backend summary |
+| `GET` | `/api/billing/status` | Auth | Current plan tier, capability limits, and billing enablement state |
+| `POST` | `/api/billing/checkout` | Auth | Returns `503` when `BILLING_ENABLED=false`, otherwise checkout metadata |
+| `POST` | `/api/webhooks/razorpay` | Razorpay HMAC | Verify `X-Razorpay-Signature` with explicit event allowlists |
+| `POST` | `/api/webhooks/stripe` | Stripe HMAC | Verify `Stripe-Signature` with replay window and explicit event allowlists |
+
+*(Note: `POST /api/resume/upload` accepts `.pdf`, `.docx`, and `.txt` files parsed in memory.)*
 
 ---
 

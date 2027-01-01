@@ -55,7 +55,6 @@ INTERNSHIP_HINTS = (
     "fresher",
     "entry level",
     "graduate engineer trainee",
-    "get",
     "trainee engineer",
     "sde intern",
     "software intern",
@@ -168,7 +167,6 @@ INDIA_LOCATIONS = [
     "manyata",
     "delhi ncr",
     "delhi-ncr",
-    "in",  # ISO country code
 ]
 
 
@@ -313,7 +311,13 @@ def build_profile_filters(
 
     raw_pref_locs = profile.get("preferred_locations") or []
     pref_locs = [str(loc).strip() for loc in raw_pref_locs if str(loc).strip()] if isinstance(raw_pref_locs, list) else []
-    loc_pref = str(profile.get("location_preference") or "").strip().lower()
+    raw_loc_pref = profile.get("location_preference")
+    if isinstance(raw_loc_pref, dict):
+        loc_pref = str(raw_loc_pref.get("type") or "").strip().lower()
+        if not pref_locs and isinstance(raw_loc_pref.get("locations"), list):
+            pref_locs = [str(x).strip() for x in raw_loc_pref["locations"] if str(x).strip()]
+    else:
+        loc_pref = str(raw_loc_pref or "").strip().lower()
     if loc_pref == "all_india":
         filters["locations"] = ["all_india"]
     elif loc_pref == "remote_only":
@@ -332,9 +336,12 @@ def build_profile_filters(
 
     exp_level = str(profile.get("experience_level") or "").strip()
     if exp_level in ("fresher", "0-1"):
-        existing_inc = list(filters.get("include_titles", []))
-        existing_inc.append(r"\b(fresher|entry.level|graduate|junior|intern|trainee|associate|0.1.year)\b")
-        filters["include_titles"] = existing_inc
+        # Avoid widening include_titles to unrelated roles like "Junior Accountant".
+        existing_exc = list(filters.get("exclude_titles", []))
+        for seniority_pat in (r"\b(senior|sr\.?|staff|principal|lead|manager|director|vp|head of|architect)\b",):
+            if seniority_pat not in existing_exc:
+                existing_exc.append(seniority_pat)
+        filters["exclude_titles"] = existing_exc
     elif exp_level == "1-3":
         existing_exc = list(filters.get("exclude_titles", []))
         existing_exc.append(r"\b(senior|staff|principal|lead|head|director|vp)\b")
@@ -362,7 +369,7 @@ def prefilter(jobs: list[Job], cfg: dict) -> list[Job]:
     locs = [str(loc).lower().strip() for loc in raw_locs if str(loc).strip()]
     locs = [loc for loc in locs if loc not in ("global", "worldwide", "all")]
     is_all_india = "all_india" in locs
-    is_remote_only = "remote_only" in locs and not is_all_india and len(locs) == 1
+    is_remote_only = "remote_only" in locs and not is_all_india and all(loc in ("remote_only", "remote") for loc in locs)
 
     exc_locs = list(cfg.get("exclude_locations") or [])
     if is_all_india:

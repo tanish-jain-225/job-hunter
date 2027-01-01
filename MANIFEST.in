@@ -12,6 +12,10 @@ include .env.example
 include .editorconfig
 include auto.py
 include app.py
+include run_tests.py
+include vercel.json
+include requirements.txt
+recursive-include api *
 recursive-include assets *
 recursive-include docs *.md
 recursive-include scripts *.sh *.bat

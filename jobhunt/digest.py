@@ -190,7 +190,7 @@ def _card(j: Job) -> str:
   <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:collapse;width:100%;margin-top:14px;padding-top:14px;border-top:1px solid {LINE};">
     <tr>
       <td align="left" valign="middle" class="card-footer-col" style="vertical-align:middle;text-align:left;">
-        <a href="{html.escape(j.url)}" target="_blank" rel="noopener noreferrer" class="btn-apply-email" style="display:inline-block;vertical-align:middle;background:{ACCENT};
+        <a href="{html.escape(j.url if str(j.url or '').strip().lower().startswith(('http://', 'https://')) else '#')}" target="_blank" rel="noopener noreferrer" class="btn-apply-email" style="display:inline-block;vertical-align:middle;background:{ACCENT};
            color:#ffffff;font-weight:700;font-size:13px;text-decoration:none;
            padding:10px 20px;border-radius:8px;line-height:1.2;box-shadow:0 2px 4px rgba(79,70,229,0.25);word-break:break-word;overflow-wrap:anywhere;text-align:center;box-sizing:border-box;mso-padding-alt:0;">Open Job Listing &amp; Apply →</a>
       </td>

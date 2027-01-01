@@ -10,9 +10,10 @@ Job Hunter actively maintains and supports the latest stable releases:
 
 | Version | Supported          | Status |
 | ------- | ------------------ | ------ |
-| 2.1.0   | :white_check_mark: | Current Production Release |
-| 2.0.2   | :white_check_mark: | Previous Release (Upgrade to 2.1.0) |
-| 2.0.1   | :white_check_mark: | Previous Release (Upgrade to 2.0.2) |
+| 2.2.0   | :white_check_mark: | Current Release |
+| 2.1.0   | :white_check_mark: | Previous Release (Upgrade to 2.2.0) |
+| 2.0.2   | :white_check_mark: | Previous Release (Upgrade to 2.2.0) |
+| 2.0.1   | :white_check_mark: | Previous Release (Upgrade to 2.2.0) |
 | 2.0.0   | :white_check_mark: | Previous Release (Upgrade to 2.0.1) |
 | 1.2.5   | :white_check_mark: | Maintenance Release |
 | 1.2.4   | :white_check_mark: | Maintenance Release |
@@ -112,20 +113,20 @@ Job Hunter enforces rigorous security controls across every tier of the applicat
 ### 13. Thread-Safe Multi-Tenant API Key Propagation
 - Candidate-specific API keys are passed directly through function call stacks rather than mutating process-level `os.environ["GEMINI_API_KEY"]`, guaranteeing strict thread safety and eliminating cross-tenant key leakage during concurrent web worker requests.
 
-### 14. Header & Multi-Provider Secret Transport
-- Google Gemini API requests include the `x-goog-api-key` HTTP request header alongside standard REST key handling (`params={"key": key}` in `GeminiProvider._post`), while Anthropic and Groq/OpenAI-compatible clients transmit credentials strictly via HTTP headers (`x-api-key` / `Authorization: Bearer`) and never mutate process-wide environment variables.
+### 14. Header-Only Multi-Provider Secret Transport
+- Google Gemini API requests transmit the API key strictly via the `x-goog-api-key` HTTP request header (no URL query parameter), and Anthropic/Groq/OpenAI-compatible clients transmit credentials strictly via HTTP headers (`x-api-key` / `Authorization: Bearer`) without mutating process-wide environment variables.
 
 ### 15. Content Security Policy (CSP) & Hardened HTTP Headers
-The Flask backend (`jobhunt/web/__init__.py`) enforces strict HTTP security headers on all responses:
-- **Content-Security-Policy**: Restricts script sources; explicitly whitelists trusted CDNs and official preview endpoints (`https://job-hunter-web-board.vercel.app`).
+The Flask backend (`jobhunt/web/__init__.py`) enforces HTTP security headers on all responses:
+- **Content-Security-Policy**: Restricts script sources and builds `img-src` dynamically from `APP_BASE_URL` (auto-detected on Vercel via `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`).
 - **X-Content-Type-Options**: `nosniff` prevents MIME confusion attacks.
-- **X-Frame-Options**: `SAMEORIGIN` prevents third-party UI redressing/clickjacking (paired with CSP `frame-ancestors 'none'`).
-- **Strict-Transport-Security**: HSTS enforced in production.
+- **X-Frame-Options**: `DENY` prevents third-party clickjacking (aligned with CSP `frame-ancestors 'none'`).
+- **Strict-Transport-Security**: HSTS enforced on HTTPS requests.
 - **Referrer-Policy**: `strict-origin-when-cross-origin`.
 
-### 16. Cryptographic Reactive Store Versioning & Exception Masking
-- `get_store_version()` computes deterministic SHA-256 tokens over application stages, candidate notes, fit scores, and timestamps for tamper-proof, zero-refresh multi-tab reactivity.
-- In production environments (`VERCEL=1` or `FLASK_ENV=production`), unhandled runtime exceptions trigger generic error responses (`{"status": "error", "message": "An internal error occurred"}`), suppressing system internals and stack traces.
+### 16. Deterministic Reactive Store Versioning & Exception Masking
+- `get_store_version()` computes deterministic SHA-256 change-detection tokens over application stages, candidate notes, fit scores, and timestamps for multi-tab reactivity.
+- In production environments (`VERCEL=1` or `FLASK_ENV=production`), unhandled runtime exceptions trigger generic error responses (`{"status": "error", "message": "An internal error occurred"}`), suppressing stack traces.
 
 ---
 
@@ -137,5 +138,5 @@ The Flask backend (`jobhunt/web/__init__.py`) enforces strict HTTP security head
 - **[Deployment Guide](docs/DEPLOYMENT.md)** — Free-tier cloud production deployment on Vercel and Supabase.
 - **[REST API Reference](docs/API.md)** — Complete REST API reference.
 - **[Changelog](CHANGELOG.md)** — Release history and notable changes.
-- **[Release Notes](RELEASE_NOTES.md)** — Detailed v2.1.0 release notes.
+- **[Release Notes](RELEASE_NOTES.md)** — Detailed v2.2.0 release notes.
 - **[README.md](README.md)** — Project homepage.

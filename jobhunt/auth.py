@@ -206,9 +206,9 @@ def verify_token(token: str) -> Optional[Dict[str, Any]]:
                 expected_issuer = f"{url}/auth/v1"
                 supplied_issuer = decoded.get("iss")
                 supplied_audience = decoded.get("aud")
-                if supplied_issuer is not None and supplied_issuer != expected_issuer:
+                if not supplied_issuer or supplied_issuer != expected_issuer:
                     return None
-                if supplied_audience is not None and (
+                if not supplied_audience or (
                     supplied_audience != "authenticated"
                     and not (isinstance(supplied_audience, list) and "authenticated" in supplied_audience)
                 ):
@@ -280,6 +280,7 @@ def clear_token_cache() -> None:
 
 def get_admin_emails() -> set[str]:
     """Return lowercase set of admin emails from ADMIN_EMAILS (comma-separated)."""
+    _load_env_if_needed()
     raw = os.environ.get("ADMIN_EMAILS") or ""
     return {part.strip().lower() for part in raw.split(",") if part.strip() and "@" in part}
 

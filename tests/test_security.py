@@ -61,7 +61,7 @@ class TestSecurityHeaders:
 
     def test_x_frame_options(self, client):
         resp = client.get("/")
-        assert resp.headers.get("X-Frame-Options") == "SAMEORIGIN"
+        assert resp.headers.get("X-Frame-Options") == "DENY"
 
     def test_referrer_policy(self, client):
         resp = client.get("/")

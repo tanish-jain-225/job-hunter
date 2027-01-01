@@ -1,6 +1,6 @@
 # Job Hunter — Architecture, Infrastructure & Market Overview
 
-> **Status:** Open-Source Release (`v2.0.2`) | **Architecture:** Single-Pass Multi-Tenant ATS Intelligence Engine
+> **Status:** Open-Source Release (`v2.2.0`) | **Architecture:** Single-Pass Multi-Tenant ATS Intelligence Engine
 
 ---
 
@@ -8,10 +8,10 @@
 
 Key components and measured counts across the project:
 
-* **Core Python Package (`jobhunt/`)**: **43** Python source files totaling **12,197 LOC**
-* **Automated Test Suite (`tests/`)**: **682 tests** (**675** unit/integration + **7** Playwright headless Chromium E2E), **0 skipped**, **~91%** statement coverage (`>=90%` gate enforced via `--cov-fail-under=90`)
-* **Linting & Static Typing**: **0 Ruff violations**, **0 Mypy errors** across all **53** source files in `jobhunt/`
-* **Web Frontend (`templates/` & `static/`)**: **9** HTML templates (**999 LOC**) + **9,314 LOC** of vanilla JavaScript (`static/js/app.js`) and CSS (`static/css/style.css`)
+* **Core Python Package (`jobhunt/`)**: **53** Python source files (`16,384+` LOC)
+* **Automated Test Suite (`tests/`)**: **696 tests** (**689** unit/integration + **7** Playwright headless Chromium E2E), **0 skipped**, **`90.58%`** statement coverage (`>=90%` gate enforced via `--cov-fail-under=90`)
+* **Linting & Static Typing**: **0 Ruff violations**, **0 Mypy errors** across all **54** source files (`jobhunt` + `api`)
+* **Web Frontend (`templates/` & `static/`)**: **12** HTML templates (`templates/legal/` + `templates/partials/`) + vanilla JavaScript (`static/js/app.js`, `static/js/modules/product_v2.js`) and CSS (`static/css/style.css`)
 * **Curated Seed Companies (`companies.yaml`)**: **111** target boards across 4 active seed feeds (**Ashby: 49**, **Greenhouse: 40**, **Lever: 15**, **SmartRecruiters: 7**)
 * **Registered ATS Engines (`jobhunt/parsers/`)**: **9** parsers (**Greenhouse**, **Lever**, **Ashby**, **Workable**, **SmartRecruiters**, **BambooHR**, **Recruitee**, **Breezy HR**, **Pinpoint**) plus custom URL auto-detection (`detector.py`)
 
@@ -19,12 +19,12 @@ Key components and measured counts across the project:
 
 | Directory / Module | Purpose & Architectural Role | Measured Size |
 |---|---|---|
-| **`jobhunt/`** | Core CLI, 9 ATS parsers, regex prefilter, LLM screening/drafting, resume intelligence, Supabase PostgREST client, SMTP mailer, and Flask Blueprints | **43 files / 12,197 LOC** |
-| **`tests/`** | Fixture-mocked unit/integration tests, schema alignment checks, security header tests, scaling tests, and Playwright E2E browser checks | **39 files / 12,665 LOC** |
-| **`templates/`** | Jinja2 base entry shell and modular UI partials (`landing`, `dashboard`, `navbar`, `profile_settings`, `kit_inspect`, `add_job`, `add_company`) | **9 files / 999 LOC** |
-| **`static/`** | Vanilla JS state sync (`60s` idle-aware heartbeat, `5s` cloud poller), client pagination, and responsive stylesheet | **9,314 LOC** |
+| **`jobhunt/`** | Core CLI, 9 ATS parsers, regex prefilter, LLM screening/drafting, resume intelligence, Supabase PostgREST client, SMTP/Resend/Brevo mailer, billing/run/catalog helpers, and Flask Blueprints | **53 files** |
+| **`tests/`** | Fixture-mocked unit/integration tests, schema alignment checks, security header tests, scaling tests, v2.2 hardening contracts, and Playwright E2E browser checks | **41 test modules + conftest** |
+| **`templates/`** | Jinja2 base entry shell, legal pages (`privacy`, `terms`, `data_deletion`), and modular UI partials | **12 files** |
+| **`static/`** | Vanilla JS SPA controller, `modules/product_v2.js`, and responsive stylesheet | **3 files** |
 | **`companies.yaml`** | Curated target career portals verified for public API access | **111 company boards** |
-| **`supabase/`** | PostgreSQL schema (`user_profiles`, `user_tracked_jobs`, `user_pipeline_runs`), indexes, triggers, RLS policies, and teardown SQL | **2 SQL manifests** |
+| **`supabase/`** | PostgreSQL schema (`9` tables with dual-safe RLS), ordered migrations (`002`, `003`, `004`), and teardown SQL | **5 SQL files** |
 
 ---
 
@@ -133,6 +133,6 @@ python run_tests.py --cov-fail-under=90
 
 This single command executes:
 1. **Ruff** (`ruff check .`) — 0 violations
-2. **Mypy** (`mypy jobhunt`) — 0 errors across 53 source files
-3. **Pytest + Playwright Chromium E2E** — 682 tests (675 unit/integration + 7 browser E2E), 0 skipped
-4. **Statement Coverage** — enforced `>= 90%` (`~91%` achieved across `jobhunt/`)
+2. **Mypy** (`mypy jobhunt api`) — 0 errors across 54 source files
+3. **Pytest + Playwright Chromium E2E** — 696 tests (689 unit/integration + 7 browser E2E), 0 skipped
+4. **Statement Coverage** — enforced `>= 90%` (`90.58%` achieved across `jobhunt/`)

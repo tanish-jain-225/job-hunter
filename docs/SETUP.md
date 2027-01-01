@@ -6,7 +6,7 @@
 
 Welcome to the definitive, step-by-step developer setup manual for **Job Hunter**. This guide is designed so that **any developer—from student engineers to senior DevOps architects—can configure, run, test, and deploy Job Hunter from scratch**.
 
-Whether you want a **100% private, zero-database local utility** running in 60 seconds on your laptop, or a **full-fledged, multi-tenant cloud SaaS deployment** running 24/7 on Vercel, Supabase, and GitHub Actions, every single step, click path, credential, and command is documented below.
+Whether you want a **local, zero-database utility** running on your laptop, or a **multi-tenant cloud deployment** on Vercel, Supabase, and GitHub Actions, every step, credential, and command is documented below.
 
 ---
 
@@ -42,7 +42,7 @@ flowchart TD
    - [Step 1.3: Create & Activate Virtual Environment](#step-13-create--activate-virtual-environment)
    - [Step 1.4: Install Dependencies](#step-14-install-dependencies)
    - [Step 1.5: 60-Second Zero-Key Smoke Test (Track 1)](#step-15-60-second-zero-key-smoke-test-track-1)
-3. [Phase 2: External Services & API Keys (100% Free)](#3-phase-2-external-services--api-keys-100-free)
+3. [Phase 2: External Services & API Keys (Free-Tier Compatible)](#3-phase-2-external-services--api-keys-free-tier-compatible)
    - [Step 2.1: Google Gemini Flash API Key (Primary AI Engine)](#step-21-google-gemini-flash-api-key-primary-ai-engine)
    - [Step 2.2: Supabase PostgreSQL & Auth (For Track 3 & Multi-User)](#step-22-supabase-postgresql--auth-for-track-3--multi-user)
    - [Step 2.3: Gmail SMTP App Password (Daily Briefings)](#step-23-gmail-smtp-app-password-daily-briefings)
@@ -204,9 +204,9 @@ Job Hunter will generate `out/digest.html` and automatically open the visual car
 
 ---
 
-## 3. Phase 2: External Services & API Keys (100% Free)
+## 3. Phase 2: External Services & API Keys (Free-Tier Compatible)
 
-All services used by Job Hunter offer generous free tiers. You do not need to pay anything to run Job Hunter indefinitely.
+All external services used by Job Hunter offer free tiers (subject to each provider's published quotas and terms).
 
 ```mermaid
 flowchart LR
@@ -240,7 +240,7 @@ Job Hunter uses **Google Gemini 3.5 Flash (`gemini-3.5-flash`)** for candidate m
 2. Choose a database password and select your preferred region (e.g., `Central India (Mumbai)` or `East US`).
 3. Once provisioned (~60 seconds), navigate to the **SQL Editor** in the left sidebar.
 4. Click **"New Query"**, open [`supabase/schema.sql`](../supabase/schema.sql) from this repository, copy its entire contents, paste it into the editor, and click **Run**.
-   * *This creates the 3 multi-tenant tables (`user_profiles`, `user_tracked_jobs`, `user_pipeline_runs`), triggers, indexes, and enables PostgreSQL Row-Level Security (RLS).*
+   * *This creates the 9 tables (`user_profiles`, `user_tracked_jobs`, `user_pipeline_runs`, `jobs`, `user_job_feedback`, `user_subscriptions`, `usage_ledger`, `email_suppressions`, `audit_events`), triggers, indexes, and enables PostgreSQL Row-Level Security (RLS).*
 5. Go to **Project Settings** (gear icon) $\rightarrow$ **API**:
    - Copy **Project URL** $\rightarrow$ `SUPABASE_URL` (e.g. `https://xyzproject.supabase.co`)
    - Copy **Project API Keys** $\rightarrow$ `anon` `public` $\rightarrow$ `SUPABASE_ANON_KEY`
@@ -617,7 +617,7 @@ Run this diagnostic checklist to verify every subsystem:
 | **0. Preflight Diagnostics** | `jobhunt check` | All packages, configurations, and keys verified | ✅ Passed |
 | **1. Mock Smoke Test** | `jobhunt run --mock --scorer keyword` | Scans mock jobs, writes `out/digest.html` | ✅ Passed |
 | **2. Board Reachability** | `jobhunt verify --workers 10` | Audited boards verified reachable (HTTP 200) | ✅ Passed |
-| **3. Automated Test Suite** | `python run_tests.py` | **682 passed tests (675 unit/integration + 7 Playwright browser tests, ~91% coverage)** | ✅ Passed |
+| **3. Automated Test Suite** | `python run_tests.py` | **696 passed tests (689 unit/integration + 7 Playwright browser tests, 90.58% coverage)** | ✅ Passed |
 | **4. Web Health Endpoint** | Start `python app.py`, then `curl http://localhost:5000/api/health` | `{"status": "healthy", "service": "job-hunter"}` | ✅ Passed |
 | **5. Type Checking** | `mypy jobhunt` | Success: no issues found across all source files | ✅ Passed |
 | **6. Code Linting** | `ruff check .` | All checks passed (0 errors) | ✅ Passed |

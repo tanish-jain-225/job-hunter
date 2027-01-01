@@ -250,16 +250,30 @@ def _build_and_send_digest(
     if send:
         print("\n[mailing digest]")
         try:
-            if to_email:
-                try:
-                    mailer.send(subject, html_content, to_email=to_email)
-                except TypeError:
-                    mailer.send(subject, html_content)
+            from . import email_providers
+            from .web.routes.account import is_email_suppressed
+
+            dest_email = to_email or os.environ.get("MAIL_TO", "")
+            if dest_email and is_email_suppressed(dest_email):
+                print(f"  Skipping digest email for suppressed address: {dest_email}")
+            elif dest_email:
+                configured = (os.environ.get("EMAIL_PROVIDER") or "auto").strip().lower()
+                if configured == "smtp":
+                    try:
+                        mailer.send(subject, html_content, to_email=dest_email)
+                    except TypeError:
+                        mailer.send(subject, html_content)
+                else:
+                    ok, detail = email_providers.send_email(subject, html_content, to_addr=dest_email)
+                    if not ok:
+                        raise RuntimeError(detail)
+                # Mark ONLY the shortlisted jobs as emailed after confirmed dispatch
+                if shortlist:
+                    st.mark_emailed([j.job_id for j in shortlist])
             else:
                 mailer.send(subject, html_content)
-            # Mark ONLY the shortlisted jobs as emailed after confirmed dispatch
-            if shortlist:
-                st.mark_emailed([j.job_id for j in shortlist])
+                if shortlist:
+                    st.mark_emailed([j.job_id for j in shortlist])
         except Exception as e:
             print(f"  ! Digest email dispatch warning: {e}. Pipeline completed successfully.")
 

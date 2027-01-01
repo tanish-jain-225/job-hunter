@@ -206,19 +206,68 @@ def update_run(run_id: str, **updates: Any) -> dict[str, Any] | None:
 
 
 def verify_qstash_signature(raw_body: bytes, signature: str, signing_key: str) -> bool:
-    """Verify QStash HMAC-SHA256 webhook signature (constant-time compare).
+    """Verify Upstash QStash signature (HS256 JWT with body hash, or HMAC-SHA256 fallback).
 
-    Accepts either raw hex digest or base64url digest of HMAC-SHA256(signing_key, raw_body).
+    Upstash QStash sends a signed HS256 JWT in ``Upstash-Signature`` whose ``body`` claim
+    contains the base64url SHA-256 hash of the raw request body. For simple test/custom
+    hooks, a raw hex or base64(url) HMAC-SHA256 digest is also accepted.
     """
     if not signing_key or not signature:
         return False
-    digest = hmac.new(signing_key.encode("utf-8"), raw_body, hashlib.sha256).digest()
     clean_sig = signature.strip()
+    # 1. Real Upstash QStash JWT verification (3 dot-separated segments)
+    if clean_sig.count(".") == 2:
+        try:
+            import jwt as pyjwt
+
+            claims = pyjwt.decode(
+                clean_sig,
+                signing_key,
+                algorithms=["HS256"],
+                options={"require": ["exp"], "verify_aud": False},
+            )
+            iss = str(claims.get("iss") or "")
+            if iss and iss.lower() != "upstash":
+                return False
+            body_claim = str(claims.get("body") or "")
+            if body_claim:
+                body_hash = hashlib.sha256(raw_body).digest()
+                b64url_hash = base64.urlsafe_b64encode(body_hash).decode("ascii").rstrip("=")
+                b64std_hash = base64.b64encode(body_hash).decode("ascii")
+                clean_claim = body_claim.rstrip("=")
+                if not (
+                    hmac.compare_digest(clean_claim, b64url_hash)
+                    or hmac.compare_digest(body_claim, b64std_hash)
+                ):
+                    return False
+            return True
+        except Exception:
+            return False
+
+    # 2. Fallback: raw HMAC-SHA256 hex or base64(url) digest
+    digest = hmac.new(signing_key.encode("utf-8"), raw_body, hashlib.sha256).digest()
     if hmac.compare_digest(clean_sig.lower(), digest.hex().lower()):
         return True
     b64url = base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
     b64std = base64.b64encode(digest).decode("ascii")
     return hmac.compare_digest(clean_sig, b64url) or hmac.compare_digest(clean_sig, b64std)
+
+
+def delete_user_runs(user_email: str) -> int:
+    """Remove all in-memory run records and idempotency keys for a user."""
+    owner = (user_email or "").strip().lower()
+    removed = 0
+    with _RUNS_LOCK:
+        stale_ids = [rid for rid, r in _LOCAL_RUNS.items() if r.get("user_email") == owner]
+        for rid in stale_ids:
+            run = _LOCAL_RUNS.pop(rid, None)
+            if run and run.get("idempotency_key"):
+                _IDEMPOTENCY_INDEX.pop((owner, str(run["idempotency_key"])), None)
+            removed += 1
+        stale_keys = [k for k in _IDEMPOTENCY_INDEX if k[0] == owner]
+        for k in stale_keys:
+            _IDEMPOTENCY_INDEX.pop(k, None)
+    return removed
 
 
 def reset_local_runs() -> None:

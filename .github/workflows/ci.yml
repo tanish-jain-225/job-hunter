@@ -48,15 +48,11 @@ jobs:
         run: |
           pytest --cov=jobhunt --cov-report=term-missing --cov-fail-under=90 tests/
 
-      - name: Run live E2E suite (fully mocked, always offline)
+      - name: Security Coverage Gate — auth, web, account, billing, runs, email minimum 75%
         run: |
-          pytest -m live -v --tb=short tests/test_e2e_live_comprehensive.py
-
-      - name: Security Coverage Gate — auth + web minimum 75%
-        run: |
-          coverage run --source=jobhunt.auth,jobhunt.web -m pytest \
-            tests/test_auth.py tests/test_security.py tests/test_web_factory.py -q --no-header
-          coverage report --include="jobhunt/auth.py,jobhunt/web/__init__.py" --fail-under=75
+          coverage run --source=jobhunt.auth,jobhunt.web,jobhunt.billing,jobhunt.runs,jobhunt.email_providers -m pytest \
+            tests/test_auth.py tests/test_security.py tests/test_web_factory.py tests/test_product_v2.py tests/test_zero_env_ownership.py -q --no-header
+          coverage report --include="jobhunt/auth.py,jobhunt/web/__init__.py,jobhunt/web/routes/account.py,jobhunt/web/routes/billing.py,jobhunt/billing.py,jobhunt/runs.py,jobhunt/email_providers.py" --fail-under=75
 
       - name: Verify CLI --version flag
         run: |

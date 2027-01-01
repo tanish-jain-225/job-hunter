@@ -2,7 +2,7 @@
 
 Runs every verification gate in one single command:
   1. Code Quality & Linting: Ruff (`ruff check .`)
-  2. Static Type Analysis: Mypy (`mypy jobhunt` across all 43 source files)
+  2. Static Type Analysis: Mypy (`mypy jobhunt` across all 53 package source files)
   3. Full Test Suite: Pytest (all unit, integration, security, and API tests)
   4. Code Coverage Analysis: pytest-cov (`--cov=jobhunt --cov-report=term-missing`)
 
