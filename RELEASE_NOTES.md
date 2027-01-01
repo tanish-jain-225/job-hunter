@@ -1,15 +1,24 @@
 # 🚀 Release Notes — Job Hunter
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.1"><img src="https://img.shields.io/badge/Release-v2.0.1-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.0.1"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.2"><img src="https://img.shields.io/badge/Release-v2.0.2-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.0.2"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-682%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-91%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
 </p>
 
-> **Current Release**: `v2.0.1` | **Release Date**: January 1, 2027
+> **Current Release**: `v2.0.2` | **Release Date**: January 1, 2027
 >
-> **Quick Links**: [GitHub Release v2.0.1](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.1) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+> **Quick Links**: [GitHub Release v2.0.2](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.2) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+
+---
+
+## [v2.0.2] - 2027-01-01
+
+### ✨ Developer, User & Customer Polish
+* **Developer Collaboration Hygiene**: Added `.github/ISSUE_TEMPLATE/` (`bug_report.yml`, `feature_request.yml`), `.github/PULL_REQUEST_TEMPLATE.md`, `.github/dependabot.yml`, and root `Makefile` (`install`, `dev`, `check`, `test`, `lint`, `type`, `mock`, `clean`).
+* **Customer & Ops Polish**: Bundled `sentry-sdk>=2.0.0` in `api/requirements.txt` (zero overhead when `SENTRY_DSN` unset), added `sentry_configured` and `posthog_configured` to `/api/health`, wired live `#jh-plan-badge` hydration from `/api/billing/status`, dynamic app-name delete prompt, and clean post-delete `localStorage.clear()` + redirect in `static/js/modules/product_v2.js`.
+* **Docs & Discovery**: Verified `0` broken relative markdown links across all `20` docs, synced version `2.0.2`, and added GitHub repository topics.
 
 ---
 

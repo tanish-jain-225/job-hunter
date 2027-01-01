@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2.0.2] — 2027-01-01
+
+### Added & Polished (Developer, User & Customer Experience)
+- **GitHub Collaboration & Security Hygiene**: Added `.github/ISSUE_TEMPLATE/bug_report.yml`, `.github/ISSUE_TEMPLATE/feature_request.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/dependabot.yml`, and root `Makefile` (`install`, `dev`, `check`, `test`, `lint`, `type`, `mock`, `clean`).
+- **Live Observability & Plan UX**: Added `sentry-sdk>=2.0.0` to `api/requirements.txt` so `SENTRY_DSN` works immediately on Vercel; exposed `sentry_configured` and `posthog_configured` in `/api/health`; wired dynamic `#jh-plan-badge` hydration, dynamic `appName` deletion prompt, and post-delete `localStorage.clear()` + redirect in `static/js/modules/product_v2.js`.
+- **Docs & Discovery**: Updated `README.md` doc count (`20`-doc suite: 4 root + 16 in `docs/`), synced version `2.0.2` across manifests/docs, verified `0` broken relative markdown links, and configured GitHub repository topics.
+
 ## [2.0.1] — 2027-01-01
 
 ### Added & Changed
@@ -384,6 +391,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **9-document docs suite**: SETUP, DEPLOYMENT, ENGINE, DASHBOARD, MULTI_USER, TROUBLESHOOTING, CONTRIBUTING, GUIDE, JOB_HUNT
 - MIT License
 
+[2.0.2]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.2
 [2.0.1]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.1
 [2.0.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.0
 [1.2.5]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v1.2.5

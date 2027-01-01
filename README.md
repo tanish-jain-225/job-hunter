@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.1"><img src="https://img.shields.io/badge/Release-v2.0.1-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 2.0.1"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.2"><img src="https://img.shields.io/badge/Release-v2.0.2-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 2.0.2"></a>
   <a href="https://job-hunter-web-board.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Web%20Dashboard-4f46e5?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo"></a>
   <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><img src="https://img.shields.io/badge/Walkthrough-Product%20Video-059669?style=for-the-badge&logo=googledrive&logoColor=white" alt="Product Walkthrough"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanish-jain-225/job-hunter/ci.yml?branch=main&style=for-the-badge&label=CI&color=success" alt="CI Status"></a>
@@ -27,7 +27,7 @@
 <p align="center">
   <a href="https://job-hunter-web-board.vercel.app"><strong>Explore Web Board &raquo;</strong></a> &bull;
   <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><strong>Product Walkthrough</strong></a> &bull;
-  <a href="RELEASE_NOTES.md"><strong>Release Notes (v2.0.1)</strong></a> &bull;
+  <a href="RELEASE_NOTES.md"><strong>Release Notes (v2.0.2)</strong></a> &bull;
   <a href="docs/ZERO_COST_ENV_SETUP.md"><strong>Zero-Cost Setup</strong></a> &bull;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a> &bull;
   <a href="docs/PRODUCT_ANALYSIS_WALKTHROUGH.md"><strong>Architecture &amp; Benchmarks</strong></a> &bull;
@@ -285,7 +285,7 @@ Verify the installation:
 
 ```bash
 jobhunt --version
-# Output: jobhunt 2.0.1
+# Output: jobhunt 2.0.2
 ```
 
 ---
@@ -595,7 +595,7 @@ job-hunter/
 │   ├── logo.png              # Multi-resolution brand mark
 │   └── pipeline-flow.svg     # 5-stage automated architecture vector diagram
 ├── jobhunt/                  # Core Python Package (0 Mypy errors across all source files)
-│   ├── __init__.py           # Package version (2.0.1) & public exports
+│   ├── __init__.py           # Package version (2.0.2) & public exports
 │   ├── auth.py               # Supabase Auth, JWT verification, session caching & @require_auth
 │   ├── billing.py            # Optional zero-fixed-cost plan entitlements & Razorpay/Stripe webhooks
 │   ├── branding.py           # Env-driven instance ownership & Vercel auto-detection
@@ -766,7 +766,7 @@ python run_tests.py -k "resume"
 
 ## Documentation Index
 
-The repository includes a comprehensive 19-document technical documentation suite (4 root guides + 15 architectural manuals in `docs/`):
+The repository includes a comprehensive 20-document technical documentation suite (4 root guides + 16 architectural manuals in `docs/`):
 
 - **[Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md)**: System architecture, external market benchmarks, and real infrastructure constraints.
 - **[Zero-Cost Setup Guide](docs/ZERO_COST_ENV_SETUP.md)**: Tiered `$0/month` onboarding from zero-`.env` local mode to full Vercel/Supabase/Resend/Upstash stack.

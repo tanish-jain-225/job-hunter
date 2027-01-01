@@ -137,7 +137,7 @@ Authorization: Bearer <supabase_access_token>
   {
     "status": "healthy",
     "service": "job-hunter",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "environment": "local",
     "auth_required": false,
     "memory_connected": true,

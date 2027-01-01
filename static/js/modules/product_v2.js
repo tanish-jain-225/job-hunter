@@ -117,7 +117,8 @@
     },
 
     deleteAccountData: async function () {
-      const typed = window.prompt('Type DELETE to permanently delete your Job Hunter profile & tracked jobs:');
+      const appName = (document.body && document.body.getAttribute("data-jh-app-name")) || "this app";
+      const typed = window.prompt("Type DELETE to permanently delete your " + appName + " profile & tracked jobs:");
       if (typed !== "DELETE") return false;
       try {
         const resp = await safeFetch("/api/account", {
@@ -128,6 +129,14 @@
         const data = await resp.json();
         if (resp.ok && data.status === "success") {
           showMsg("Your account data has been deleted.", "success");
+          try {
+            window.localStorage.clear();
+          } catch (_e) {
+            // ignore storage errors
+          }
+          window.setTimeout(function () {
+            window.location.href = "/";
+          }, 900);
           return true;
         }
         showMsg(data.message || "Could not delete account data.", "error");
@@ -168,14 +177,29 @@
     },
   };
 
+  async function refreshPlanBadge() {
+    const badge = document.getElementById("jh-plan-badge");
+    if (!badge) return;
+    const status = await window.JobHunterV2.getBillingStatus();
+    if (!status || !status.current_plan) return;
+    const labels = { free: "Free Plan", pro: "Pro Plan", team: "Team Plan" };
+    badge.textContent = labels[status.current_plan] || String(status.current_plan);
+  }
+
   function bindDelegatedControls() {
     document.addEventListener("click", function (evt) {
       const btn = evt.target && evt.target.closest ? evt.target.closest("[data-jh-v2]") : null;
-      if (!btn) return;
-      const action = btn.getAttribute("data-jh-v2");
-      if (action === "verify-email") window.JobHunterV2.requestEmailVerify();
-      else if (action === "export-data") window.JobHunterV2.exportAccountData();
-      else if (action === "delete-account") window.JobHunterV2.deleteAccountData();
+      if (btn) {
+        const action = btn.getAttribute("data-jh-v2");
+        if (action === "verify-email") window.JobHunterV2.requestEmailVerify();
+        else if (action === "export-data") window.JobHunterV2.exportAccountData();
+        else if (action === "delete-account") window.JobHunterV2.deleteAccountData();
+        return;
+      }
+      const trigger = evt.target && evt.target.closest ? evt.target.closest('[data-action="open-profile-modal"], [data-action="wizard-goto"], [data-action="wizard-next"]') : null;
+      if (trigger) {
+        window.setTimeout(refreshPlanBadge, 120);
+      }
     });
   }
 

@@ -108,6 +108,8 @@ def api_health():
             "queue_backend": runs.resolve_queue_backend(),
             "billing_enabled": billing.is_billing_enabled(),
             "rate_limit_backend": current_app.config.get("RATELIMIT_STORAGE_BACKEND", "memory"),
+            "sentry_configured": bool((os.environ.get("SENTRY_DSN") or "").strip()),
+            "posthog_configured": bool((os.environ.get("POSTHOG_API_KEY") or "").strip()),
             "llm_default_model": "gemini-3.5-flash",
             "timestamp": time.time(),
             "utc_time": time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime()),
