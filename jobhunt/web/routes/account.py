@@ -12,7 +12,7 @@ from typing import Any
 from flask import Blueprint, jsonify, make_response, request
 
 from ... import cli, email_providers, runs
-from ...auth import require_auth
+from ...auth import is_admin_email, require_admin, require_auth
 from ...memory import SupabaseMemory
 from ...observability import capture_event
 from ...store import Store, get_user_profile_path
@@ -89,6 +89,7 @@ def api_account_export():
         "exported_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "account": {
             "email": email,
+            "is_admin": is_admin_email(email),
             "notification_email_verified": verified,
             "email_suppressed": suppressed,
         },
@@ -314,3 +315,28 @@ def api_qstash_webhook():
     if not updated:
         return jsonify({"status": "error", "message": "Run not found."}), 404
     return jsonify({"status": "success", "run": updated})
+
+
+@account_bp.route("/api/admin/overview", methods=["GET"])
+@require_admin
+def api_admin_overview():
+    """Admin-only operational summary restricted to ADMIN_EMAILS."""
+    from ... import billing, branding, email_providers, runs as run_mod
+
+    return jsonify(
+        {
+            "status": "success",
+            "admin_email": (get_current_user_context()[0] or "").lower(),
+            "app_name": branding.get_app_name(),
+            "app_base_url": branding.get_app_base_url(),
+            "github_repo": branding.get_github_repo(),
+            "email_provider": email_providers.resolve_email_provider(),
+            "queue_backend": run_mod.resolve_queue_backend(),
+            "billing_enabled": billing.is_billing_enabled(),
+            "sentry_configured": bool((os.environ.get("SENTRY_DSN") or "").strip()),
+            "posthog_configured": bool((os.environ.get("POSTHOG_API_KEY") or "").strip()),
+            "redis_configured": bool(
+                (os.environ.get("UPSTASH_REDIS_URL") or os.environ.get("RATELIMIT_STORAGE_URI") or "").strip()
+            ),
+        }
+    )

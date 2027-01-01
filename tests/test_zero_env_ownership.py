@@ -140,3 +140,28 @@ def test_runs_github_dispatch_requires_repo_and_preflight_zero_env(monkeypatch: 
     res = preflight.run_preflight_checks()
     assert res["all_ok"] is True
     assert catalog.is_safe_public_url("javascript:alert(1)")[0] is False
+
+
+def test_admin_emails_role_isolation(monkeypatch: pytest.MonkeyPatch):
+    from jobhunt import auth
+
+    _clear_all_env(monkeypatch)
+    monkeypatch.setenv("ADMIN_EMAILS", "job.hunter.web.board@gmail.com")
+    assert auth.is_admin_email("job.hunter.web.board@gmail.com") is True
+    assert auth.is_admin_email("JOB.HUNTER.WEB.BOARD@GMAIL.COM") is True
+    assert auth.is_admin_email("regular.user@example.com") is False
+    assert auth.is_admin_email("") is False
+
+    app = create_app()
+    app.config["TESTING"] = True
+    with app.test_client() as client:
+        # Regular user (developer@local) gets 403
+        assert client.get("/api/admin/overview").status_code == 403
+
+    # Admin email gets 200
+    monkeypatch.setenv("ADMIN_EMAILS", "developer@local")
+    with app.test_client() as client:
+        resp = client.get("/api/admin/overview")
+        assert resp.status_code == 200
+        assert resp.get_json()["admin_email"] == "developer@local"
+

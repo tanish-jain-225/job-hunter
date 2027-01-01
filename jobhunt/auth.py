@@ -278,6 +278,41 @@ def clear_token_cache() -> None:
         _TOKEN_CACHE.clear()
 
 
+def get_admin_emails() -> set[str]:
+    """Return lowercase set of admin emails from ADMIN_EMAILS (comma-separated)."""
+    raw = os.environ.get("ADMIN_EMAILS") or ""
+    return {part.strip().lower() for part in raw.split(",") if part.strip() and "@" in part}
+
+
+def is_admin_email(email: str | None) -> bool:
+    """Return True if *email* is listed in ADMIN_EMAILS."""
+    clean = (email or "").strip().lower()
+    return bool(clean) and clean in get_admin_emails()
+
+
+def require_admin(fn: Callable[..., Any]) -> Callable[..., Any]:
+    """Decorator requiring an authenticated user whose email is in ADMIN_EMAILS."""
+
+    @require_auth
+    @functools.wraps(fn)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        user = getattr(g, "user", None) or {}
+        if not is_admin_email(user.get("email")):
+            return (
+                jsonify(
+                    {
+                        "status": "error",
+                        "code": "FORBIDDEN",
+                        "message": "Admin access required.",
+                    }
+                ),
+                403,
+            )
+        return fn(*args, **kwargs)
+
+    return wrapper
+
+
 def require_auth(fn: Callable[..., Any]) -> Callable[..., Any]:
     """Decorator to require valid Supabase JWT authentication on Flask route."""
 
@@ -294,7 +329,9 @@ def require_auth(fn: Callable[..., Any]) -> Callable[..., Any]:
             # In dev mode with auth disabled, still extract token identity if passed
             tok = extract_bearer_token()
             user_info = verify_token(tok) if tok else None
-            g.user = user_info or {"id": "local_dev_user", "email": "developer@local", "role": "authenticated"}
+            base_user: dict[str, Any] = dict(user_info) if user_info else {"id": "local_dev_user", "email": "developer@local", "role": "authenticated"}
+            base_user["is_admin"] = is_admin_email(base_user.get("email"))
+            g.user = base_user
             return fn(*args, **kwargs)
 
         token = extract_bearer_token()
@@ -329,7 +366,9 @@ def require_auth(fn: Callable[..., Any]) -> Callable[..., Any]:
                 }
             ), 401
 
-        g.user = user
+        enriched = dict(user)
+        enriched["is_admin"] = is_admin_email(enriched.get("email"))
+        g.user = enriched
         return fn(*args, **kwargs)
 
     return wrapper
