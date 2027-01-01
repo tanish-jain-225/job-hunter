@@ -158,10 +158,22 @@ def test_admin_emails_role_isolation(monkeypatch: pytest.MonkeyPatch):
         # Regular user (developer@local) gets 403
         assert client.get("/api/admin/overview").status_code == 403
 
-    # Admin email gets 200
+    # Admin email gets 200 with zero-PII overview payload
     monkeypatch.setenv("ADMIN_EMAILS", "developer@local")
     with app.test_client() as client:
         resp = client.get("/api/admin/overview")
         assert resp.status_code == 200
-        assert resp.get_json()["admin_email"] == "developer@local"
+        body = resp.get_json()
+        assert body["admin_email"] == "developer@local"
+        assert body["admin_count"] == 1
+        assert body["analytics_backend"] == "none"
+        # Local zero-.env mode MUST NOT inject Vercel Analytics script tags
+        assert "/_vercel/insights/script.js" not in client.get("/").get_data(as_text=True)
+
+    # Vercel production injects built-in free Vercel Analytics scripts
+    monkeypatch.setenv("VERCEL", "1")
+    with app.test_client() as client:
+        html = client.get("/").get_data(as_text=True)
+        assert "/_vercel/insights/script.js" in html
+        assert "/_vercel/speed-insights/script.js" in html
 

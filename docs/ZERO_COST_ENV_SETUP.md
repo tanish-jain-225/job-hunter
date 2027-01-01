@@ -60,8 +60,9 @@ Fork this repository and set these to claim complete branding, SEO/OG tags, CSP,
 | Email Overflow | [Brevo](https://www.brevo.com) (`300/day, ~9,000/mo`) | `BREVO_API_KEY` | Skipped |
 | Shared Rate Limit | [Upstash Redis](https://upstash.com) (`500k cmds/mo`) | `UPSTASH_REDIS_URL=rediss://...` | In-memory limiter |
 | Async Run Queue | [Upstash QStash](https://upstash.com/docs/qstash) (`1,000 msgs/day`) | `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY` | GitHub Actions / local |
-| Error Monitoring | [Sentry](https://sentry.io) (`5,000 errors/mo`) | `SENTRY_DSN` (+ `pip install sentry-sdk`) | Disabled (no-op) |
-| Product Analytics | [PostHog](https://posthog.com) (`1M events/mo`) | `POSTHOG_API_KEY`, `POSTHOG_HOST=https://us.i.posthog.com` | Disabled (no-op) |
+| Error Monitoring | Optional: [Sentry](https://sentry.io) (`5,000 errors/mo`) | `SENTRY_DSN` (+ `pip install sentry-sdk`) | Disabled (Vercel Analytics used by default) |
+| Web Analytics | **Built-in Vercel Analytics & Speed Insights** (`$0/mo`, zero keys) | Enable once in Vercel Project → Analytics | Same-origin on `VERCEL=1`; disabled locally |
+| Product Analytics (Optional) | [PostHog](https://posthog.com) (`1M events/mo`) | `POSTHOG_API_KEY`, `POSTHOG_HOST=https://us.i.posthog.com` | Disabled (no-op) |
 | Structured Logs | Built-in stdlib | `LOG_FORMAT=json` | Standard text logs |
 | Optional Billing | Razorpay / Stripe (`$0/mo` fixed, tx fee only) | `BILLING_ENABLED=true` + keys & webhook secret | Free open-source mode |
 

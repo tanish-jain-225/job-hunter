@@ -149,6 +149,11 @@ def _send_via_brevo(to_addr: str, subject: str, html_body: str, unsub_url: str |
     return False, f"Brevo HTTP {resp.status_code}: {resp.text[:240]}"
 
 
+def _has_smtp_credentials() -> bool:
+    smtp_pass = (os.environ.get("SMTP_PASS") or "").strip()
+    return bool(smtp_pass and "your-gmail" not in smtp_pass and "paste-your" not in smtp_pass)
+
+
 def send_email(
     subject: str,
     html_body: str,
@@ -157,14 +162,29 @@ def send_email(
     smtp_session: Any = None,
     provider: str | None = None,
 ) -> tuple[bool, str]:
-    """Send an email using the selected provider adapter. Returns (ok, provider_or_error)."""
+    """Send an email using the selected provider adapter. Returns (ok, provider_or_error).
+
+    When running in ``auto`` mode, if Resend or Brevo fails (for example, an unverified
+    sender domain or upstream quota limit), automatically falls back to Gmail SMTP.
+    """
+    configured = (provider or os.environ.get("EMAIL_PROVIDER") or "auto").strip().lower()
     selected = (provider or resolve_email_provider()).strip().lower()
     unsub_url = build_unsubscribe_url(to_addr)
 
     if selected == "resend":
-        return _send_via_resend(to_addr, subject, html_body, unsub_url)
+        ok, detail = _send_via_resend(to_addr, subject, html_body, unsub_url)
+        if not ok and configured == "auto" and _has_smtp_credentials():
+            logger.warning("Resend delivery failed (%s); falling back to SMTP.", detail)
+            mailer.send(subject, html_body, to_email=to_addr, session=smtp_session)
+            return True, "smtp"
+        return ok, detail
     if selected == "brevo":
-        return _send_via_brevo(to_addr, subject, html_body, unsub_url)
+        ok, detail = _send_via_brevo(to_addr, subject, html_body, unsub_url)
+        if not ok and configured == "auto" and _has_smtp_credentials():
+            logger.warning("Brevo delivery failed (%s); falling back to SMTP.", detail)
+            mailer.send(subject, html_body, to_email=to_addr, session=smtp_session)
+            return True, "smtp"
+        return ok, detail
     if selected == "smtp":
         mailer.send(subject, html_body, to_email=to_addr, session=smtp_session)
         return True, "smtp"

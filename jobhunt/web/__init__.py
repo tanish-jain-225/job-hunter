@@ -118,12 +118,17 @@ def create_app(
         from flask_limiter import Limiter, RateLimitExceeded
         from flask_limiter.util import get_remote_address
 
-        rate_limit_uri = (
-            os.environ.get("RATELIMIT_STORAGE_URI")
-            or os.environ.get("UPSTASH_REDIS_URL")
-            or os.environ.get("REDIS_URL")
-            or "memory://"
-        )
+        import sys
+
+        if "pytest" in sys.modules or os.environ.get("PYTEST_CURRENT_TEST"):
+            rate_limit_uri = "memory://"
+        else:
+            rate_limit_uri = (
+                os.environ.get("RATELIMIT_STORAGE_URI")
+                or os.environ.get("UPSTASH_REDIS_URL")
+                or os.environ.get("REDIS_URL")
+                or "memory://"
+            )
         limiter = Limiter(
             key_func=get_remote_address,
             app=app,
@@ -153,7 +158,11 @@ def create_app(
                 pass
             return "103"
 
-        return {"asset_hash": asset_hash, **get_branding_context()}
+        return {
+            "asset_hash": asset_hash,
+            "is_vercel": os.environ.get("VERCEL") == "1",
+            **get_branding_context(),
+        }
 
     # Register global hooks & error handlers
     app.after_request(add_cache_headers)

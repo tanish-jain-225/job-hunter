@@ -1363,6 +1363,37 @@ class SupabaseMemory:
         except Exception:
             return False
 
+    def get_platform_stats(self) -> Dict[str, int]:
+        """Return aggregate zero-PII table counts for admin overview (service role)."""
+        tables = (
+            "user_profiles",
+            "user_tracked_jobs",
+            "user_pipeline_runs",
+            "jobs",
+            "email_suppressions",
+        )
+        counts: Dict[str, int] = {t: 0 for t in tables}
+        if not self.is_configured or not self.service_key:
+            return counts
+        headers = self._headers(use_service_key=True)
+        headers["Prefer"] = "count=exact"
+        for table in tables:
+            try:
+                resp = _get_session().get(
+                    f"{self.url}/rest/v1/{table}",
+                    headers=headers,
+                    params={"select": "*", "limit": "0"},
+                    timeout=self.timeout,
+                )
+                content_range = str(resp.headers.get("Content-Range") or "")
+                if "/" in content_range:
+                    total_str = content_range.rsplit("/", 1)[-1].strip()
+                    if total_str.isdigit():
+                        counts[table] = int(total_str)
+            except Exception:
+                continue
+        return counts
+
     # --------------------------------------------------------------------------
     # 5. Internal Helpers
     # --------------------------------------------------------------------------

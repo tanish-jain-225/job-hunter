@@ -95,6 +95,8 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+          SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
           EMAIL_TOKEN_SECRET: ${{ secrets.EMAIL_TOKEN_SECRET }}
           EMAIL_PROVIDER: ${{ secrets.EMAIL_PROVIDER || 'auto' }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}

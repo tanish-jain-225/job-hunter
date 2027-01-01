@@ -322,21 +322,29 @@ def api_qstash_webhook():
 def api_admin_overview():
     """Admin-only operational summary restricted to ADMIN_EMAILS."""
     from ... import billing, branding, email_providers, runs as run_mod
+    from ...auth import get_admin_emails
+
+    is_vercel = os.environ.get("VERCEL") == "1"
+    memory = SupabaseMemory()
+    stats = memory.get_platform_stats() if memory.is_configured else {}
 
     return jsonify(
         {
             "status": "success",
             "admin_email": (get_current_user_context()[0] or "").lower(),
+            "admin_count": len(get_admin_emails()),
             "app_name": branding.get_app_name(),
             "app_base_url": branding.get_app_base_url(),
             "github_repo": branding.get_github_repo(),
             "email_provider": email_providers.resolve_email_provider(),
             "queue_backend": run_mod.resolve_queue_backend(),
+            "analytics_backend": "vercel" if is_vercel else "none",
             "billing_enabled": billing.is_billing_enabled(),
-            "sentry_configured": bool((os.environ.get("SENTRY_DSN") or "").strip()),
-            "posthog_configured": bool((os.environ.get("POSTHOG_API_KEY") or "").strip()),
             "redis_configured": bool(
                 (os.environ.get("UPSTASH_REDIS_URL") or os.environ.get("RATELIMIT_STORAGE_URI") or "").strip()
             ),
+            "groq_configured": bool((os.environ.get("GROQ_API_KEY") or "").strip()),
+            "gemini_configured": bool((os.environ.get("GEMINI_API_KEY") or "").strip()),
+            "stats": stats,
         }
     )

@@ -70,5 +70,10 @@
   <!-- Client-side JavaScript -->
   <script src="{{ url_for('static', filename='js/app.js') }}?v={{ app_version }}&amp;h={{ asset_hash('js/app.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/modules/product_v2.js') }}?v={{ app_version }}&amp;h={{ asset_hash('js/modules/product_v2.js') }}" defer></script>
+  {% if is_vercel %}
+  <!-- Built-in free Vercel Web Analytics & Speed Insights (same-origin, zero API keys) -->
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
+  {% endif %}
 </body>
 </html>

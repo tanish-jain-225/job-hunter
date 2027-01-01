@@ -20,11 +20,12 @@ class JsonLogFormatter(logging.Formatter):
     """Minimal structured JSON log formatter enabled when LOG_FORMAT=json."""
 
     def format(self, record: logging.LogRecord) -> str:
+        record.message = record.getMessage()
         payload: dict[str, Any] = {
             "ts": datetime.now(timezone.utc).isoformat(),
             "level": record.levelname,
             "logger": record.name,
-            "msg": record.getMessage(),
+            "msg": record.message,
         }
         if record.exc_info:
             payload["exc"] = self.formatException(record.exc_info)

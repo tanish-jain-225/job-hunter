@@ -186,6 +186,108 @@
     badge.textContent = labels[status.current_plan] || String(status.current_plan);
   }
 
+  function renderAdminModal(data) {
+    const existing = document.getElementById("jh-admin-modal");
+    if (existing) existing.remove();
+    const overlay = document.createElement("div");
+    overlay.id = "jh-admin-modal";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "Admin Overview");
+    overlay.style.cssText =
+      "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);" +
+      "display:flex;align-items:center;justify-content:center;padding:16px;";
+    const card = document.createElement("div");
+    card.style.cssText =
+      "width:100%;max-width:520px;background:#fff;color:#0f172a;border-radius:14px;" +
+      "padding:22px 24px;box-shadow:0 24px 60px rgba(15,23,42,0.22);font-family:Inter,sans-serif;";
+    const hdr = document.createElement("div");
+    hdr.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;";
+    const title = document.createElement("h3");
+    title.textContent = "Admin Overview";
+    title.style.cssText = "margin:0;font-size:18px;";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.textContent = "×";
+    closeBtn.setAttribute("aria-label", "Close admin overview");
+    closeBtn.style.cssText = "border:0;background:transparent;font-size:22px;cursor:pointer;color:#64748b;";
+    closeBtn.addEventListener("click", function () {
+      overlay.remove();
+    });
+    hdr.appendChild(title);
+    hdr.appendChild(closeBtn);
+    card.appendChild(hdr);
+
+    const stats = data.stats || {};
+    const rows = [
+      ["Signed-in Admin", data.admin_email || "—"],
+      ["Total Admins", String(data.admin_count || 0)],
+      ["User Profiles", String(stats.user_profiles || 0)],
+      ["Shared Catalog Jobs", String(stats.jobs || 0)],
+      ["Tracked Jobs", String(stats.user_tracked_jobs || 0)],
+      ["Pipeline Runs", String(stats.user_pipeline_runs || 0)],
+      ["Email Suppressions", String(stats.email_suppressions || 0)],
+      ["Email Provider", String(data.email_provider || "—")],
+      ["Rate Limiter", data.redis_configured ? "Upstash Redis" : "Memory"],
+      ["Analytics", String(data.analytics_backend || "none")],
+      ["LLMs Ready", (data.gemini_configured ? "Gemini" : "") + (data.groq_configured ? (data.gemini_configured ? " + Groq" : "Groq") : "") || "None"],
+    ];
+    rows.forEach(function (pair) {
+      const row = document.createElement("div");
+      row.style.cssText =
+        "display:flex;justify-content:space-between;padding:7px 0;" +
+        "border-bottom:1px solid #f1f5f9;font-size:13.5px;";
+      const k = document.createElement("span");
+      k.style.color = "#64748b";
+      k.textContent = pair[0];
+      const v = document.createElement("strong");
+      v.style.color = "#0f172a";
+      v.textContent = pair[1];
+      row.appendChild(k);
+      row.appendChild(v);
+      card.appendChild(row);
+    });
+    overlay.addEventListener("click", function (evt) {
+      if (evt.target === overlay) overlay.remove();
+    });
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+  }
+
+  async function maybeShowAdminPill() {
+    if (document.getElementById("jh-admin-pill")) return;
+    try {
+      const resp = await safeFetch("/api/auth/user");
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (!data || !data.user || data.user.is_admin !== true) return;
+      const footer = document.getElementById("jh-legal-footer");
+      if (!footer) return;
+      const dot = document.createElement("span");
+      dot.textContent = "·";
+      dot.setAttribute("aria-hidden", "true");
+      const btn = document.createElement("button");
+      btn.id = "jh-admin-pill";
+      btn.type = "button";
+      btn.textContent = "Admin";
+      btn.style.cssText =
+        "border:1px solid rgba(79,70,229,0.35);background:rgba(79,70,229,0.08);color:#4f46e5;" +
+        "border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;cursor:pointer;";
+      btn.addEventListener("click", async function () {
+        const ovResp = await safeFetch("/api/admin/overview");
+        if (!ovResp.ok) {
+          showMsg("Admin access required.", "error");
+          return;
+        }
+        renderAdminModal(await ovResp.json());
+      });
+      footer.appendChild(dot);
+      footer.appendChild(btn);
+    } catch (_err) {
+      // ignore unauthenticated visitors
+    }
+  }
+
   function bindDelegatedControls() {
     document.addEventListener("click", function (evt) {
       const btn = evt.target && evt.target.closest ? evt.target.closest("[data-jh-v2]") : null;
@@ -207,9 +309,11 @@
     document.addEventListener("DOMContentLoaded", function () {
       ensureLegalFooter();
       bindDelegatedControls();
+      maybeShowAdminPill();
     });
   } else {
     ensureLegalFooter();
     bindDelegatedControls();
+    maybeShowAdminPill();
   }
 })();

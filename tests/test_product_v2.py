@@ -514,3 +514,23 @@ def test_supabase_memory_v2_persistence_methods(monkeypatch: pytest.MonkeyPatch)
         assert mem.upsert_shared_jobs([{"job_id": "j1", "ats": "gh", "company": "A", "title": "T"}]) == 0
         assert mem.get_user_subscription("u@test.com")["plan"] == "free"
 
+    # Platform zero-PII aggregate stats
+    fake_session.get.return_value = MagicMock(status_code=200, headers={"Content-Range": "0-0/16"})
+    with patch("jobhunt.memory._get_session", return_value=fake_session):
+        stats = mem.get_platform_stats()
+        assert stats["user_profiles"] == 16
+        assert stats["jobs"] == 16
+
+
+def test_email_auto_fallback_to_smtp_on_resend_error(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("EMAIL_PROVIDER", "auto")
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    monkeypatch.setenv("SMTP_PASS", "real-app-pass")
+    with (
+        patch("jobhunt.email_providers._send_via_resend", return_value=(False, "Resend HTTP 403")),
+        patch("jobhunt.email_providers.mailer.send") as m_smtp,
+    ):
+        ok, used = email_providers.send_email("Subj", "<p>Hi</p>", "u@test.com")
+        assert ok is True and used == "smtp"
+        assert m_smtp.called
+

@@ -1,15 +1,25 @@
 # 🚀 Release Notes — Job Hunter
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.2"><img src="https://img.shields.io/badge/Release-v2.0.2-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.0.2"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.1.0"><img src="https://img.shields.io/badge/Release-v2.1.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.1.0"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-682%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-91%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
 </p>
 
-> **Current Release**: `v2.0.2` | **Release Date**: January 1, 2027
+> **Current Release**: `v2.1.0` | **Release Date**: January 2, 2027
 >
-> **Quick Links**: [GitHub Release v2.0.2](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.0.2) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+> **Quick Links**: [GitHub Release v2.1.0](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.1.0) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+
+---
+
+## [v2.1.0] - 2027-01-02
+
+### 🚀 Dual-Admin Equality, Built-In Vercel Analytics & SMTP Failover
+* **Vercel Built-In Free Analytics**: Same-origin `/_vercel/insights/script.js` and `/_vercel/speed-insights/script.js` loaded only on `VERCEL=1` (`$0/month`, zero keys, zero local 404s). Removed unused `sentry-sdk` from `api/requirements.txt`.
+* **Live Admin Overview Modal**: Added zero-PII `SupabaseMemory.get_platform_stats()` (`count=exact`), enriched `GET /api/admin/overview`, and exposed a sleek admin-only **Admin** pill/modal in `static/js/modules/product_v2.js` equally accessible to both admins and hidden from normal users.
+* **Email Failover**: `EMAIL_PROVIDER=auto` now automatically falls back to Gmail SMTP if Resend or Brevo fails.
+* **Supabase & Workflow Parity**: Backfilled `auth_user_id` & `notification_email_verified = TRUE` for both confirmed admin accounts and forwarded `ADMIN_EMAILS` / `SUPPORT_EMAIL` in `.github/workflows/daily.yml`.
 
 ---
 
