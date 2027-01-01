@@ -199,7 +199,8 @@ def test_cli_run_pipeline_with_custom_filters_and_avoid_roles():
     assert code == 0
 
 
-def test_cli_build_and_send_digest_direct():
+def test_cli_build_and_send_digest_direct(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("EMAIL_PROVIDER", "smtp")
     j = Job(
         job_id="ashby:openai:555",
         ats="ashby",
