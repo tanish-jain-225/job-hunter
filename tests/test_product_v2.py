@@ -462,3 +462,55 @@ def test_account_email_runs_feedback_billing_and_docx_routes(v2_client, monkeypa
             content_type="multipart/form-data",
         )
         assert up.status_code == 200
+
+
+def test_supabase_memory_v2_persistence_methods(monkeypatch: pytest.MonkeyPatch):
+    from jobhunt.memory import SupabaseMemory
+
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "anon_key")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "svc_key")
+    mem = SupabaseMemory()
+
+    fake_session = MagicMock()
+    fake_session.post.return_value = MagicMock(status_code=201, json=lambda: [])
+    fake_session.patch.return_value = MagicMock(status_code=204, json=lambda: [])
+    fake_session.delete.return_value = MagicMock(status_code=204, json=lambda: [])
+    fake_session.get.return_value = MagicMock(
+        status_code=200,
+        json=lambda: [{"job_id": "j1", "label": "up", "reason": "fit", "created_at": "2027-01-01T00:00:00Z"}],
+    )
+
+    with patch("jobhunt.memory._get_session", return_value=fake_session):
+        assert mem.save_job_feedback("u@test.com", "j1", "up", "fit") is True
+        items = mem.get_job_feedback("u@test.com")
+        assert len(items) == 1 and items[0]["verdict"] == "up"
+        assert mem.suppress_email("u@test.com", reason="unsubscribe", source="user") is True
+        fake_session.get.return_value = MagicMock(
+            status_code=200,
+            json=lambda: [{"email": "u@test.com", "reason": "unsubscribe"}],
+        )
+        assert mem.is_email_suppressed("u@test.com") is True
+        assert mem.set_email_verified("u@test.com", True) is True
+        assert mem.upsert_shared_jobs([{"job_id": "j1", "ats": "greenhouse", "company": "Acme", "title": "SWE"}]) == 1
+        assert mem.upsert_user_subscription("u@test.com", "pro", "active", "razorpay", "sub_1") is True
+        assert mem.record_audit_event("test_evt", "u@test.com", {"ok": True}) is True
+        assert mem.delete_user_data("u@test.com") is True
+
+    fake_session.get.return_value = MagicMock(
+        status_code=200,
+        json=lambda: [{"plan": "pro", "status": "active", "provider": "razorpay"}],
+    )
+    with patch("jobhunt.memory._get_session", return_value=fake_session):
+        sub = mem.get_user_subscription("u@test.com")
+        assert sub["plan"] == "pro"
+
+    # Graceful fallback when table missing (404)
+    fake_session.get.return_value = MagicMock(status_code=404, json=lambda: {})
+    fake_session.post.return_value = MagicMock(status_code=404, json=lambda: {})
+    with patch("jobhunt.memory._get_session", return_value=fake_session):
+        assert mem.get_job_feedback("u@test.com") == []
+        assert mem.is_email_suppressed("u@test.com") is False
+        assert mem.upsert_shared_jobs([{"job_id": "j1", "ats": "gh", "company": "A", "title": "T"}]) == 0
+        assert mem.get_user_subscription("u@test.com")["plan"] == "free"
+

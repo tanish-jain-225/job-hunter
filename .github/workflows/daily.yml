@@ -94,6 +94,17 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          EMAIL_TOKEN_SECRET: ${{ secrets.EMAIL_TOKEN_SECRET }}
+          EMAIL_PROVIDER: ${{ secrets.EMAIL_PROVIDER || 'auto' }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          LOG_FORMAT: ${{ secrets.LOG_FORMAT }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
+          POSTHOG_HOST: ${{ secrets.POSTHOG_HOST }}
+          BILLING_ENABLED: ${{ secrets.BILLING_ENABLED || 'false' }}
           AUTH_REQUIRED: "false"
           CI: "true"
           MAX_TRACKED_JOBS_COUNT: "${{ secrets.MAX_TRACKED_JOBS_COUNT || '300' }}"

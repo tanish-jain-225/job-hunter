@@ -9,6 +9,7 @@ from flask import Blueprint, jsonify, request
 
 from ... import billing
 from ...auth import require_auth
+from ...memory import SupabaseMemory
 from ..state import get_current_user_context
 
 logger = logging.getLogger(__name__)
@@ -20,7 +21,14 @@ billing_bp = Blueprint("billing", __name__)
 @require_auth
 def api_billing_status():
     """Return current plan limits and whether optional billing is enabled."""
-    return jsonify({"status": "success", **billing.get_billing_status("free")})
+    email, token = get_current_user_context()
+    plan_tier = "free"
+    if email:
+        memory = SupabaseMemory(token=token)
+        if memory.is_configured:
+            sub = memory.get_user_subscription(email, token=token)
+            plan_tier = str(sub.get("plan") or "free")
+    return jsonify({"status": "success", **billing.get_billing_status(plan_tier)})
 
 
 @billing_bp.route("/api/billing/checkout", methods=["POST"])
@@ -65,6 +73,22 @@ def api_webhook_razorpay():
         return jsonify({"status": "error", "message": "Invalid Razorpay signature."}), 401
     payload = request.get_json(silent=True) or {}
     event = str(payload.get("event") or "unknown")
+    entity = (((payload.get("payload") or {}).get("subscription") or {}).get("entity") or {})
+    notes = entity.get("notes") or {}
+    sub_email = str(notes.get("email") or "").strip().lower()
+    sub_plan = str(notes.get("plan") or "pro").strip().lower()
+    if sub_email and sub_plan in ("free", "pro", "team"):
+        status = "cancelled" if "cancel" in event.lower() else "active"
+        memory = SupabaseMemory()
+        if memory.is_configured:
+            memory.upsert_user_subscription(
+                sub_email,
+                plan="free" if status == "cancelled" else sub_plan,
+                status=status,
+                provider="razorpay",
+                external_id=str(entity.get("id") or ""),
+            )
+            memory.record_audit_event("razorpay_webhook", user_email=sub_email, metadata={"event": event})
     logger.info("Verified Razorpay webhook event=%s", event)
     return jsonify({"status": "success", "event": event})
 
@@ -79,5 +103,21 @@ def api_webhook_stripe():
         return jsonify({"status": "error", "message": "Invalid Stripe signature."}), 401
     payload = request.get_json(silent=True) or {}
     event_type = str(payload.get("type") or "unknown")
+    obj = ((payload.get("data") or {}).get("object") or {})
+    metadata = obj.get("metadata") or {}
+    sub_email = str(obj.get("customer_email") or metadata.get("email") or "").strip().lower()
+    sub_plan = str(metadata.get("plan") or "pro").strip().lower()
+    if sub_email and sub_plan in ("free", "pro", "team"):
+        status = "cancelled" if "deleted" in event_type.lower() else "active"
+        memory = SupabaseMemory()
+        if memory.is_configured:
+            memory.upsert_user_subscription(
+                sub_email,
+                plan="free" if status == "cancelled" else sub_plan,
+                status=status,
+                provider="stripe",
+                external_id=str(obj.get("subscription") or obj.get("id") or ""),
+            )
+            memory.record_audit_event("stripe_webhook", user_email=sub_email, metadata={"event": event_type})
     logger.info("Verified Stripe webhook event=%s", event_type)
     return jsonify({"status": "success", "type": event_type})

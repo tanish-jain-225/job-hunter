@@ -860,17 +860,30 @@ def api_job_feedback_save():
         existing.append(entry)
         _LOCAL_FEEDBACK[clean] = existing[-500:]
 
-    return jsonify({"status": "success", "feedback": entry})
+    from ...memory import SupabaseMemory
+
+    _, token = get_current_user_context()
+    memory = SupabaseMemory(token=token)
+    persisted = False
+    if memory.is_configured:
+        persisted = memory.save_job_feedback(clean, job_id, verdict, reason, token=token)
+
+    return jsonify({"status": "success", "feedback": entry, "persisted": persisted})
 
 
 @jobs_bp.route("/api/jobs/feedback", methods=["GET"])
 @require_auth
 def api_job_feedback_list():
     """Return recorded feedback entries for the authenticated user."""
-    email, _ = get_current_user_context()
+    email, token = get_current_user_context()
     if not email:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
-    items = get_user_feedback_list(email)
+    from ...memory import SupabaseMemory
+
+    memory = SupabaseMemory(token=token)
+    items = memory.get_job_feedback(email, token=token) if memory.is_configured else []
+    if not items:
+        items = get_user_feedback_list(email)
     return jsonify({"status": "success", "count": len(items), "feedback": items})
 
 

@@ -32,16 +32,24 @@ def is_email_suppressed(email: str) -> bool:
     """Check whether an email address has been unsubscribed, bounced, or complained."""
     clean = (email or "").strip().lower()
     with _STATE_LOCK:
-        return clean in _EMAIL_SUPPRESSIONS
+        if clean in _EMAIL_SUPPRESSIONS:
+            return True
+    memory = SupabaseMemory()
+    if memory.is_configured:
+        return memory.is_email_suppressed(clean)
+    return False
 
 
-def record_email_suppression(email: str, reason: str = "unsubscribe") -> None:
-    """Record a suppression entry locally (and best-effort in Supabase if configured)."""
+def record_email_suppression(email: str, reason: str = "unsubscribe", source: str = "user") -> None:
+    """Record a suppression entry locally and best-effort in Supabase if configured."""
     clean = (email or "").strip().lower()
     if not clean:
         return
     with _STATE_LOCK:
         _EMAIL_SUPPRESSIONS[clean] = reason
+    memory = SupabaseMemory()
+    if memory.is_configured:
+        memory.suppress_email(clean, reason=reason, source=source)
 
 
 def reset_account_local_state() -> None:
@@ -71,6 +79,11 @@ def api_account_export():
 
     from .jobs import get_user_feedback_list
 
+    memory = SupabaseMemory(token=token)
+    feedback_items = memory.get_job_feedback(email, token=token) if memory.is_configured else []
+    if not feedback_items:
+        feedback_items = get_user_feedback_list(email)
+
     payload = {
         "schema_version": "2.0",
         "exported_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -81,7 +94,7 @@ def api_account_export():
         },
         "profile": profile,
         "tracked_jobs": st.data,
-        "feedback": get_user_feedback_list(email),
+        "feedback": feedback_items,
         "pipeline_runs": user_runs,
     }
     resp = make_response(json.dumps(payload, indent=2, default=str))
@@ -189,6 +202,10 @@ def api_email_verify_confirm():
         return jsonify({"status": "error", "message": "Invalid or expired verification link."}), 400
     with _STATE_LOCK:
         _EMAIL_VERIFIED[email] = True
+    memory = SupabaseMemory()
+    if memory.is_configured:
+        memory.set_email_verified(email, verified=True)
+        memory.record_audit_event("email_verified", user_email=email)
     capture_event("email_verified", email)
     return jsonify({"status": "success", "message": "Email verified successfully.", "email": email})
 
@@ -235,7 +252,7 @@ def api_email_webhook():
         email = str(payload["data"]["to"][0]).strip().lower()
 
     if email and any(tok in event_type for tok in ("bounce", "complaint", "spam", "unsubscribe")):
-        record_email_suppression(email, reason=event_type[:64])
+        record_email_suppression(email, reason=event_type[:64], source="webhook")
         return jsonify({"status": "success", "suppressed": True, "email": email})
     return jsonify({"status": "success", "suppressed": False})
 

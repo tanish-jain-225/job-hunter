@@ -151,11 +151,38 @@
       if (!resp.ok) return null;
       return await resp.json();
     },
+
+    requestEmailVerify: async function () {
+      try {
+        const resp = await safeFetch("/api/email/verify/request", { method: "POST" });
+        const data = await resp.json();
+        showMsg(data.message || (resp.ok ? "Verification link sent." : "Could not send verification email."), resp.ok ? "success" : "error");
+        return data;
+      } catch (_err) {
+        showMsg("Network error sending verification email.", "error");
+        return null;
+      }
+    },
   };
 
+  function bindDelegatedControls() {
+    document.addEventListener("click", function (evt) {
+      const btn = evt.target && evt.target.closest ? evt.target.closest("[data-jh-v2]") : null;
+      if (!btn) return;
+      const action = btn.getAttribute("data-jh-v2");
+      if (action === "verify-email") window.JobHunterV2.requestEmailVerify();
+      else if (action === "export-data") window.JobHunterV2.exportAccountData();
+      else if (action === "delete-account") window.JobHunterV2.deleteAccountData();
+    });
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", ensureLegalFooter);
+    document.addEventListener("DOMContentLoaded", function () {
+      ensureLegalFooter();
+      bindDelegatedControls();
+    });
   } else {
     ensureLegalFooter();
+    bindDelegatedControls();
   }
 })();

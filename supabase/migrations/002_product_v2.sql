@@ -126,12 +126,14 @@ ALTER TABLE public.jobs ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Authenticated users read active jobs" ON public.jobs;
 CREATE POLICY "Authenticated users read active jobs"
     ON public.jobs FOR SELECT
-    USING ((select auth.role()) = 'authenticated' OR ((select auth.jwt()) ->> 'role') = 'service_role');
+    TO authenticated
+    USING (true);
 DROP POLICY IF EXISTS "Service role writes shared jobs" ON public.jobs;
 CREATE POLICY "Service role writes shared jobs"
     ON public.jobs FOR ALL
-    USING (((select auth.jwt()) ->> 'role') = 'service_role')
-    WITH CHECK (((select auth.jwt()) ->> 'role') = 'service_role');
+    TO service_role
+    USING (true)
+    WITH CHECK (true);
 
 -- ------------------------------------------------------------------------------
 -- 3. Candidate Relevance Feedback (Powers Precision/Recall Tuning)
@@ -141,7 +143,7 @@ CREATE TABLE IF NOT EXISTS public.user_job_feedback (
     user_email TEXT NOT NULL REFERENCES public.user_profiles(email) ON DELETE CASCADE,
     auth_user_id UUID,
     job_id TEXT NOT NULL,
-    label TEXT NOT NULL CHECK (label IN ('relevant', 'irrelevant', 'closed', 'wrong_location')),
+    label TEXT NOT NULL CHECK (label IN ('up', 'down', 'irrelevant', 'stale_link', 'applied_good', 'ghost')),
     reason TEXT DEFAULT '',
     created_at TIMESTAMPTZ DEFAULT NOW(),
     CONSTRAINT uq_user_job_feedback UNIQUE (user_email, job_id)
@@ -230,13 +232,15 @@ ALTER TABLE public.audit_events ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Service role manages suppressions" ON public.email_suppressions;
 CREATE POLICY "Service role manages suppressions"
     ON public.email_suppressions FOR ALL
-    USING (((select auth.jwt()) ->> 'role') = 'service_role')
-    WITH CHECK (((select auth.jwt()) ->> 'role') = 'service_role');
+    TO service_role
+    USING (true)
+    WITH CHECK (true);
 DROP POLICY IF EXISTS "Service role manages audit events" ON public.audit_events;
 CREATE POLICY "Service role manages audit events"
     ON public.audit_events FOR ALL
-    USING (((select auth.jwt()) ->> 'role') = 'service_role')
-    WITH CHECK (((select auth.jwt()) ->> 'role') = 'service_role');
+    TO service_role
+    USING (true)
+    WITH CHECK (true);
 
 -- Grants
 GRANT SELECT ON public.jobs TO authenticated;

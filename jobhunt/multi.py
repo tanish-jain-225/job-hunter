@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import nullcontext
 import copy
 import hashlib
+import json
 import os
 import sys
 import threading
@@ -26,7 +27,7 @@ import requests
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(line_buffering=True, encoding="utf-8", errors="replace")
 
-from . import cli, digest, llm, mailer
+from . import cli, digest, email_providers, llm, mailer
 from .fetch import fetch_all
 from .mock import fetch_all_mock
 from .memory import SupabaseMemory, merge_db_profile_row
@@ -289,27 +290,44 @@ def _process_single_user(
             or bool(user.get("send_empty_digest"))
             or (email_enabled and bool(shortlist))
         )
+        suppressed = user.get("email_suppressed") is True
+        if not suppressed and memory.is_configured:
+            try:
+                suppressed = memory.is_email_suppressed(target_email) is True
+            except Exception:
+                suppressed = False
+        active_email_provider = email_providers.resolve_email_provider()
+        can_send_email = (active_email_provider in ("resend", "brevo")) or (has_smtp and not os.environ.get("VERCEL"))
         with state_lock:
-            smtp_blocked = bool(batch_state["smtp_quota_exhausted"])
-        if should_dispatch and smtp_blocked:
+            smtp_blocked = bool(batch_state["smtp_quota_exhausted"]) and active_email_provider == "smtp"
+        if should_dispatch and suppressed:
+            print(f"  ! Skipping email to {target_email}: address is suppressed/unsubscribed.")
+        elif should_dispatch and smtp_blocked:
             print("  ! SMTP daily quota exhausted earlier in batch — skipping dispatch (digest saved to dashboard).")
-        elif should_dispatch and has_smtp and not os.environ.get("VERCEL"):
+        elif should_dispatch and can_send_email:
             try:
                 status_desc = f"{len(shortlist)} matches" if shortlist else "0 new matches daily briefing"
-                print(f"  Dispatching briefing email ({status_desc}) to {target_email}...")
+                print(f"  Dispatching briefing email ({status_desc}) to {target_email} via {active_email_provider}...")
                 with smtp_lock:
                     with state_lock:
-                        if batch_state["smtp_quota_exhausted"]:
+                        if active_email_provider == "smtp" and batch_state["smtp_quota_exhausted"]:
                             raise RuntimeError("SMTP daily quota exhausted")
-                    try:
-                        mailer.send(
-                            subject,
-                            html_content,
-                            to_email=target_email,
-                            session=smtp_session if isinstance(smtp_session, mailer.SMTPSession) else None,
+                    if active_email_provider == "smtp":
+                        try:
+                            mailer.send(
+                                subject,
+                                html_content,
+                                to_email=target_email,
+                                session=smtp_session if isinstance(smtp_session, mailer.SMTPSession) else None,
+                            )
+                        except TypeError:
+                            mailer.send(subject, html_content, to_email=target_email)
+                    else:
+                        ok, detail = email_providers.send_email(
+                            subject, html_content, to_addr=target_email, provider=active_email_provider
                         )
-                    except TypeError:
-                        mailer.send(subject, html_content, to_email=target_email)
+                        if not ok:
+                            raise RuntimeError(detail)
                 dispatched = True
                 print("  [OK] Email briefing dispatched successfully!")
 
@@ -317,7 +335,7 @@ def _process_single_user(
                     emailed_count = st.mark_emailed([j.job_id for j in shortlist])
                     print(f"  Marked {emailed_count} jobs as emailed in tracker.")
             except Exception as e:
-                if mailer.is_smtp_quota_error(e):
+                if active_email_provider == "smtp" and mailer.is_smtp_quota_error(e):
                     with state_lock:
                         batch_state["smtp_quota_exhausted"] = True
                 print(f"  ! Email dispatch failed: {e}")
@@ -476,6 +494,36 @@ def run_multi_user_pipeline(
             new_extras = [j for j in extra_jobs if j.job_id not in existing_jids]
             raw_jobs.extend(new_extras)
             print(f"  Added {len(new_extras)} postings from user custom target boards.")
+
+    # Best-effort sync of normalized shared job catalog + local preview cache
+    if raw_jobs and not mock:
+        try:
+            from .catalog import normalize_job_record
+
+            normalized_catalog = [
+                normalize_job_record(
+                    {
+                        "job_id": j.job_id,
+                        "ats": j.ats,
+                        "company": j.company,
+                        "title": j.title,
+                        "location": j.location,
+                        "url": j.url,
+                        "posted_at": j.posted_at,
+                        "description": j.description,
+                    }
+                )
+                for j in raw_jobs[:1500]
+            ]
+            if memory.is_configured and memory.service_key:
+                synced = memory.upsert_shared_jobs(normalized_catalog)
+                if isinstance(synced, int) and synced > 0:
+                    print(f"  Synced {synced} normalized postings to shared Supabase catalog.")
+            cache_path = Path("state/raw_jobs_cache.json")
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            cache_path.write_text(json.dumps(normalized_catalog[:500]), encoding="utf-8")
+        except Exception as e:
+            print(f"  ! Shared catalog sync notice: {e}")
 
     users_processed = 0
     total_matches = 0
