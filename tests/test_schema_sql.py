@@ -35,6 +35,12 @@ def test_schema_tables_and_foreign_keys():
         "public.user_profiles",
         "public.user_tracked_jobs",
         "public.user_pipeline_runs",
+        "public.jobs",
+        "public.user_job_feedback",
+        "public.user_subscriptions",
+        "public.usage_ledger",
+        "public.email_suppressions",
+        "public.audit_events",
     ]
     for table in expected_tables:
         assert f"CREATE TABLE IF NOT EXISTS {table}" in schema_sql, f"Missing table creation: {table}"
@@ -54,9 +60,16 @@ def test_schema_rls_and_security_policies():
         "public.user_profiles",
         "public.user_tracked_jobs",
         "public.user_pipeline_runs",
+        "public.jobs",
+        "public.user_job_feedback",
+        "public.user_subscriptions",
+        "public.usage_ledger",
+        "public.email_suppressions",
+        "public.audit_events",
     ]
     for table in expected_tables:
         assert f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY;" in schema_sql
+    assert "auth.role()" not in schema_sql, "Avoid deprecated auth.role(); use TO authenticated/service_role"
 
     # Verify auth.jwt() subquery optimization and service_role bypass
     assert "(select auth.jwt())" in schema_sql
@@ -78,6 +91,12 @@ def test_teardown_symmetry_with_schema():
     """Every table, sequence, and function created in schema must be dropped in teardown."""
     teardown_sql = TEARDOWN_PATH.read_text(encoding="utf-8")
 
+    assert "DROP TABLE IF EXISTS public.user_job_feedback CASCADE;" in teardown_sql
+    assert "DROP TABLE IF EXISTS public.user_subscriptions CASCADE;" in teardown_sql
+    assert "DROP TABLE IF EXISTS public.usage_ledger CASCADE;" in teardown_sql
+    assert "DROP TABLE IF EXISTS public.email_suppressions CASCADE;" in teardown_sql
+    assert "DROP TABLE IF EXISTS public.audit_events CASCADE;" in teardown_sql
+    assert "DROP TABLE IF EXISTS public.jobs CASCADE;" in teardown_sql
     assert "DROP TABLE IF EXISTS public.user_tracked_jobs CASCADE;" in teardown_sql
     assert "DROP TABLE IF EXISTS public.user_pipeline_runs CASCADE;" in teardown_sql
     assert "DROP TABLE IF EXISTS public.user_profiles CASCADE;" in teardown_sql

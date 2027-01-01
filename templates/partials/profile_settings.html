@@ -34,16 +34,16 @@
       <!-- Step 1: Resume Upload & AI Auto-Fill -->
       <div class="studio-wizard-step" id="profile-step-1">
         <div class="studio-section-desc">
-          Upload your resume (PDF or TXT) to automatically calibrate your candidate profile, technical skills, and search preferences with AI.
+          Upload your resume (PDF, DOCX, or TXT) to automatically calibrate your candidate profile, technical skills, and search preferences with AI.
         </div>
 
-        <div class="resume-dropzone" id="resume-dropzone" data-action="trigger-resume-input" role="button" tabindex="0" aria-label="Upload resume PDF or TXT file for AI Auto-Fill">
+        <div class="resume-dropzone" id="resume-dropzone" data-action="trigger-resume-input" role="button" tabindex="0" aria-label="Upload resume PDF, DOCX, or TXT file for AI Auto-Fill">
           <label for="resume-file-input" class="sr-only">Upload Resume File</label>
-          <input type="file" id="resume-file-input" accept=".pdf,.txt" style="display:none;" aria-label="Upload resume file (.pdf, .txt)">
+          <input type="file" id="resume-file-input" accept=".pdf,.docx,.txt" style="display:none;" aria-label="Upload resume file (.pdf, .docx, .txt)">
           <div class="dropzone-icon">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
           </div>
-          <div class="dropzone-text" id="dropzone-text">Click or drag &amp; drop a resume PDF / TXT file for AI Auto-Fill</div>
+          <div class="dropzone-text" id="dropzone-text">Click or drag &amp; drop a resume PDF / DOCX / TXT file for AI Auto-Fill</div>
           <div class="dropzone-sub">Instant AI extraction &middot; Auto-fills all profile fields automatically &middot; Plain text context only</div>
         </div>
 
@@ -273,6 +273,18 @@
         <div class="form-group" style="margin-top:20px;">
           <label class="form-label" for="notif-target-email">Notification Email</label>
           <input type="email" class="form-input" id="notif-target-email" placeholder="you@example.com" autocomplete="email">
+        </div>
+
+        <div id="jh-account-controls" style="margin-top:18px; padding:12px 14px; border:1px solid rgba(148,163,184,0.28); border-radius:8px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:rgba(248,250,252,0.7);">
+          <div style="font-size:12.5px; color:#475569;">
+            <strong style="color:#0f172a;">Account, Plan &amp; Privacy</strong>
+            <span id="jh-plan-badge" style="margin-left:6px; padding:2px 8px; border-radius:999px; background:rgba(79,70,229,0.1); color:#4f46e5; font-weight:600; font-size:11px;">Free Plan</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" data-jh-v2="verify-email">Verify Email</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-jh-v2="export-data">Export Data</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-jh-v2="delete-account" style="color:#dc2626; border-color:rgba(220,38,38,0.35);">Delete Account</button>
+          </div>
         </div>
 
         <!-- Step 3 Footer: Only Previous and Save Profile -->

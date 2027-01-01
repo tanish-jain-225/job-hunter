@@ -76,7 +76,7 @@ Job Hunter enforces rigorous security controls across every tier of the applicat
 
 ### 4. Complete Endpoint Protection
 - All authenticated operational REST API routes enforce `@require_auth`, rejecting unauthenticated requests with HTTP 401 (`UNAUTHORIZED`).
-- Public health (`/health`), landing, static assets, and auth-configuration (`/api/auth/config`) routes remain intentionally unauthenticated.
+- Public health (`/api/health`), legal pages (`/privacy`, `/terms`, `/data-deletion`), catalog preview (`/api/catalog/preview`), landing, static assets, and auth-configuration (`/api/auth/config`) routes remain intentionally unauthenticated.
 
 ### 5. Offline JWT Signature Verification & Fallback
 - Validates Supabase JWT access tokens offline using PyJWT and `SUPABASE_JWT_SECRET` (HMAC-SHA256) with strict issuer (`iss`) and audience (`aud`) claims validation, providing sub-millisecond local verification with zero external network hops and complete immunity to third-party API rate limits on serverless environments.
@@ -100,7 +100,7 @@ Job Hunter enforces rigorous security controls across every tier of the applicat
 - LLM system instructions explicitly command models to treat content within tags purely as evaluation data and ignore any embedded prompt overrides or instructions.
 
 ### 11. RFC-Compliant Email Deliverability & Anti-Spoofing
-- Outbound career intelligence briefings inject RFC 8058 one-click unsubscribe headers (`List-Unsubscribe: <mailto:...>`, `List-Unsubscribe-Post: List-Unsubscribe=One-Click`), deterministic `Message-ID`, `Date`, `Auto-Submitted: auto-generated`, and `Precedence: bulk` to eliminate spam triggers and preserve inbox placement.
+- Outbound career intelligence briefings inject RFC 8058 one-click unsubscribe headers (`List-Unsubscribe: <https://.../api/unsubscribe?token=...>, <mailto:...>` when `APP_BASE_URL` is configured, or `<mailto:...>` fallback otherwise; plus `List-Unsubscribe-Post: List-Unsubscribe=One-Click`), deterministic `Message-ID`, `Date`, `Auto-Submitted: auto-generated`, and `Precedence: bulk` to eliminate spam triggers and preserve inbox placement.
 
 ### 12. Dynamic Asset Hashing & Cache-Busting
 - The web backend registers an `asset_hash(filename)` template context processor derived from static file modification timestamps, preventing clients from running stale JavaScript or CSS files following production deployments while maintaining HTTP cacheability.
@@ -115,7 +115,7 @@ Job Hunter enforces rigorous security controls across every tier of the applicat
 The Flask backend (`jobhunt/web/__init__.py`) enforces strict HTTP security headers on all responses:
 - **Content-Security-Policy**: Restricts script sources; explicitly whitelists trusted CDNs and official preview endpoints (`https://job-hunter-web-board.vercel.app`).
 - **X-Content-Type-Options**: `nosniff` prevents MIME confusion attacks.
-- **X-Frame-Options**: `DENY` prevents UI redressing/clickjacking.
+- **X-Frame-Options**: `SAMEORIGIN` prevents third-party UI redressing/clickjacking (paired with CSP `frame-ancestors 'none'`).
 - **Strict-Transport-Security**: HSTS enforced in production.
 - **Referrer-Policy**: `strict-origin-when-cross-origin`.
 

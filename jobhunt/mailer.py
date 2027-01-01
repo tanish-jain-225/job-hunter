@@ -68,7 +68,17 @@ def build_message(subject: str, html_body: str, to_addr: str, from_addr: str) ->
     msg["Auto-Submitted"] = "auto-generated"
     msg["Precedence"] = "bulk"
     msg["X-Auto-Response-Suppress"] = "All"
-    msg["List-Unsubscribe"] = f"<mailto:{safe_from}?subject=Unsubscribe>"
+    unsub_header = f"<mailto:{safe_from}?subject=Unsubscribe>"
+    if (os.environ.get("APP_BASE_URL") or "").strip():
+        try:
+            from .email_providers import build_unsubscribe_url
+
+            https_unsub = build_unsubscribe_url(safe_to)
+            if https_unsub:
+                unsub_header = f"<{https_unsub}>, <mailto:{safe_from}?subject=Unsubscribe>"
+        except Exception:
+            pass
+    msg["List-Unsubscribe"] = unsub_header
     msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 
     # Provide clean plain-text fallback to maximize inbox deliverability and lower spam scoring

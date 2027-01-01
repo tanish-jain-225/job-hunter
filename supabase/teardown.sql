@@ -12,6 +12,12 @@ DROP TRIGGER IF EXISTS trigger_user_tracked_jobs_updated_at ON public.user_track
 DROP TRIGGER IF EXISTS trigger_user_profiles_updated_at ON public.user_profiles;
 
 -- 2. Drop all tables (CASCADE automatically drops foreign keys, indexes, and RLS policies)
+DROP TABLE IF EXISTS public.user_job_feedback CASCADE;
+DROP TABLE IF EXISTS public.user_subscriptions CASCADE;
+DROP TABLE IF EXISTS public.usage_ledger CASCADE;
+DROP TABLE IF EXISTS public.email_suppressions CASCADE;
+DROP TABLE IF EXISTS public.audit_events CASCADE;
+DROP TABLE IF EXISTS public.jobs CASCADE;
 DROP TABLE IF EXISTS public.user_tracked_jobs CASCADE;
 DROP TABLE IF EXISTS public.user_pipeline_runs CASCADE;
 DROP TABLE IF EXISTS public.user_profiles CASCADE;
@@ -19,6 +25,9 @@ DROP TABLE IF EXISTS public.user_profiles CASCADE;
 -- 3. Drop sequences explicitly (ensures clean recreation on subsequent schema runs)
 DROP SEQUENCE IF EXISTS public.user_tracked_jobs_id_seq CASCADE;
 DROP SEQUENCE IF EXISTS public.user_pipeline_runs_id_seq CASCADE;
+DROP SEQUENCE IF EXISTS public.user_job_feedback_id_seq CASCADE;
+DROP SEQUENCE IF EXISTS public.usage_ledger_id_seq CASCADE;
+DROP SEQUENCE IF EXISTS public.audit_events_id_seq CASCADE;
 
 -- 4. Drop trigger function
 DROP FUNCTION IF EXISTS public.handle_updated_at() CASCADE;

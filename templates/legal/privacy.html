@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — Job Hunter</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+  <style>
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#f8fafc; color:#0f172a; margin:0; line-height:1.65; }
+    .wrap { max-width:760px; margin:40px auto; padding:36px 40px; background:#fff; border:1px solid #e2e8f0; border-radius:14px; }
+    h1 { margin:0 0 6px; font-size:28px; }
+    .meta { color:#64748b; font-size:13px; margin-bottom:24px; }
+    h2 { font-size:18px; margin-top:26px; color:#0f172a; }
+    p, li { color:#334155; font-size:14.5px; }
+    a { color:#4f46e5; text-decoration:none; }
+    .back { display:inline-block; margin-top:24px; font-weight:600; font-size:14px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Privacy Policy</h1>
+    <div class="meta">Job Hunter · Effective January 1, 2027 · Open Source (MIT)</div>
+
+    <p>Job Hunter collects only the data required to filter public job postings, generate optional application drafts, and send email briefings you explicitly enable.</p>
+
+    <h2>1. Information We Process</h2>
+    <ul>
+      <li><strong>Account &amp; Profile:</strong> Your login email, display name, skills, target titles, locations, job types, notice period, and optional compensation expectations.</li>
+      <li><strong>Resumes:</strong> PDF, DOCX, or TXT files are parsed in memory to extract structured profile text; original binary resume files are not permanently stored.</li>
+      <li><strong>Tracked Opportunities &amp; Feedback:</strong> Jobs you track, application stages, private notes, and relevance feedback labels.</li>
+      <li><strong>Credentials:</strong> Provider API keys and SMTP credentials are never saved in your profile record and are stripped recursively on input.</li>
+    </ul>
+
+    <h2>2. Third-Party Processors</h2>
+    <ul>
+      <li><strong>Supabase:</strong> Authentication and row-level-isolated PostgreSQL storage.</li>
+      <li><strong>LLM Providers (Gemini / Groq / Anthropic):</strong> Receives job descriptions and profile context solely to score matches and draft notes. Do not include sensitive personal identifiers in free-text fields.</li>
+      <li><strong>Email Delivery (Brevo / Resend / SMTP):</strong> Used only when you enable briefings or click test email.</li>
+      <li><strong>Optional Telemetry (PostHog / Sentry):</strong> When configured by the operator, captures anonymous product events and error traces without resume contents.</li>
+    </ul>
+
+    <h2>3. Data Retention, Export &amp; Deletion</h2>
+    <p>Unapplied jobs use a rolling retention cap (default 300 rows per user); jobs marked Applied, Interviewing, or Offer are kept until you delete them. You can export your data anytime via <code>GET /api/account/export</code> or permanently delete your account via <a href="/data-deletion">Data Deletion</a>.</p>
+
+    <h2>4. AI Output Disclaimer</h2>
+    <p>Match scores, salary notes, and application drafts are generated automatically and may contain inaccuracies. Job Hunter never submits applications on your behalf—always verify details before sending.</p>
+
+    <h2>5. Contact</h2>
+    <p>For privacy inquiries or security reports, visit <a href="https://github.com/tanish-jain-225/job-hunter/security">GitHub Security Advisories</a>.</p>
+
+    <a class="back" href="/">← Back to Job Hunter</a>
+  </main>
+</body>
+</html>

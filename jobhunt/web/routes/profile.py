@@ -499,10 +499,17 @@ def api_resume_upload():
                 resume_text = llm.extract_text_from_pdf(content)
             except ValueError as e:
                 return jsonify({"status": "error", "message": str(e)}), 400
+        elif filename.lower().endswith(".docx"):
+            from ...docx_parser import extract_text_from_docx
+
+            try:
+                resume_text = extract_text_from_docx(content)
+            except ValueError as e:
+                return jsonify({"status": "error", "message": str(e)}), 400
         elif filename.lower().endswith(".txt"):
             resume_text = content.decode("utf-8", errors="ignore")
         else:
-            return jsonify({"status": "error", "message": "Only PDF and TXT resume files are supported."}), 400
+            return jsonify({"status": "error", "message": "Only PDF, DOCX, and TXT resume files are supported."}), 400
     else:
         # Check raw JSON payload
         data = request.get_json(silent=True) or {}

@@ -1072,7 +1072,299 @@ class SupabaseMemory:
             return False
 
     # --------------------------------------------------------------------------
-    # 4. Internal Helpers
+    # 4. Product v2 Persistence (Account Lifecycle, Feedback, Catalog, Billing)
+    # --------------------------------------------------------------------------
+    def delete_user_data(self, email: str, token: Optional[str] = None) -> bool:
+        """Delete a user's profile row (ON DELETE CASCADE removes child records)."""
+        if not self.is_configured or not email:
+            return False
+        clean_email = email.lower().strip()
+        invalidate_user_cache(clean_email)
+        try:
+            endpoint = f"{self.url}/rest/v1/user_profiles"
+            params = {"email": f"eq.{clean_email}"}
+            resp = _get_session().delete(
+                endpoint, headers=self._headers(token, use_service_key=bool(self.service_key)), params=params, timeout=self.timeout
+            )
+            ok = resp.status_code in (200, 204)
+            if ok:
+                self.record_audit_event("account_deleted", user_email=clean_email, metadata={"source": "api"})
+            return ok
+        except Exception:
+            return False
+
+    def save_job_feedback(
+        self,
+        email: str,
+        job_id: str,
+        verdict: str,
+        reason: str = "",
+        token: Optional[str] = None,
+    ) -> bool:
+        """Upsert candidate relevance feedback into public.user_job_feedback."""
+        if not self.is_configured or not email or not job_id:
+            return False
+        clean_email = email.lower().strip()
+        try:
+            endpoint = f"{self.url}/rest/v1/user_job_feedback"
+            headers = self._headers(token, use_service_key=bool(self.service_key and not token))
+            headers["Prefer"] = "resolution=merge-duplicates,return=minimal"
+            payload = {
+                "user_email": clean_email,
+                "job_id": job_id.strip()[:200],
+                "label": verdict.strip().lower(),
+                "reason": reason.strip()[:300],
+            }
+            resp = _get_session().post(
+                endpoint,
+                headers=headers,
+                params={"on_conflict": "user_email,job_id"},
+                json=payload,
+                timeout=self.timeout,
+            )
+            return resp.status_code in (200, 201, 204)
+        except Exception:
+            return False
+
+    def get_job_feedback(self, email: str, token: Optional[str] = None) -> List[Dict[str, Any]]:
+        """List candidate feedback entries from public.user_job_feedback."""
+        if not self.is_configured or not email:
+            return []
+        clean_email = email.lower().strip()
+        try:
+            endpoint = f"{self.url}/rest/v1/user_job_feedback"
+            params = {
+                "user_email": f"eq.{clean_email}",
+                "select": "job_id,label,reason,created_at",
+                "order": "created_at.desc",
+                "limit": "500",
+            }
+            resp = _get_session().get(endpoint, headers=self._headers(token), params=params, timeout=self.timeout)
+            if resp.status_code != 200:
+                return []
+            data = resp.json()
+            if not isinstance(data, list):
+                return []
+            return [
+                {
+                    "job_id": row.get("job_id", ""),
+                    "verdict": row.get("label", ""),
+                    "reason": row.get("reason", ""),
+                    "updated_at": row.get("created_at", ""),
+                }
+                for row in data
+            ]
+        except Exception:
+            return []
+
+    def is_email_suppressed(self, email: str) -> bool:
+        """Check whether email appears in public.email_suppressions."""
+        if not self.is_configured or not email or not self.service_key:
+            return False
+        clean_email = email.lower().strip()
+        try:
+            endpoint = f"{self.url}/rest/v1/email_suppressions"
+            params = {"email": f"eq.{clean_email}", "select": "email,reason", "limit": "1"}
+            resp = _get_session().get(
+                endpoint, headers=self._headers(use_service_key=True), params=params, timeout=self.timeout
+            )
+            if resp.status_code != 200:
+                return False
+            data = resp.json()
+            return isinstance(data, list) and any(
+                isinstance(row, dict)
+                and str(row.get("email") or "").strip().lower() == clean_email
+                and "reason" in row
+                for row in data
+            )
+        except Exception:
+            return False
+
+    def suppress_email(self, email: str, reason: str = "unsubscribe", source: str = "user") -> bool:
+        """Record an email suppression and best-effort mark user_profiles.email_suppressed."""
+        if not self.is_configured or not email or not self.service_key:
+            return False
+        clean_email = email.lower().strip()
+        try:
+            headers = self._headers(use_service_key=True)
+            headers["Prefer"] = "resolution=merge-duplicates,return=minimal"
+            resp = _get_session().post(
+                f"{self.url}/rest/v1/email_suppressions",
+                headers=headers,
+                params={"on_conflict": "email"},
+                json={"email": clean_email, "reason": reason[:64], "source": source[:32]},
+                timeout=self.timeout,
+            )
+            _get_session().patch(
+                f"{self.url}/rest/v1/user_profiles",
+                headers=self._headers(use_service_key=True),
+                params={"email": f"eq.{clean_email}"},
+                json={"email_suppressed": True, "email_suppressed_reason": reason[:64]},
+                timeout=self.timeout,
+            )
+            return resp.status_code in (200, 201, 204)
+        except Exception:
+            return False
+
+    def set_email_verified(self, email: str, verified: bool = True) -> bool:
+        """Mark notification_email_verified on public.user_profiles."""
+        if not self.is_configured or not email or not self.service_key:
+            return False
+        clean_email = email.lower().strip()
+        invalidate_user_cache(clean_email)
+        try:
+            resp = _get_session().patch(
+                f"{self.url}/rest/v1/user_profiles",
+                headers=self._headers(use_service_key=True),
+                params={"email": f"eq.{clean_email}"},
+                json={"notification_email_verified": bool(verified)},
+                timeout=self.timeout,
+            )
+            return resp.status_code in (200, 204)
+        except Exception:
+            return False
+
+    def upsert_shared_jobs(self, records: List[Dict[str, Any]], chunk_size: int = 200) -> int:
+        """Batch-upsert normalized postings into shared public.jobs catalog (service role)."""
+        if not self.is_configured or not self.service_key or not records:
+            return 0
+        now_iso = datetime.now(timezone.utc).isoformat()
+        written = 0
+        headers = self._headers(use_service_key=True)
+        headers["Prefer"] = "resolution=merge-duplicates,return=minimal"
+        endpoint = f"{self.url}/rest/v1/jobs"
+        for i in range(0, len(records), chunk_size):
+            batch = []
+            for r in records[i : i + chunk_size]:
+                jid = str(r.get("job_id") or "").strip()
+                if not jid:
+                    continue
+                batch.append(
+                    {
+                        "job_id": jid,
+                        "company": str(r.get("company") or "")[:200],
+                        "ats": str(r.get("ats") or "unknown")[:64],
+                        "title": str(r.get("title") or "")[:300],
+                        "location": str(r.get("location") or "")[:250],
+                        "url": str(r.get("url") or "")[:1000],
+                        "description_hash": str(r.get("description_hash") or "")[:64],
+                        "posted_at": r.get("posted_at") or None,
+                        "last_seen_at": now_iso,
+                        "is_active": bool(r.get("is_active", True)),
+                        "updated_at": now_iso,
+                    }
+                )
+            if not batch:
+                continue
+            try:
+                resp = _get_session().post(
+                    endpoint,
+                    headers=headers,
+                    params={"on_conflict": "job_id"},
+                    json=batch,
+                    timeout=self.timeout,
+                )
+                if resp.status_code in (200, 201, 204):
+                    written += len(batch)
+                else:
+                    break
+            except Exception:
+                break
+        return written
+
+    def get_user_subscription(self, email: str, token: Optional[str] = None) -> Dict[str, Any]:
+        """Return subscription row for user email or free-tier defaults."""
+        default_sub: Dict[str, Any] = {"plan": "free", "status": "active", "provider": "none"}
+        if not self.is_configured or not email:
+            return default_sub
+        clean_email = email.lower().strip()
+        try:
+            resp = _get_session().get(
+                f"{self.url}/rest/v1/user_subscriptions",
+                headers=self._headers(token, use_service_key=bool(self.service_key and not token)),
+                params={"user_email": f"eq.{clean_email}", "select": "plan,status,provider,external_id,current_period_end", "limit": "1"},
+                timeout=self.timeout,
+            )
+            if resp.status_code == 200:
+                rows = resp.json()
+                if isinstance(rows, list) and rows:
+                    return dict(rows[0])
+            return default_sub
+        except Exception:
+            return default_sub
+
+    def upsert_user_subscription(
+        self,
+        email: str,
+        plan: str,
+        status: str = "active",
+        provider: str = "none",
+        external_id: str = "",
+        current_period_end: Optional[str] = None,
+    ) -> bool:
+        """Upsert user subscription and mirror plan_tier onto user_profiles (service role)."""
+        if not self.is_configured or not self.service_key or not email:
+            return False
+        clean_email = email.lower().strip()
+        invalidate_user_cache(clean_email)
+        try:
+            headers = self._headers(use_service_key=True)
+            headers["Prefer"] = "resolution=merge-duplicates,return=minimal"
+            payload: Dict[str, Any] = {
+                "user_email": clean_email,
+                "plan": plan,
+                "status": status,
+                "provider": provider,
+                "external_id": external_id[:128],
+                "current_period_end": current_period_end,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }
+            resp = _get_session().post(
+                f"{self.url}/rest/v1/user_subscriptions",
+                headers=headers,
+                params={"on_conflict": "user_email"},
+                json=payload,
+                timeout=self.timeout,
+            )
+            _get_session().patch(
+                f"{self.url}/rest/v1/user_profiles",
+                headers=self._headers(use_service_key=True),
+                params={"email": f"eq.{clean_email}"},
+                json={"plan_tier": plan},
+                timeout=self.timeout,
+            )
+            return resp.status_code in (200, 201, 204)
+        except Exception:
+            return False
+
+    def record_audit_event(
+        self,
+        event_type: str,
+        user_email: str = "",
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> bool:
+        """Best-effort security audit event insert (service role)."""
+        if not self.is_configured or not self.service_key or not event_type:
+            return False
+        try:
+            headers = self._headers(use_service_key=True)
+            headers["Prefer"] = "return=minimal"
+            resp = _get_session().post(
+                f"{self.url}/rest/v1/audit_events",
+                headers=headers,
+                json={
+                    "user_email": user_email.lower().strip(),
+                    "event_type": event_type[:64],
+                    "metadata_json": metadata or {},
+                },
+                timeout=self.timeout,
+            )
+            return resp.status_code in (200, 201, 204)
+        except Exception:
+            return False
+
+    # --------------------------------------------------------------------------
+    # 5. Internal Helpers
     # --------------------------------------------------------------------------
     def _ensure_user_profile_exists(self, email: str, token: Optional[str] = None) -> None:
         """Ensure a base profile record exists in user_profiles to satisfy foreign keys."""

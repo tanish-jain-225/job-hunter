@@ -405,18 +405,18 @@ def test_resume_upload_text_length_limit_rejection(client, mock_supabase_env):
 
 
 def test_resume_upload_unsupported_extension_rejection(client, mock_supabase_env):
-    """Verify POST /api/resume/upload rejects non-PDF and non-TXT extensions."""
+    """Verify POST /api/resume/upload rejects non-PDF, non-DOCX, and non-TXT extensions."""
     import io
 
-    doc_file = io.BytesIO(b"binary document content")
+    doc_file = io.BytesIO(b"binary executable content")
     res = client.post(
         "/api/resume/upload",
-        data={"file": (doc_file, "resume.docx")},
+        data={"file": (doc_file, "resume.exe")},
         content_type="multipart/form-data",
         headers={"Authorization": "Bearer mock-token"},
     )
     assert res.status_code == 400
-    assert "Only PDF and TXT" in res.get_json()["message"]
+    assert "Only PDF, DOCX, and TXT" in res.get_json()["message"]
 
 
 def test_resume_upload_fallback_experience_and_clean_name(client, mock_supabase_env):

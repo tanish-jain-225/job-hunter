@@ -799,3 +799,127 @@ def api_job_followup():
     )
     return jsonify({"status": "success", "followup": followup_data})
 
+
+# ---------------------------------------------------------------------------
+# Product v2: feedback signals, SSRF-safe link health, and catalog preview
+# ---------------------------------------------------------------------------
+import threading as _threading
+import time as _time
+
+_FEEDBACK_LOCK = _threading.Lock()
+_LOCAL_FEEDBACK: dict[str, list[dict[str, Any]]] = {}
+
+
+def get_user_feedback_list(email: str) -> list[dict[str, Any]]:
+    """Return local cached feedback entries for a user (used by data export)."""
+    clean = (email or "").strip().lower()
+    with _FEEDBACK_LOCK:
+        return [dict(item) for item in _LOCAL_FEEDBACK.get(clean, [])]
+
+
+def reset_feedback_local_state() -> None:
+    """Clear local feedback cache (intended for unit tests)."""
+    with _FEEDBACK_LOCK:
+        _LOCAL_FEEDBACK.clear()
+
+
+@jobs_bp.route("/api/jobs/feedback", methods=["POST"])
+@require_auth
+def api_job_feedback_save():
+    """Record thumbs-up / thumbs-down / not-eligible / stale-link feedback on a job."""
+    enforce_rate_limit("60 per hour")
+    email, _ = get_current_user_context()
+    if not email:
+        return jsonify({"status": "error", "message": "Authentication required."}), 401
+
+    data = request.get_json(silent=True) or {}
+    job_id = str(data.get("job_id") or "").strip()[:200]
+    verdict = str(data.get("verdict") or "").strip().lower()
+    reason = str(data.get("reason") or "").strip()[:300]
+    allowed_verdicts = {"up", "down", "irrelevant", "stale_link", "applied_good", "ghost"}
+    if not job_id or verdict not in allowed_verdicts:
+        return (
+            jsonify(
+                {
+                    "status": "error",
+                    "message": f"job_id and valid verdict ({', '.join(sorted(allowed_verdicts))}) are required.",
+                }
+            ),
+            400,
+        )
+
+    entry: dict[str, Any] = {
+        "job_id": job_id,
+        "verdict": verdict,
+        "reason": reason,
+        "updated_at": _time.time(),
+    }
+    clean = email.strip().lower()
+    with _FEEDBACK_LOCK:
+        existing = [x for x in _LOCAL_FEEDBACK.get(clean, []) if x.get("job_id") != job_id]
+        existing.append(entry)
+        _LOCAL_FEEDBACK[clean] = existing[-500:]
+
+    from ...memory import SupabaseMemory
+
+    _, token = get_current_user_context()
+    memory = SupabaseMemory(token=token)
+    persisted = False
+    if memory.is_configured:
+        persisted = memory.save_job_feedback(clean, job_id, verdict, reason, token=token)
+
+    return jsonify({"status": "success", "feedback": entry, "persisted": persisted})
+
+
+@jobs_bp.route("/api/jobs/feedback", methods=["GET"])
+@require_auth
+def api_job_feedback_list():
+    """Return recorded feedback entries for the authenticated user."""
+    email, token = get_current_user_context()
+    if not email:
+        return jsonify({"status": "error", "message": "Authentication required."}), 401
+    from ...memory import SupabaseMemory
+
+    memory = SupabaseMemory(token=token)
+    items = memory.get_job_feedback(email, token=token) if memory.is_configured else []
+    if not items:
+        items = get_user_feedback_list(email)
+    return jsonify({"status": "success", "count": len(items), "feedback": items})
+
+
+@jobs_bp.route("/api/jobs/verify-link", methods=["POST"])
+@require_auth
+def api_job_verify_link():
+    """SSRF-safe live check on whether a job posting link is still reachable."""
+    from ...catalog import verify_job_link
+
+    enforce_rate_limit("30 per hour")
+    data = request.get_json(silent=True) or {}
+    url = str(data.get("url") or "").strip()
+    if not url:
+        return jsonify({"status": "error", "message": "url is required."}), 400
+    result = verify_job_link(url)
+    return jsonify({"status": "success", "result": result})
+
+
+@jobs_bp.route("/api/catalog/preview", methods=["GET"])
+def api_catalog_preview():
+    """Public zero-LLM preview of how deterministic filters reduce catalog noise."""
+    from ...catalog import preview_catalog_matches
+
+    raw_titles = request.args.get("titles", "").strip()
+    raw_locs = request.args.get("locations", "").strip()
+    raw_max_age = request.args.get("max_age_days", "28").strip()
+    max_age = int(raw_max_age) if raw_max_age.isdigit() else 28
+    filters: dict[str, Any] = {
+        "max_age_days": max(1, min(max_age, 365)),
+        "allow_remote": request.args.get("allow_remote", "true").lower() != "false",
+    }
+    if raw_titles:
+        filters["include_titles"] = [t.strip() for t in raw_titles.split(",") if t.strip()]
+    if raw_locs:
+        filters["locations"] = [loc.strip() for loc in raw_locs.split(",") if loc.strip()]
+    preview = preview_catalog_matches(filters, limit=10)
+    return jsonify({"status": "success", **preview})
+
+

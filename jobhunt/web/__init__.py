@@ -11,7 +11,8 @@ from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from .. import __version__
-from .routes import views_bp, jobs_bp, profile_bp, pipeline_bp
+from ..observability import configure_logging, init_sentry
+from .routes import views_bp, jobs_bp, profile_bp, pipeline_bp, account_bp, billing_bp
 from .state import (
     ROOT,
     get_project_root,
@@ -82,6 +83,8 @@ def create_app(
     static_folder: Optional[str | Path] = None,
 ) -> Flask:
     """Create and configure an instance of the Job Hunter Flask application."""
+    configure_logging()
+    init_sentry()
     root_dir = get_project_root()
     tmpl = str(template_folder or (root_dir / "templates"))
     stat = str(static_folder or (root_dir / "static"))
@@ -113,12 +116,19 @@ def create_app(
         from flask_limiter import Limiter, RateLimitExceeded
         from flask_limiter.util import get_remote_address
 
+        rate_limit_uri = (
+            os.environ.get("RATELIMIT_STORAGE_URI")
+            or os.environ.get("UPSTASH_REDIS_URL")
+            or os.environ.get("REDIS_URL")
+            or "memory://"
+        )
         limiter = Limiter(
             key_func=get_remote_address,
             app=app,
             default_limits=["500 per hour"],
-            storage_uri=os.environ.get("RATELIMIT_STORAGE_URI") or "memory://",
+            storage_uri=rate_limit_uri,
         )
+        app.config["RATELIMIT_STORAGE_BACKEND"] = "redis" if rate_limit_uri.startswith(("redis://", "rediss://")) else "memory"
         # Expose the limiter so blueprint routes can apply tighter per-endpoint limits
         app.extensions["limiter"] = limiter
         logger.debug("flask-limiter enabled (default: 500 req/hour per IP)")
@@ -152,6 +162,8 @@ def create_app(
     app.register_blueprint(jobs_bp)
     app.register_blueprint(profile_bp)
     app.register_blueprint(pipeline_bp)
+    app.register_blueprint(account_bp)
+    app.register_blueprint(billing_bp)
 
     return app
 
