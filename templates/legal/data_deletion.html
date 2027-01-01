@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Deletion — Job Hunter</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+  <style>
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#f8fafc; color:#0f172a; margin:0; line-height:1.65; }
+    .wrap { max-width:760px; margin:40px auto; padding:36px 40px; background:#fff; border:1px solid #e2e8f0; border-radius:14px; }
+    h1 { margin:0 0 6px; font-size:28px; }
+    .meta { color:#64748b; font-size:13px; margin-bottom:24px; }
+    h2 { font-size:18px; margin-top:26px; }
+    p, li { color:#334155; font-size:14.5px; }
+    code { background:#f1f5f9; padding:2px 6px; border-radius:5px; font-size:13px; }
+    a { color:#4f46e5; text-decoration:none; }
+    .back { display:inline-block; margin-top:24px; font-weight:600; font-size:14px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Data Deletion &amp; Export</h1>
+    <div class="meta">Job Hunter · GDPR &amp; India DPDP Friendly</div>
+
+    <h2>Export Your Data</h2>
+    <p>Signed-in users can download a complete JSON archive of their profile, tracked jobs, relevance feedback, and pipeline run history anytime from <strong>Settings → Account &amp; Privacy → Export Data</strong> (or <code>GET /api/account/export</code>).</p>
+
+    <h2>Reset Profile Only</h2>
+    <p>Click the reset icon inside Profile Settings (<code>POST /api/profile/reset</code>) to wipe resume text, skills, and search preferences while keeping your account.</p>
+
+    <h2>Permanently Delete Your Account</h2>
+    <p>Use <strong>Settings → Account &amp; Privacy → Delete Account</strong> and type <code>DELETE</code> to confirm (<code>DELETE /api/account</code> with <code>{"confirm": "DELETE"}</code>). This cascades removal across:</p>
+    <ul>
+      <li>Your profile, extracted resume text, and notification settings</li>
+      <li>All tracked jobs, notes, and generated application kits</li>
+      <li>All job relevance feedback and pipeline run logs</li>
+      <li>Your Supabase Auth record (when server service credentials are configured)</li>
+    </ul>
+
+    <h2>Unsubscribe From Emails</h2>
+    <p>Every email briefing includes a one-click HTTPS unsubscribe link (RFC 8058). You can also switch to <strong>Dashboard Only</strong> mode anytime inside Settings.</p>
+
+    <a class="back" href="/">← Back to Job Hunter</a>
+  </main>
+</body>
+</html>

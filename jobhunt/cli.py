@@ -637,6 +637,22 @@ def cmd_check(args: argparse.Namespace) -> int:
         return 1
 
 
+def cmd_eval(args: argparse.Namespace) -> int:
+    import json
+    from .eval import export_sample, score_labeled_csv
+
+    if args.eval_command == "export":
+        src = Path(args.input)
+        raw = json.loads(src.read_text(encoding="utf-8"))
+        records = raw.get("jobs", []) if isinstance(raw, dict) else list(raw)
+        out = export_sample(records, args.output, kept_sample=args.kept, excluded_sample=args.excluded)
+        print(f"Exported stratified sample to {out}")
+        return 0
+    metrics = score_labeled_csv(args.input, threshold=float(args.threshold))
+    print(json_dumps_pretty(metrics))
+    return 0
+
+
 def json_dumps_pretty(obj: dict) -> str:
     import json
 
@@ -668,6 +684,8 @@ def main() -> None:
         sys.exit(cmd_clean(args))
     elif args.command == "check":
         sys.exit(cmd_check(args))
+    elif args.command == "eval":
+        sys.exit(cmd_eval(args))
 
 
 

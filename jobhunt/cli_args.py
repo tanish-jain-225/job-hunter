@@ -74,6 +74,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("-c", "--config", help="Path to config YAML file (default: config.yaml).")
     p_check.add_argument("--companies", help="Path to companies YAML file (default: companies.yaml).")
 
+    # eval
+    p_eval = subparsers.add_parser("eval", help="Precision/recall evaluation harness for labeled job samples.")
+    eval_sub = p_eval.add_subparsers(dest="eval_command", required=True)
+    p_eval_exp = eval_sub.add_parser("export", help="Export a stratified CSV sample for human labeling.")
+    p_eval_exp.add_argument("--input", required=True, help="Input JSON file of postings.")
+    p_eval_exp.add_argument("--output", required=True, help="Output CSV path.")
+    p_eval_exp.add_argument("--kept", type=int, default=50, help="Number of kept postings to sample.")
+    p_eval_exp.add_argument("--excluded", type=int, default=50, help="Number of excluded postings to sample.")
+    p_eval_score = eval_sub.add_parser("score", help="Score a human-labeled CSV sample.")
+    p_eval_score.add_argument("--input", required=True, help="Labeled CSV file path.")
+    p_eval_score.add_argument("--threshold", type=float, default=7.0, help="Default score threshold.")
+
     return parser
 
 

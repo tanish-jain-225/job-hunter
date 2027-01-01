@@ -27,6 +27,24 @@ def index():
     return resp
 
 
+@views_bp.route("/privacy")
+def privacy_page():
+    """Render public Privacy Policy page."""
+    return render_template("legal/privacy.html")
+
+
+@views_bp.route("/terms")
+def terms_page():
+    """Render public Terms of Service page."""
+    return render_template("legal/terms.html")
+
+
+@views_bp.route("/data-deletion")
+def data_deletion_page():
+    """Render public Data Export & Deletion instructions page."""
+    return render_template("legal/data_deletion.html")
+
+
 @views_bp.route("/api/health")
 def api_health():
     """Service health check endpoint for monitoring, Vercel status, and uptime verification."""
@@ -59,6 +77,9 @@ def api_health():
             except Exception:
                 db_status = "unreachable"
 
+    from flask import current_app
+    from ... import billing, email_providers, runs
+
     return jsonify(
         {
             "status": "misconfigured" if production_misconfigured else "healthy",
@@ -68,6 +89,10 @@ def api_health():
             "auth_required": supabase_cfg.get("auth_required", False),
             "memory_connected": memory_configured,
             "database_status": db_status,
+            "email_provider": email_providers.resolve_email_provider(),
+            "queue_backend": runs.resolve_queue_backend(),
+            "billing_enabled": billing.is_billing_enabled(),
+            "rate_limit_backend": current_app.config.get("RATELIMIT_STORAGE_BACKEND", "memory"),
             "llm_default_model": "gemini-3.5-flash",
             "timestamp": time.time(),
             "utc_time": time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime()),
