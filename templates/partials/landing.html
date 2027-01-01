@@ -242,22 +242,23 @@
   <footer class="landing-footer">
     <div class="footer-content">
       <div class="footer-brand">
-        <a href="https://job-hunter-web-board.vercel.app" class="footer-brand-link" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:inherit;flex-shrink:0;">
+        <a href="{{ app_base_url or '/' }}" class="footer-brand-link" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:inherit;flex-shrink:0;">
           <div class="landing-footer-logo-frame" style="display:inline-flex;align-items:center;justify-content:center;margin-right:10px;flex-shrink:0;width:20px;height:20px;aspect-ratio:1/1;">
-            <img src="/logo.png" alt="Job Hunter" width="20" height="20" style="border-radius:5px;display:block;border:1px solid var(--border-color, #e2e8f0);flex-shrink:0;width:20px;height:20px;aspect-ratio:1/1;object-fit:contain;margin:0;">
+            <img src="/logo.png" alt="{{ app_name }}" width="20" height="20" style="border-radius:5px;display:block;border:1px solid var(--border-color, #e2e8f0);flex-shrink:0;width:20px;height:20px;aspect-ratio:1/1;object-fit:contain;margin:0;">
           </div>
-          <span class="footer-brand-title">Job Hunter</span>
+          <span class="footer-brand-title">{{ app_name }}</span>
         </a>
         <span class="footer-brand-sep">·</span>
         <span>Autonomous AI Career Intelligence</span>
       </div>
       <div class="footer-links">
-        <a href="https://job-hunter-web-board.vercel.app" target="_blank" rel="noopener noreferrer">job-hunter-web-board.vercel.app</a>
+        {% if app_base_url %}<a href="{{ app_base_url }}" target="_blank" rel="noopener noreferrer">{{ app_host }}</a>
+        <span>·</span>{% endif %}
+        {% if github_repo_url %}<a href="{{ github_repo_url }}" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
         <span>·</span>
-        <a href="https://github.com/tanish-jain-225/job-hunter" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
-        <span>·</span>
-        <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v{{ app_version | default('1.2.5') }}" target="_blank" rel="noopener noreferrer" style="font-weight:600; color:var(--primary, #0ea5e9);">Release v{{ app_version | default('1.2.5') }}</a>
-        <span>·</span>
+        <a href="{{ github_repo_url }}/releases/tag/v{{ app_version }}" target="_blank" rel="noopener noreferrer" style="font-weight:600; color:var(--primary, #0ea5e9);">Release v{{ app_version }}</a>
+        <span>·</span>{% else %}<span style="font-weight:600; color:var(--primary, #0ea5e9);">v{{ app_version }}</span>
+        <span>·</span>{% endif %}
         <span>Open Source (MIT)</span>
         <span>·</span>
         <span>Supabase Auth Secured</span>

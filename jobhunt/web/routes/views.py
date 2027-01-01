@@ -78,14 +78,29 @@ def api_health():
                 db_status = "unreachable"
 
     from flask import current_app
-    from ... import billing, email_providers, runs
+    from ... import billing, branding, email_providers, runs
+
+    has_any_env = bool(
+        memory_configured
+        or os.environ.get("GEMINI_API_KEY")
+        or os.environ.get("GROQ_API_KEY")
+        or os.environ.get("ANTHROPIC_API_KEY")
+        or os.environ.get("SMTP_PASS")
+        or os.environ.get("RESEND_API_KEY")
+        or os.environ.get("BREVO_API_KEY")
+    )
+    mode = "vercel" if is_vercel else ("local" if has_any_env else "local-zero-env")
 
     return jsonify(
         {
             "status": "misconfigured" if production_misconfigured else "healthy",
             "service": "job-hunter",
+            "app_name": branding.get_app_name(),
+            "app_base_url": branding.get_app_base_url(),
+            "github_repo": branding.get_github_repo(),
             "version": __version__,
             "environment": "vercel" if is_vercel else "local",
+            "mode": mode,
             "auth_required": supabase_cfg.get("auth_required", False),
             "memory_connected": memory_configured,
             "database_status": db_status,

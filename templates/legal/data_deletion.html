@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Data Deletion — Job Hunter</title>
+  <title>Data Deletion — {{ app_name }}</title>
   <link rel="icon" type="image/png" href="/logo.png">
   <style>
     body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#f8fafc; color:#0f172a; margin:0; line-height:1.65; }
@@ -20,7 +20,7 @@
 <body>
   <main class="wrap">
     <h1>Data Deletion &amp; Export</h1>
-    <div class="meta">Job Hunter · GDPR &amp; India DPDP Friendly</div>
+    <div class="meta">{{ app_name }} · GDPR &amp; India DPDP Friendly</div>
 
     <h2>Export Your Data</h2>
     <p>Signed-in users can download a complete JSON archive of their profile, tracked jobs, relevance feedback, and pipeline run history anytime from <strong>Settings → Account &amp; Privacy → Export Data</strong> (or <code>GET /api/account/export</code>).</p>
@@ -40,7 +40,7 @@
     <h2>Unsubscribe From Emails</h2>
     <p>Every email briefing includes a one-click HTTPS unsubscribe link (RFC 8058). You can also switch to <strong>Dashboard Only</strong> mode anytime inside Settings.</p>
 
-    <a class="back" href="/">← Back to Job Hunter</a>
+    <a class="back" href="/">← Back to {{ app_name }}</a>
   </main>
 </body>
 </html>

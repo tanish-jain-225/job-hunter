@@ -10,7 +10,7 @@ from pathlib import Path
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
-from .. import __version__
+from ..branding import get_app_base_url, get_branding_context
 from ..observability import configure_logging, init_sentry
 from .routes import views_bp, jobs_bp, profile_bp, pipeline_bp, account_bp, billing_bp
 from .state import (
@@ -56,12 +56,14 @@ def add_cache_headers(response):
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
 
     # Content-Security-Policy: restricts resource origins to prevent XSS/injection attacks
+    base_url = get_app_base_url()
+    img_src = f"'self' data: blob: {base_url}" if base_url else "'self' data: blob:"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "script-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://cdn.supabase.co; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; "
         "font-src 'self' https://fonts.gstatic.com; "
-        "img-src 'self' data: blob: https://job-hunter-web-board.vercel.app; "
+        f"img-src {img_src}; "
         "connect-src 'self' https://*.supabase.co https://api.github.com https://api.groq.com "
         "https://generativelanguage.googleapis.com; "
         "frame-ancestors 'none';"
@@ -151,7 +153,7 @@ def create_app(
                 pass
             return "103"
 
-        return {"asset_hash": asset_hash, "app_version": __version__}
+        return {"asset_hash": asset_hash, **get_branding_context()}
 
     # Register global hooks & error handlers
     app.after_request(add_cache_headers)

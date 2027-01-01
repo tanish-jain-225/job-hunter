@@ -24,12 +24,15 @@
       "width:100%;padding:18px 20px;margin-top:24px;border-top:1px solid rgba(148,163,184,0.22);" +
       "display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;" +
       "font-size:12.5px;color:#64748b;background:transparent;";
+    const repoUrl = (document.body && document.body.getAttribute("data-jh-repo-url")) || "";
     const links = [
       { href: "/privacy", text: "Privacy Policy" },
       { href: "/terms", text: "Terms" },
       { href: "/data-deletion", text: "Export & Deletion" },
-      { href: "https://github.com/tanish-jain-225/job-hunter", text: "MIT Open Source", external: true },
     ];
+    if (repoUrl) {
+      links.push({ href: repoUrl, text: "MIT Open Source", external: true });
+    }
     links.forEach(function (item, idx) {
       if (idx > 0) {
         const dot = document.createElement("span");

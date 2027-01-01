@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jobhunt"
-version = "1.2.5"
-description = "A personal job-search agent that finds, filters, ranks, and drafts application kits from public ATS boards."
+version = "2.0.1"
+description = "An open-source job-search agent that finds, filters, ranks, and drafts application kits from public ATS boards."
 readme = "README.md"
 authors = [
-    { name = "Tanish Sanghvi" }
+    { name = "Open Source Contributors" }
 ]
 license = "MIT"
 requires-python = ">=3.9"
@@ -35,7 +35,7 @@ dependencies = [
 
 [project.optional-dependencies]
 anthropic = ["anthropic>=0.40.0"]
-web = ["flask-limiter>=3.5.0"]
+web = ["flask-limiter>=3.5.0", "redis>=5.0.0"]
 browser = [
     "playwright>=1.40.0",
     "pytest-playwright>=0.4.0",
@@ -57,9 +57,7 @@ dev = [
 jobhunt = "jobhunt.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/tanish-jain-225/job-hunter"
-Repository = "https://github.com/tanish-jain-225/job-hunter.git"
-Issues = "https://github.com/tanish-jain-225/job-hunter/issues"
+Documentation = "https://github.com/topics/job-search"
 
 [tool.setuptools.packages.find]
 where = ["."]

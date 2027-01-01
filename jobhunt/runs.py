@@ -82,12 +82,16 @@ def _dispatch_qstash(run: dict[str, Any]) -> tuple[bool, str]:
 
 
 def _dispatch_github_actions(run: dict[str, Any]) -> tuple[bool, str]:
+    from .branding import get_github_repo
+
     token = (os.environ.get("GH_DISPATCH_TOKEN") or os.environ.get("GITHUB_DISPATCH_TOKEN") or "").strip()
-    repo = (os.environ.get("GITHUB_REPOSITORY") or "tanish-jain-225/job-hunter").strip()
+    repo = get_github_repo()
     workflow = (os.environ.get("GITHUB_DAILY_WORKFLOW") or "daily.yml").strip()
     ref = (os.environ.get("GITHUB_WORKFLOW_REF") or "main").strip()
     if not token:
         return False, "GH_DISPATCH_TOKEN is not configured"
+    if not repo:
+        return False, "GITHUB_REPOSITORY is not configured"
     url = f"https://api.github.com/repos/{repo}/actions/workflows/{workflow}/dispatches"
     headers = {
         "Authorization": f"Bearer {token}",

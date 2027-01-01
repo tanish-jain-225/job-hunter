@@ -14,8 +14,17 @@ LINE = "#e2e8f0"
 TEXT = "#0f172a"
 MUTED = "#64748b"
 ACCENT = "#4f46e5"
-WEBSITE_URL = "https://job-hunter-web-board.vercel.app"
-LOGO_URL = f"{WEBSITE_URL}/logo.png"
+WEBSITE_URL = ""
+LOGO_URL = "/logo.png"
+
+
+def _branding_urls() -> tuple[str, str, str]:
+    from .branding import get_app_base_url, get_app_name
+
+    base = get_app_base_url()
+    name = get_app_name()
+    logo = f"{base}/logo.png" if base else "/logo.png"
+    return name, (base or "#"), logo
 
 
 def _badge(job: Job) -> str:
@@ -221,6 +230,12 @@ def build(jobs: list[Job], scanned: int, candidates: int, stats: dict, profile: 
         isinstance(pref_locs, list) and len(pref_locs) > 0 and all("remote" in str(l).lower() for l in pref_locs)
     )
 
+    app_name, site_url, logo_url = _branding_urls()
+    safe_app_name = html.escape(app_name)
+    safe_site_url = html.escape(site_url, quote=True)
+    safe_logo_url = html.escape(logo_url, quote=True)
+    safe_site_label = html.escape(site_url if site_url != "#" else app_name)
+
     if jobs:
         all_remote_jobs = all(
             "remote" in (j.location or "").lower()
@@ -244,8 +259,8 @@ def build(jobs: list[Job], scanned: int, candidates: int, stats: dict, profile: 
     <tr>
       <td valign="top" style="width:36px;vertical-align:top;padding:0 12px 0 0;">
         <div class="empty-logo-frame" style="background:#eff6ff;line-height:1;padding:6px;border-radius:10px;border:1px solid #bfdbfe;display:block;">
-          <a href="{WEBSITE_URL}" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;">
-            <img src="{LOGO_URL}" alt="Job Hunter" width="32" height="32" border="0" class="empty-logo-img" style="display:block;width:32px;height:32px;aspect-ratio:1/1;object-fit:contain;border-radius:6px;outline:none;border:none;">
+          <a href="{safe_site_url}" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;">
+            <img src="{safe_logo_url}" alt="{safe_app_name}" width="32" height="32" border="0" class="empty-logo-img" style="display:block;width:32px;height:32px;aspect-ratio:1/1;object-fit:contain;border-radius:6px;outline:none;border:none;">
           </a>
         </div>
       </td>
@@ -319,8 +334,8 @@ def build(jobs: list[Job], scanned: int, candidates: int, stats: dict, profile: 
       <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:collapse;width:100%;">
         <tr>
           <td valign="middle" style="width:40px;vertical-align:middle;padding:0 12px 0 0;">
-            <a href="{WEBSITE_URL}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:block;">
-              <img src="{LOGO_URL}" alt="Job Hunter Logo" width="40" height="40" border="0" class="digest-logo-img" style="display:block;width:40px;height:40px;aspect-ratio:1/1;object-fit:contain;border-radius:10px;border:1px solid {LINE};outline:none;text-decoration:none;">
+            <a href="{safe_site_url}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:block;">
+              <img src="{safe_logo_url}" alt="{safe_app_name} Logo" width="40" height="40" border="0" class="digest-logo-img" style="display:block;width:40px;height:40px;aspect-ratio:1/1;object-fit:contain;border-radius:10px;border:1px solid {LINE};outline:none;text-decoration:none;">
             </a>
           </td>
           <td valign="middle" style="vertical-align:middle;text-align:left;">
@@ -354,20 +369,20 @@ def build(jobs: list[Job], scanned: int, candidates: int, stats: dict, profile: 
       <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:collapse;width:100%;margin:0 0 6px 0;">
         <tr>
           <td valign="top" style="width:20px;vertical-align:top;padding:2px 8px 0 0;">
-            <a href="{WEBSITE_URL}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:block;">
-              <img src="{LOGO_URL}" alt="Job Hunter" width="20" height="20" border="0" class="digest-footer-logo" style="display:block;width:20px;height:20px;aspect-ratio:1/1;object-fit:contain;border-radius:4px;border:1px solid {LINE};outline:none;text-decoration:none;">
+            <a href="{safe_site_url}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:block;">
+              <img src="{safe_logo_url}" alt="{safe_app_name}" width="20" height="20" border="0" class="digest-footer-logo" style="display:block;width:20px;height:20px;aspect-ratio:1/1;object-fit:contain;border-radius:4px;border:1px solid {LINE};outline:none;text-decoration:none;">
             </a>
           </td>
           <td valign="top" style="vertical-align:top;text-align:left;">
             <span class="digest-footer-text" style="color:{MUTED};font-size:11.5px;line-height:1.5;display:block;word-break:break-word;overflow-wrap:anywhere;">
-              Autonomous execution engine by <a href="{WEBSITE_URL}" target="_blank" rel="noopener noreferrer" style="color:{ACCENT};font-weight:700;text-decoration:none;">Job Hunter</a>. Application kits drafted from candidate profile.
+              Autonomous execution engine by <a href="{safe_site_url}" target="_blank" rel="noopener noreferrer" style="color:{ACCENT};font-weight:700;text-decoration:none;">{safe_app_name}</a>. Application kits drafted from candidate profile.
             </span>
           </td>
         </tr>
       </table>
       <div class="digest-footer-source-row" style="font-size:11px;color:#94a3b8;width:100%;box-sizing:border-box;word-break:break-all;margin-top:4px;display:block;">
         <span style="margin-right:2px;">Source:</span>
-        <a href="{WEBSITE_URL}" target="_blank" rel="noopener noreferrer" style="color:{ACCENT};text-decoration:underline;font-weight:600;word-break:break-all;">{WEBSITE_URL}</a>
+        <a href="{safe_site_url}" target="_blank" rel="noopener noreferrer" style="color:{ACCENT};text-decoration:underline;font-weight:600;word-break:break-all;">{safe_site_label}</a>
       </div>
     </div>
 

@@ -141,6 +141,42 @@ def run_preflight_checks(
             "SMTP email credentials not set. Daily briefings will be saved locally to out/digest.html."
         )
 
+    # 5b. Product v2 ownership & optional free-tier integrations (all non-fatal)
+    from .branding import get_app_base_url, get_github_repo
+    from .email_providers import resolve_email_provider
+    from .runs import resolve_queue_backend
+
+    checks.append({
+        "name": f"Ownership URL (APP_BASE_URL: {get_app_base_url() or 'local relative'})",
+        "passed": bool(get_app_base_url()),
+        "critical": False,
+    })
+    checks.append({
+        "name": f"Repository Slug (GITHUB_REPOSITORY: {get_github_repo() or 'unset'})",
+        "passed": bool(get_github_repo()),
+        "critical": False,
+    })
+    checks.append({
+        "name": f"Email Adapter (active: {resolve_email_provider()})",
+        "passed": resolve_email_provider() != "console",
+        "critical": False,
+    })
+    checks.append({
+        "name": f"Run Queue Backend (active: {resolve_queue_backend()})",
+        "passed": resolve_queue_backend() != "local",
+        "critical": False,
+    })
+    checks.append({
+        "name": "Shared Rate-Limit Redis (UPSTASH_REDIS_URL)",
+        "passed": bool(os.environ.get("UPSTASH_REDIS_URL") or os.environ.get("RATELIMIT_STORAGE_URI")),
+        "critical": False,
+    })
+    checks.append({
+        "name": "Observability (SENTRY_DSN / POSTHOG_API_KEY)",
+        "passed": bool(os.environ.get("SENTRY_DSN") or os.environ.get("POSTHOG_API_KEY")),
+        "critical": False,
+    })
+
     # 6. Writable paths
     writable_dir = Path("out")
     try:

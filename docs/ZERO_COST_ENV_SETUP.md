@@ -1,38 +1,86 @@
-# Zero-Cost Production Activation Guide (`$0/month` Fixed Cost)
+# Zero-Cost Setup Guide (`$0/month` Fixed Cost)
 
-Job Hunter v2 runs immediately with **zero new environment variables** using safe local fallbacks.
-When you are ready to turn on production SaaS integrations for free, fill only the rows you want in both `.env` (local/GitHub Actions) and Vercel Project Settings -> Environment Variables.
+Job Hunter runs cleanly in **three progressive tiers** — start with **no `.env` at all**, then add only the free services you want. Changing `.env` locally and on Vercel transfers **100% of ownership** with zero code edits.
 
-## 1. One-Time Database Migration (Optional, Free on Supabase)
+---
 
-Open your Supabase Dashboard -> **SQL Editor** and run [`supabase/migrations/002_product_v2.sql`](../supabase/migrations/002_product_v2.sql).
-It runs inside a single atomic transaction (`BEGIN; ... COMMIT;`), is idempotent, and preserves all existing v1.2.5 rows.
+## Tier 0 — Local Instant Try (No `.env`, No Signups, `$0`)
 
-## 2. Optional `$0/month` Free-Tier Matrix
+```bash
+pip install -e .
+python -m jobhunt check
+python -m jobhunt run --mock --scorer keyword
+python -m jobhunt web
+```
 
-| Capability | Free Service (Limit) | Env Var(s) to Add | Default If Unset |
+Open `http://127.0.0.1:5000`. All pages (`/`, `/privacy`, `/terms`, `/data-deletion`), `/api/health`, `/api/catalog/preview`, PDF/DOCX/TXT upload parsing, feedback, runs, and export/delete work locally with safe in-memory/file fallbacks.
+
+---
+
+## Tier 1 — Essential Free Stack (Vercel Prod + Daily Radar, `$0/month`)
+
+| Service | Where to Get It (Free Tier) | Env Var(s) | Local `.env` | Vercel | GitHub Secrets |
+| --- | --- | --- | :---: | :---: | :---: |
+| **Supabase** | [supabase.com](https://supabase.com) → Project Settings → API (`500 MB` DB, `50k` MAU) | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET` | Yes | Yes | Yes |
+| **Gemini AI** | [aistudio.google.com](https://aistudio.google.com) → Get API Key | `GEMINI_API_KEY` | Yes | Yes | Yes |
+| **Email (SMTP)** | [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) (16-char App Password) | `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASS` | Yes | Yes | Yes |
+| **GitHub Dispatch** | [github.com/settings/tokens](https://github.com/settings/tokens) (Fine-grained PAT: `actions: write` + `contents: read`) | `GH_TOKEN` | Optional | Yes | — |
+| **Flask Secret** | Generate locally (command below) | `FLASK_SECRET_KEY` | Yes | Yes | — |
+| **Auth Gate** | Set `true` in production | `AUTH_REQUIRED=true` | Optional | Yes | — |
+
+New fork database setup: paste [`supabase/schema.sql`](../supabase/schema.sql) once in Supabase SQL Editor. Existing v1 databases: paste [`supabase/migrations/002_product_v2.sql`](../supabase/migrations/002_product_v2.sql) once.
+
+Generate strong random secrets (use separate values for `FLASK_SECRET_KEY` and `EMAIL_TOKEN_SECRET`):
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+---
+
+## Tier 2 — Ownership & Rebranding (5 Optional Vars)
+
+Fork this repository and set these to claim complete branding, SEO/OG tags, CSP, legal contact links, footer links, and email source links without editing source code:
+
+| Env Var | Purpose | Vercel Auto-Detect If Unset |
+| --- | --- | --- |
+| `APP_NAME` | Site title, legal header, digest footer | `"Job Hunter"` |
+| `APP_BASE_URL` | Canonical URL, HTTPS unsubscribe & verify links | `https://$VERCEL_PROJECT_PRODUCTION_URL` |
+| `GITHUB_REPOSITORY` | `owner/repo` for Actions dispatch & release links | `$VERCEL_GIT_REPO_OWNER/$VERCEL_GIT_REPO_SLUG` |
+| `SUPPORT_EMAIL` | Legal privacy contact email | Falls back to `SMTP_USER` |
+| `CONTACT_URL` | Explicit privacy/security URL (`https://` or `mailto:`) | Falls back to `mailto:` or `<repo>/security` |
+
+---
+
+## Tier 3 — Optional `$0/month` Upgrades
+
+| Capability | Free Service & Limit | Env Var(s) | Fallback If Unset |
 | --- | --- | --- | --- |
-| Transactional Email | [Resend](https://resend.com) (`100/day, 3,000/mo`) | `EMAIL_PROVIDER=auto`, `RESEND_API_KEY=...`, `EMAIL_FROM=Job Hunter <onboarding@resend.dev>` | Falls back to Brevo -> Gmail SMTP -> console |
-| Email Overflow | [Brevo](https://www.brevo.com) (`300/day, ~9,000/mo`) | `BREVO_API_KEY=...` | Skipped |
-| HTTPS Unsubscribe & Verify | Your Vercel URL | `APP_BASE_URL=https://job-hunter-web-board.vercel.app`, `EMAIL_TOKEN_SECRET=<random-32-chars>` | Uses `mailto:` header |
-| Shared Rate Limit Store | [Upstash Redis](https://upstash.com) (`500k cmds/mo`) | `UPSTASH_REDIS_URL=rediss://...` | Uses in-memory limiter |
-| Async Run Queue | [Upstash QStash](https://upstash.com/docs/qstash) (`1,000 msgs/day`) | `QSTASH_TOKEN=...`, `QSTASH_CURRENT_SIGNING_KEY=...` | Uses GitHub Actions or local queue |
-| Error Monitoring | [Sentry](https://sentry.io) (`5,000 errors/mo`) | `SENTRY_DSN=https://...` (+ optional `pip install sentry-sdk`) | Disabled (no-op) |
-| Product Analytics | [PostHog](https://posthog.com) (`1M events/mo`) | `POSTHOG_API_KEY=phc_...`, `POSTHOG_HOST=https://us.i.posthog.com` | Disabled (no-op) |
+| Transactional Email | [Resend](https://resend.com) (`100/day, 3,000/mo`) | `EMAIL_PROVIDER=auto`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_TOKEN_SECRET` | Brevo → SMTP → console |
+| Email Overflow | [Brevo](https://www.brevo.com) (`300/day, ~9,000/mo`) | `BREVO_API_KEY` | Skipped |
+| Shared Rate Limit | [Upstash Redis](https://upstash.com) (`500k cmds/mo`) | `UPSTASH_REDIS_URL=rediss://...` | In-memory limiter |
+| Async Run Queue | [Upstash QStash](https://upstash.com/docs/qstash) (`1,000 msgs/day`) | `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY` | GitHub Actions / local |
+| Error Monitoring | [Sentry](https://sentry.io) (`5,000 errors/mo`) | `SENTRY_DSN` (+ `pip install sentry-sdk`) | Disabled (no-op) |
+| Product Analytics | [PostHog](https://posthog.com) (`1M events/mo`) | `POSTHOG_API_KEY`, `POSTHOG_HOST=https://us.i.posthog.com` | Disabled (no-op) |
 | Structured Logs | Built-in stdlib | `LOG_FORMAT=json` | Standard text logs |
-| Billing (Optional) | Razorpay / Stripe (`$0/mo` fixed, tx fee only) | `BILLING_ENABLED=true` + provider keys & webhook secret | Disabled (100% free mode) |
+| Optional Billing | Razorpay / Stripe (`$0/mo` fixed, tx fee only) | `BILLING_ENABLED=true` + keys & webhook secret | Free open-source mode |
 
-## 3. Webhook Endpoints to Register (If Enabled)
+---
 
-- Email bounce/complaint webhook: `POST <APP_BASE_URL>/api/webhooks/email` (`EMAIL_WEBHOOK_SECRET`)
-- QStash run callback: `POST <APP_BASE_URL>/api/webhooks/qstash` (`QSTASH_CURRENT_SIGNING_KEY`)
-- Razorpay webhook: `POST <APP_BASE_URL>/api/webhooks/razorpay` (`RAZORPAY_WEBHOOK_SECRET`)
-- Stripe webhook: `POST <APP_BASE_URL>/api/webhooks/stripe` (`STRIPE_WEBHOOK_SECRET`)
+## Webhook Endpoints (Only If Enabled)
 
-## 4. Verify After Deploying
+- `POST <APP_BASE_URL>/api/webhooks/email` (`EMAIL_WEBHOOK_SECRET`)
+- `POST <APP_BASE_URL>/api/webhooks/qstash` (`QSTASH_CURRENT_SIGNING_KEY`)
+- `POST <APP_BASE_URL>/api/webhooks/razorpay` (`RAZORPAY_WEBHOOK_SECRET`)
+- `POST <APP_BASE_URL>/api/webhooks/stripe` (`STRIPE_WEBHOOK_SECRET`)
 
-Open `<APP_BASE_URL>/api/health?deep=1` and confirm:
+---
+
+## Verify After Deploying
+
+Open `<APP_BASE_URL>/api/health?deep=1` and check:
 - `"status": "healthy"`
-- `"email_provider"` matches your chosen sender
-- `"queue_backend"` matches your chosen queue
-- `"rate_limit_backend"` is `"redis"` once `UPSTASH_REDIS_URL` is configured
+- `"mode"` (`"local-zero-env"`, `"local"`, or `"vercel"`)
+- `"app_name"`, `"app_base_url"`, `"github_repo"` match your ownership settings
+- `"database_status": "connected"` when Supabase keys are set
+- `"rate_limit_backend": "redis"` when `UPSTASH_REDIS_URL` is set

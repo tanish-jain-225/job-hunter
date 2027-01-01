@@ -139,7 +139,9 @@ def verify_job_link(url: str, *, timeout: float = 4.0) -> dict[str, Any]:
     if not safe:
         return {"url": url, "ok": False, "status_code": None, "reason": reason, "method": None}
 
-    headers = {"User-Agent": "JobHunterLinkChecker/2.0 (+https://github.com/tanish-jain-225/job-hunter)"}
+    from .branding import user_agent
+
+    headers = {"User-Agent": user_agent("JobHunterLinkChecker")}
     try:
         resp = requests.head(url, headers=headers, allow_redirects=False, timeout=timeout)
         method = "HEAD"

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Privacy Policy — Job Hunter</title>
+  <title>Privacy Policy — {{ app_name }}</title>
   <link rel="icon" type="image/png" href="/logo.png">
   <style>
     body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#f8fafc; color:#0f172a; margin:0; line-height:1.65; }
@@ -19,7 +19,7 @@
 <body>
   <main class="wrap">
     <h1>Privacy Policy</h1>
-    <div class="meta">Job Hunter · Effective January 1, 2027 · Open Source (MIT)</div>
+    <div class="meta">{{ app_name }} · Effective January 1, 2027 · Open Source (MIT)</div>
 
     <p>Job Hunter collects only the data required to filter public job postings, generate optional application drafts, and send email briefings you explicitly enable.</p>
 
@@ -46,9 +46,13 @@
     <p>Match scores, salary notes, and application drafts are generated automatically and may contain inaccuracies. Job Hunter never submits applications on your behalf—always verify details before sending.</p>
 
     <h2>5. Contact</h2>
-    <p>For privacy inquiries or security reports, visit <a href="https://github.com/tanish-jain-225/job-hunter/security">GitHub Security Advisories</a>.</p>
+    {% if contact_url %}
+    <p>For privacy inquiries or security reports, contact <a href="{{ contact_url }}">{{ support_email or contact_url }}</a>.</p>
+    {% else %}
+    <p>For privacy inquiries or security reports, contact the operator of this deployment.</p>
+    {% endif %}
 
-    <a class="back" href="/">← Back to Job Hunter</a>
+    <a class="back" href="/">← Back to {{ app_name }}</a>
   </main>
 </body>
 </html>
