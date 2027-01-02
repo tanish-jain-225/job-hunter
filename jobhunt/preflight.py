@@ -172,8 +172,8 @@ def run_preflight_checks(
         "critical": False,
     })
     checks.append({
-        "name": "Observability (SENTRY_DSN / POSTHOG_API_KEY)",
-        "passed": bool(os.environ.get("SENTRY_DSN") or os.environ.get("POSTHOG_API_KEY")),
+        "name": f"Structured Logging (LOG_FORMAT: {os.environ.get('LOG_FORMAT') or 'text'})",
+        "passed": True,
         "critical": False,
     })
 

@@ -180,6 +180,8 @@ def test_runs_idempotency_and_qstash_signature(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("QSTASH_TOKEN", raising=False)
     monkeypatch.delenv("GH_DISPATCH_TOKEN", raising=False)
     monkeypatch.delenv("GITHUB_DISPATCH_TOKEN", raising=False)
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     assert runs.resolve_queue_backend() == "local"
 
     r1, created1 = runs.create_run("alice@example.com", idempotency_key="idem-1")

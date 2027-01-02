@@ -452,7 +452,7 @@ Job Hunter defaults to **Google Gemini 3.5 Flash (`gemini-3.5-flash`)** as its p
 | ------------------------ | ---------------------------- | --------------------- | :--------: | --------------------------------------------------------------------------------------------- |
 | 🔷 **Google Gemini**     | `gemini-3.5-flash`           | `GEMINI_API_KEY`      |    Yes     | **Primary Default Engine** (AI Studio free tier, multi-key rotation, AIMD 5.0s→0.05s pacing) |
 | 🧠 **Anthropic Claude**  | `claude-3-7-sonnet-20250219` / `claude-3-5-haiku-20241022` | `ANTHROPIC_API_KEY` | Yes | High-precision reasoning (`LLM_PROVIDER=anthropic`) |
-| ⚡ **Groq**              | `llama-3.3-70b-versatile`    | `GROQ_API_KEY`      |     No     | Fast inference (`LLM_PROVIDER=groq`) |
+| ⚡ **Groq**              | `openai/gpt-oss-120b`        | `GROQ_API_KEY`      |     No     | Fast fallback / inference (`LLM_PROVIDER=groq`) |
 | 🦙 **Ollama**            | `llama3.1`                   | _(Local instance)_  |     No     | 100% offline air-gapped evaluation (`LLM_PROVIDER=ollama`) |
 | 🌐 **OpenAI-Compatible** | `gpt-4o-mini` / `gpt-4o`     | `GROQ_API_KEY` + `LLM_BASE_URL` | No | Any `/chat/completions` endpoint (`LLM_PROVIDER=openai-compatible`, override `SCREEN_MODEL`/`DRAFT_MODEL`) |
 

@@ -117,8 +117,9 @@ GEMINI_FALLBACK_ORDER: tuple[str, ...] = (
 )
 
 GROQ_FALLBACK_ORDER: tuple[str, ...] = (
-    "llama-3.1-8b-instant",
-    "llama-3.3-70b-versatile",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b",
 )
 
 
@@ -951,7 +952,7 @@ PROVIDERS = {
 
 DEFAULT_MODELS = {
     "gemini": {"screen": "gemini-3.5-flash", "draft": "gemini-3.5-flash"},
-    "groq": {"screen": "llama-3.1-8b-instant", "draft": "llama-3.3-70b-versatile"},
+    "groq": {"screen": "openai/gpt-oss-20b", "draft": "openai/gpt-oss-120b"},
     "anthropic": {"screen": "claude-3-5-haiku-20241022", "draft": "claude-3-7-sonnet-20250219"},
     "openai-compatible": {"screen": "gpt-4o-mini", "draft": "gpt-4o"},
     "ollama": {"screen": "llama3.1", "draft": "llama3.1"},

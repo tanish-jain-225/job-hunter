@@ -81,7 +81,7 @@ def test_get_fallback_provider(monkeypatch):
         assert fallback is not None
         prov, model = fallback
         assert prov.name == "groq"
-        assert model == "llama-3.1-8b-instant"
+        assert model == "openai/gpt-oss-20b"
 
         # Prevent gemini <-> groq ping-pong and skip redundant openai-compatible default URL
         assert get_fallback_provider("gemini", stage="screen", excluded={"groq"}) is None
@@ -336,7 +336,7 @@ def test_groq_round_robin_and_model_fallback(monkeypatch):
         cur_m = kwargs["json"]["model"]
         auth = kwargs["headers"]["Authorization"]
         models_used.append((cur_m, auth))
-        if cur_m == "llama-3.1-8b-instant":
+        if cur_m == "openai/gpt-oss-20b":
             r429 = MagicMock()
             r429.status_code = 429
             r429.headers = {"Retry-After": "12"}
@@ -345,16 +345,16 @@ def test_groq_round_robin_and_model_fallback(monkeypatch):
         r200 = MagicMock()
         r200.status_code = 200
         r200.text = "ok"
-        r200.json.return_value = {"choices": [{"message": {"content": "groq-70b-ok"}}]}
+        r200.json.return_value = {"choices": [{"message": {"content": "groq-fb-ok"}}]}
         return r200
 
     with patch("requests.post", side_effect=post_fallback), patch("time.sleep"):
-        out = provider.complete("llama-3.1-8b-instant", "s", "u", 50)
+        out = provider.complete("openai/gpt-oss-20b", "s", "u", 50)
 
-    assert out == "groq-70b-ok"
-    m1_calls = [auth for m, auth in models_used if m == "llama-3.1-8b-instant"]
+    assert out == "groq-fb-ok"
+    m1_calls = [auth for m, auth in models_used if m == "openai/gpt-oss-20b"]
     assert set(m1_calls) == {"Bearer gk1", "Bearer gk2"}
-    assert models_used[-1][0] == "llama-3.3-70b-versatile"
+    assert models_used[-1][0] == "qwen/qwen3.8-27b"
 
 
 def test_llm_build_profile_screen_parallel_and_draft_failover(monkeypatch):

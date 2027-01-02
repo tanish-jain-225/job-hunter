@@ -208,3 +208,71 @@ def test_catalog_supabase_ttl_cache_hits_and_clears(monkeypatch: pytest.MonkeyPa
         catalog.clear_catalog_cache()
         catalog._load_supabase_catalog_jobs(limit=300)
         assert mock_get.call_count == 2
+
+
+def test_env_example_has_zero_duplicate_keys():
+    import re
+
+    seen: set[str] = set()
+    dups: list[str] = []
+    for raw in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines():
+        s = raw.strip().lstrip("#").strip()
+        m = re.match(r"^([A-Z][A-Z0-9_]+)\s*=", s)
+        if not m:
+            continue
+        k = m.group(1)
+        if k in seen:
+            dups.append(k)
+        seen.add(k)
+    assert dups == [], f"Duplicate keys in .env.example: {dups}"
+
+
+def test_runs_queue_gh_token_and_daily_yml_run_id(monkeypatch: pytest.MonkeyPatch):
+    from jobhunt import providers, runs
+
+    # Live-verified Groq models
+    assert providers.DEFAULT_MODELS["groq"]["screen"] == "openai/gpt-oss-20b"
+    assert providers.DEFAULT_MODELS["groq"]["draft"] == "openai/gpt-oss-120b"
+
+    # GH_TOKEN recognized cleanly by resolve_queue_backend()
+    for k in ("RUN_QUEUE_BACKEND", "QSTASH_TOKEN", "GH_DISPATCH_TOKEN", "GITHUB_DISPATCH_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
+        monkeypatch.delenv(k, raising=False)
+    assert runs.resolve_queue_backend() == "local"
+    monkeypatch.setenv("GH_TOKEN", "ghp_test")
+    assert runs.resolve_queue_backend() == "github_actions"
+
+    # daily.yml declares mode, user_email, and run_id inputs (YAML 1.1 parses `on` as True)
+    daily = yaml.safe_load((ROOT / ".github" / "workflows" / "daily.yml").read_text(encoding="utf-8"))
+    trigger = daily.get("on") if "on" in daily else daily[True]
+    inputs = trigger["workflow_dispatch"]["inputs"]
+    assert {"mode", "user_email", "run_id"}.issubset(set(inputs.keys()))
+
+    # _dispatch_github_actions sends only declared inputs
+    monkeypatch.setenv("GITHUB_REPOSITORY", "acme/job-hunter")
+    fake_resp = MagicMock(status_code=204)
+    with patch("jobhunt.runs.requests.post", return_value=fake_resp) as mock_post:
+        ok, detail = runs._dispatch_github_actions({"user_email": "a@b.com", "run_id": "run_123"})
+    assert ok is True and detail == "github_actions"
+    sent_inputs = mock_post.call_args.kwargs["json"]["inputs"]
+    assert set(sent_inputs.keys()).issubset(set(inputs.keys()))
+    assert sent_inputs["mode"] == "user"
+    assert sent_inputs["run_id"] == "run_123"
+
+
+def test_max_per_digest_env_override_and_preflight_no_sentry_warning(monkeypatch: pytest.MonkeyPatch):
+    from jobhunt import cli, preflight
+
+    monkeypatch.setenv("MAX_PER_DIGEST", "2")
+    monkeypatch.delenv("SENTRY_DSN", raising=False)
+    monkeypatch.delenv("POSTHOG_API_KEY", raising=False)
+    pf = preflight.run_preflight_checks()
+    assert not any("SENTRY_DSN" in c["name"] or "POSTHOG_API_KEY" in c["name"] for c in pf["checks"])
+
+    fake_jobs = []
+    for i in range(5):
+        j = MagicMock()
+        j.score = 9.0 - i * 0.1
+        j.reason = "fit"
+        fake_jobs.append(j)
+    _, shortlist = cli._select_shortlist(fake_jobs, {"score_threshold": 7.0, "max_per_digest": 7})
+    assert len(shortlist) == 2

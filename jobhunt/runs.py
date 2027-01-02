@@ -36,7 +36,13 @@ def resolve_queue_backend() -> str:
         return configured
     if (os.environ.get("QSTASH_TOKEN") or "").strip():
         return "qstash"
-    if (os.environ.get("GH_DISPATCH_TOKEN") or os.environ.get("GITHUB_DISPATCH_TOKEN") or "").strip():
+    if (
+        os.environ.get("GH_DISPATCH_TOKEN")
+        or os.environ.get("GITHUB_DISPATCH_TOKEN")
+        or os.environ.get("GH_TOKEN")
+        or os.environ.get("GITHUB_TOKEN")
+        or ""
+    ).strip():
         return "github_actions"
     return "local"
 
@@ -84,12 +90,18 @@ def _dispatch_qstash(run: dict[str, Any]) -> tuple[bool, str]:
 def _dispatch_github_actions(run: dict[str, Any]) -> tuple[bool, str]:
     from .branding import get_github_repo
 
-    token = (os.environ.get("GH_DISPATCH_TOKEN") or os.environ.get("GITHUB_DISPATCH_TOKEN") or "").strip()
+    token = (
+        os.environ.get("GH_DISPATCH_TOKEN")
+        or os.environ.get("GITHUB_DISPATCH_TOKEN")
+        or os.environ.get("GH_TOKEN")
+        or os.environ.get("GITHUB_TOKEN")
+        or ""
+    ).strip()
     repo = get_github_repo()
     workflow = (os.environ.get("GITHUB_DAILY_WORKFLOW") or "daily.yml").strip()
     ref = (os.environ.get("GITHUB_WORKFLOW_REF") or "main").strip()
     if not token:
-        return False, "GH_DISPATCH_TOKEN is not configured"
+        return False, "GH_DISPATCH_TOKEN or GH_TOKEN is not configured"
     if not repo:
         return False, "GITHUB_REPOSITORY is not configured"
     url = f"https://api.github.com/repos/{repo}/actions/workflows/{workflow}/dispatches"
@@ -101,6 +113,7 @@ def _dispatch_github_actions(run: dict[str, Any]) -> tuple[bool, str]:
     payload = {
         "ref": ref,
         "inputs": {
+            "mode": "user",
             "user_email": str(run.get("user_email") or ""),
             "run_id": str(run.get("run_id") or ""),
         },

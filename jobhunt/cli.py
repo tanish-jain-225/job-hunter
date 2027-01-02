@@ -180,8 +180,9 @@ def _select_shortlist(jobs: list, cfg: dict, profile: dict | None = None) -> tup
     scored = [j for j in jobs if j.score is not None]
     shortlist = [j for j in scored if float(j.score) >= threshold]
     shortlist.sort(key=lambda j: j.score or 0.0, reverse=True)
-    max_digest = int(cfg.get("max_per_digest", 7))
-    return scored, shortlist[:max_digest]
+    raw_max_digest = os.environ.get("MAX_PER_DIGEST")
+    max_digest = int(raw_max_digest) if raw_max_digest and raw_max_digest.strip().isdigit() else int(cfg.get("max_per_digest", 7))
+    return scored, shortlist[: max(1, max_digest)]
 
 
 def _draft_kits(

@@ -546,7 +546,11 @@ def run_multi_user_pipeline(
     dispatched_emails = 0
 
     score_threshold = float(cfg.get("score_threshold", 7.0))
-    max_per_digest = int(cfg.get("max_per_digest", 7))
+    raw_max_digest = os.environ.get("MAX_PER_DIGEST")
+    max_per_digest = (
+        int(raw_max_digest) if raw_max_digest and raw_max_digest.strip().isdigit() else int(cfg.get("max_per_digest", 7))
+    )
+    max_per_digest = max(1, max_per_digest)
     smtp_pass = os.environ.get("SMTP_PASS", "")
     has_smtp = bool(smtp_pass and "your-gmail" not in smtp_pass and "paste-your" not in smtp_pass)
 
