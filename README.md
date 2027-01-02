@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.1"><img src="https://img.shields.io/badge/Release-v2.4.1-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 2.4.1"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.5.0"><img src="https://img.shields.io/badge/Release-v2.5.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 2.5.0"></a>
   <a href="https://job-hunter-web-board.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Web%20Dashboard-4f46e5?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo"></a>
   <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><img src="https://img.shields.io/badge/Walkthrough-Product%20Video-059669?style=for-the-badge&logo=googledrive&logoColor=white" alt="Product Walkthrough"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanish-jain-225/job-hunter/ci.yml?branch=main&style=for-the-badge&label=CI&color=success" alt="CI Status"></a>
@@ -27,7 +27,7 @@
 <p align="center">
   <a href="https://job-hunter-web-board.vercel.app"><strong>Explore Web Board &raquo;</strong></a> &bull;
   <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><strong>Product Walkthrough</strong></a> &bull;
-  <a href="RELEASE_NOTES.md"><strong>Release Notes (v2.4.1)</strong></a> &bull;
+  <a href="RELEASE_NOTES.md"><strong>Release Notes (v2.5.0)</strong></a> &bull;
   <a href="docs/ZERO_COST_ENV_SETUP.md"><strong>Zero-Cost Setup</strong></a> &bull;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a> &bull;
   <a href="docs/PRODUCT_ANALYSIS_WALKTHROUGH.md"><strong>Architecture &amp; Benchmarks</strong></a> &bull;
@@ -285,7 +285,7 @@ Verify the installation:
 
 ```bash
 jobhunt --version
-# Output: jobhunt 2.4.1
+# Output: jobhunt 2.5.0
 ```
 
 ---
@@ -613,7 +613,7 @@ job-hunter/
 │   ├── logo.png              # Canonical brand logo PNG
 │   └── pipeline-flow.svg     # 5-stage automated architecture vector diagram
 ├── jobhunt/                  # Core Python Package (53 source files, 0 Mypy errors)
-│   ├── __init__.py           # Package version (2.4.1) & public exports
+│   ├── __init__.py           # Package version (2.5.0) & lazy exports
 │   ├── auth.py               # Supabase Auth, JWT verification, session caching & @require_auth
 │   ├── billing.py            # Optional zero-fixed-cost plan entitlements & Razorpay/Stripe webhooks
 │   ├── branding.py           # Env-driven instance ownership & Vercel auto-detection
@@ -794,9 +794,9 @@ python run_tests.py -k "resume"
 | Verification Gate                | Command                               | Expected Result                                          |  Status  |
 | -------------------------------- | ------------------------------------- | -------------------------------------------------------- | :------: |
 | **1. Unified Verification**      | `python run_tests.py`                 | **All 4 gates pass** (Ruff, Mypy, Pytest, Coverage)      | Verified |
-| **2. Static Type Checker**       | `python run_tests.py --mypy-only`     | Zero type errors across all 54 source files              | Verified |
+| **2. Static Type Checker**       | `python run_tests.py --mypy-only`     | Zero type errors across all 57 source files              | Verified |
 | **3. Code Style & Linter**       | `python run_tests.py --ruff-only`     | All checks passed (0 errors)                             | Verified |
-| **4. Full Automated Test Suite** | `python run_tests.py --tests-only`    | **705 passed tests** with 0 skipped, 90.5%+ coverage     | Verified |
+| **4. Full Automated Test Suite** | `python run_tests.py --tests-only`    | **732 passed tests** with 0 skipped, 90%+ coverage       | Verified |
 | **5. Offline Smoke Test**        | `jobhunt run --mock --scorer keyword` | Scans 11 mock jobs, writes `out/digest.html`             | Verified |
 | **6. Live ATS Board Auditor**    | `jobhunt verify --workers 10`         | Verifies live HTTP connectivity across `companies.yaml`  | Verified |
 | **7. Live Gemini Screening**     | `jobhunt run --strict-llm`            | Screens top live postings with Google Gemini 3.5 Flash   | Verified |
@@ -829,8 +829,10 @@ The repository includes a comprehensive 20-document technical documentation suit
 
 ---
 
-## Contributing & License
+## Contributing, License & Commercial Acquisition
 
-Contributions are welcome! Please refer to **[CONTRIBUTING.md](docs/CONTRIBUTING.md)** for developer instructions and code standards.
+Contributions are welcome! Please refer to **[CONTRIBUTING.md](CONTRIBUTING.md)** for developer instructions and code standards.
 
-Distributed under the **[MIT License](LICENSE)**.
+Distributed under the **[MIT License](LICENSE)** (`0` GPL/AGPL runtime dependencies — see **[License Audit](docs/LICENSE_AUDIT.md)**).
+
+Interested in acquiring the hosted product, domain/deployment, database, or turnkey private ownership? See **[COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md)**, **[Buyer Handoff Runbook](docs/BUYER_HANDOFF.md)**, and **[Technical Listing Packet](docs/SALES_LISTING_PACKET.md)**.

@@ -180,7 +180,7 @@ def test_static_immutable_caching_and_dynamic_health_model(monkeypatch: pytest.M
     app = create_app()
     client = app.test_client()
 
-    hashed = client.get("/static/css/style.css?v=2.4.1&h=12345")
+    hashed = client.get("/static/css/style.css?v=2.5.0&h=12345")
     assert hashed.status_code == 200
     assert "immutable" in hashed.headers.get("Cache-Control", "")
     assert "max-age=31536000" in hashed.headers.get("Cache-Control", "")

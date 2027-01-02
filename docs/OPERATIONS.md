@@ -17,7 +17,7 @@ Practical day-to-day operational procedures for running **Job Hunter** in produc
 ## 2. Health Checks
 
 - **Shallow check:** `GET /api/health` → expects HTTP `200`, `"status": "healthy"`.
-- **Deep DB check:** `GET /api/health?deep=1` → verifies `"database_status": "connected"`, `"rate_limit_backend": "redis"`, `"analytics": "vercel"`, `"version": "2.4.0"`.
+- **Deep DB check:** `GET /api/health?deep=1` → verifies `"database_status": "connected"`, `"rate_limit_backend": "redis"`, `"analytics": "vercel"`, `"version": "2.5.0"`.
 - **Admin summary:** Sign in as an email listed in `ADMIN_EMAILS` and click the **Admin** pill in the footer (calls `GET /api/admin/overview`).
 
 ## 3. Dual-Admin Operations
