@@ -559,6 +559,22 @@ flowchart TD
 
 > For complete step-by-step instructions, see the **[Deployment Guide](docs/DEPLOYMENT.md)**.
 
+### Own & Deploy Your Own Copy (Dynamic `.env` Bootstrap)
+
+Never commit `.env` to GitHub. Any fork can take full ownership using one local command that updates static metadata (`CODEOWNERS`, `ISSUE_TEMPLATE`, `pyproject.toml`), syncs encrypted GitHub Actions Secrets, applies the idempotent `supabase/schema.sql`, and pushes Vercel environment variables:
+
+```bash
+cp .env.example .env              # fill in your own keys & GITHUB_REPOSITORY
+python scripts/bootstrap.py --dry-run   # preview safely (never prints secrets)
+python scripts/bootstrap.py --all       # apply metadata, secrets, schema, Vercel env & verify
+```
+
+Or click **Deploy with Vercel** after forking:
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Ftanish-jain-225%2Fjob-hunter&env=SUPABASE_URL,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY,SUPABASE_JWT_SECRET,GEMINI_API_KEY,FLASK_SECRET_KEY,AUTH_REQUIRED,ADMIN_EMAILS,SMTP_HOST,SMTP_PORT,SMTP_USER,SMTP_PASS)
+
+If you add `SUPABASE_ACCESS_TOKEN` (or `SUPABASE_DB_URL`) to GitHub Secrets, [`.github/workflows/setup-db.yml`](.github/workflows/setup-db.yml) also auto-applies `supabase/schema.sql` whenever schema changes are pushed to `main`.
+
 ---
 
 ## Automated Scheduled Execution (GitHub Actions)

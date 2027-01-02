@@ -109,7 +109,7 @@ def api_health():
             "billing_enabled": billing.is_billing_enabled(),
             "rate_limit_backend": current_app.config.get("RATELIMIT_STORAGE_BACKEND", "memory"),
             "analytics": "vercel" if is_vercel else "none",
-            "llm_default_model": "gemini-3.5-flash",
+            "llm_default_model": (os.environ.get("SCREEN_MODEL") or "gemini-3.5-flash").strip(),
             "timestamp": time.time(),
             "utc_time": time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime()),
         }

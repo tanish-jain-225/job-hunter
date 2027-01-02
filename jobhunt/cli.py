@@ -667,6 +667,27 @@ def cmd_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_bootstrap(args: argparse.Namespace) -> int:
+    from .bootstrap import run_bootstrap
+
+    run_all = bool(args.all) or not any(
+        (args.rewrite_metadata, args.github_secrets, args.supabase_schema, args.vercel_env, args.verify)
+    )
+    summary = run_bootstrap(
+        env_file=Path(args.env),
+        repo=args.repo,
+        vercel_target=args.target,
+        rewrite_metadata=bool(args.rewrite_metadata) or run_all,
+        github_secrets=bool(args.github_secrets) or run_all,
+        supabase_schema=bool(args.supabase_schema) or run_all,
+        vercel_env=bool(args.vercel_env) or run_all,
+        verify=bool(args.verify) or run_all,
+        dry_run=bool(args.dry_run),
+    )
+    print(json_dumps_pretty(summary))
+    return 0
+
+
 def json_dumps_pretty(obj: dict) -> str:
     import json
 
@@ -700,6 +721,8 @@ def main() -> None:
         sys.exit(cmd_check(args))
     elif args.command == "eval":
         sys.exit(cmd_eval(args))
+    elif args.command == "bootstrap":
+        sys.exit(cmd_bootstrap(args))
 
 
 

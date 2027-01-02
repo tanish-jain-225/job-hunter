@@ -1,0 +1,66 @@
+name: Setup Database Schema
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'supabase/schema.sql'
+
+permissions:
+  contents: read
+
+jobs:
+  apply-schema:
+    name: Apply Idempotent Supabase Schema
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Apply supabase/schema.sql (when credentials secret is configured)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, shutil, subprocess, sys, urllib.request
+          from pathlib import Path
+          from urllib.parse import urlparse
+
+          schema_path = Path("supabase/schema.sql")
+          sql = schema_path.read_text(encoding="utf-8")
+
+          token = os.environ.get("SUPABASE_ACCESS_TOKEN", "").strip()
+          ref = os.environ.get("SUPABASE_PROJECT_REF", "").strip().lower()
+          if not ref:
+              host = urlparse(os.environ.get("SUPABASE_URL", "").strip()).hostname or ""
+              if host.endswith(".supabase.co"):
+                  ref = host.split(".", 1)[0].strip().lower()
+
+          if token and re.fullmatch(r"[a-z0-9]{10,40}", ref):
+              req = urllib.request.Request(
+                  f"https://api.supabase.com/v1/projects/{ref}/database/query",
+                  data=json.dumps({"query": sql}).encode("utf-8"),
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Content-Type": "application/json",
+                  },
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=60) as resp:
+                  print(f"Applied supabase/schema.sql via Management API (HTTP {resp.status}).")
+              sys.exit(0)
+
+          db_url = os.environ.get("SUPABASE_DB_URL", "").strip()
+          if db_url and shutil.which("psql"):
+              res = subprocess.run(
+                  ["psql", db_url, "-v", "ON_ERROR_STOP=1", "-f", str(schema_path)],
+                  check=False,
+              )
+              sys.exit(res.returncode)
+
+          print("Skipping automatic schema apply: set SUPABASE_ACCESS_TOKEN or SUPABASE_DB_URL secret to enable.")
+          PY

@@ -86,6 +86,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval_score.add_argument("--input", required=True, help="Labeled CSV file path.")
     p_eval_score.add_argument("--threshold", type=float, default=7.0, help="Default score threshold.")
 
+    # bootstrap
+    p_boot = subparsers.add_parser("bootstrap", help="Sync .env ownership, secrets, schema, and Vercel env.")
+    p_boot.add_argument("--env", default=".env", help="Path to local .env file (default: .env).")
+    p_boot.add_argument("--repo", default="", help="Override GitHub owner/repo slug.")
+    p_boot.add_argument(
+        "--target",
+        choices=("production", "preview", "development"),
+        default="production",
+        help="Vercel environment target (default: production).",
+    )
+    p_boot.add_argument("--all", action="store_true", help="Run all bootstrap steps.")
+    p_boot.add_argument("--rewrite-metadata", action="store_true", help="Update CODEOWNERS/ISSUE_TEMPLATE/pyproject.")
+    p_boot.add_argument("--github-secrets", action="store_true", help="Sync .env keys to GitHub Actions Secrets.")
+    p_boot.add_argument("--supabase-schema", action="store_true", help="Apply idempotent supabase/schema.sql.")
+    p_boot.add_argument("--vercel-env", action="store_true", help="Sync .env keys to Vercel Environment Variables.")
+    p_boot.add_argument("--verify", action="store_true", help="Run read-only live verification.")
+    p_boot.add_argument("--dry-run", action="store_true", help="Preview changes without modifying anything.")
+
     return parser
 
 

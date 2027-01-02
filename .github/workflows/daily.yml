@@ -49,8 +49,7 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install --default-timeout=120 --retries 5 -e ".[anthropic]"
+          pip install --disable-pip-version-check --default-timeout=120 --retries 5 -e ".[anthropic]"
 
       - name: Restore Deduplication Caches
         uses: actions/cache@v6
@@ -110,10 +109,19 @@ jobs:
           POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
           POSTHOG_HOST: ${{ secrets.POSTHOG_HOST }}
           BILLING_ENABLED: ${{ secrets.BILLING_ENABLED || 'false' }}
+          UPSTASH_REDIS_URL: ${{ secrets.UPSTASH_REDIS_URL }}
+          QSTASH_TOKEN: ${{ secrets.QSTASH_TOKEN }}
+          QSTASH_CURRENT_SIGNING_KEY: ${{ secrets.QSTASH_CURRENT_SIGNING_KEY }}
+          GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_DAILY_WORKFLOW: ${{ secrets.GITHUB_DAILY_WORKFLOW }}
+          GITHUB_WORKFLOW_REF: ${{ secrets.GITHUB_WORKFLOW_REF }}
           AUTH_REQUIRED: "false"
           CI: "true"
           MAX_TRACKED_JOBS_COUNT: "${{ secrets.MAX_TRACKED_JOBS_COUNT || '300' }}"
           MAX_SEEN_ARCHIVE_COUNT: "${{ secrets.MAX_SEEN_ARCHIVE_COUNT || '2000' }}"
+          MAX_JOBS_TO_SCREEN: "${{ secrets.MAX_JOBS_TO_SCREEN || '10' }}"
+          MAX_PER_DIGEST: "${{ secrets.MAX_PER_DIGEST || '5' }}"
           MAX_DAILY_SEND: "${{ secrets.MAX_DAILY_SEND || '100' }}"
           JOBHUNT_ATS_DISK_CACHE: "1"
           TARGET_USER_EMAIL: ${{ github.event.inputs.user_email }}

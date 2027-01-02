@@ -7,6 +7,7 @@ import ipaddress
 import json
 import os
 import socket
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,6 +20,10 @@ from .parsers.models import Job
 from .prefilter import prefilter
 
 GHOST_JOB_THRESHOLD_DAYS = 45
+_CATALOG_CACHE_TTL = 60.0
+_CATALOG_CACHE_MAX = 4
+_CATALOG_CACHE: dict[int, tuple[list[dict[str, Any]], float]] = {}
+_CATALOG_CACHE_LOCK = threading.Lock()
 _DEFAULT_CACHE_FILES = (
     Path("state/raw_jobs_cache.json"),
     Path("state/catalog.json"),
@@ -206,16 +211,35 @@ def _load_local_catalog_jobs(root_dir: Path | None = None) -> tuple[list[dict[st
     return [], ""
 
 
+def clear_catalog_cache() -> None:
+    """Clear the in-process Supabase catalog preview cache."""
+    with _CATALOG_CACHE_LOCK:
+        _CATALOG_CACHE.clear()
+
+
 def _load_supabase_catalog_jobs(limit: int = 300) -> list[dict[str, Any]]:
+    capped = max(1, min(int(limit), 500))
+    now = time.monotonic()
+    with _CATALOG_CACHE_LOCK:
+        cached = _CATALOG_CACHE.get(capped)
+        if cached and now < cached[1]:
+            return list(cached[0])
     try:
         from .memory import SupabaseMemory
 
         mem = SupabaseMemory()
         if not mem.is_configured or not mem.service_key:
             return []
-        return mem.get_public_catalog_jobs(limit=limit)
+        rows = mem.get_public_catalog_jobs(limit=capped)
     except Exception:
         return []
+    if rows:
+        with _CATALOG_CACHE_LOCK:
+            if len(_CATALOG_CACHE) >= _CATALOG_CACHE_MAX:
+                oldest_key = min(_CATALOG_CACHE, key=lambda k: _CATALOG_CACHE[k][1])
+                _CATALOG_CACHE.pop(oldest_key, None)
+            _CATALOG_CACHE[capped] = (list(rows), now + _CATALOG_CACHE_TTL)
+    return rows
 
 
 def _load_catalog_jobs(root_dir: Path | None = None, *, limit: int = 300) -> tuple[list[dict[str, Any]], str]:
@@ -315,4 +339,5 @@ __all__ = [
     "is_safe_public_url",
     "verify_job_link",
     "preview_catalog_matches",
+    "clear_catalog_cache",
 ]
