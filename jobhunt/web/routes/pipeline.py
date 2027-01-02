@@ -618,6 +618,18 @@ def api_run():
             }
         ), 400
 
+    if email:
+        from ... import billing, runs as run_mod
+
+        if billing.is_billing_enabled():
+            sub = memory.get_user_subscription(email, token=token) if memory.is_configured else {}
+            plan = str((sub or {}).get("plan") or "free")
+            recent_runs = len(run_mod.list_runs(email, limit=100))
+            allowed, reason = billing.check_entitlement(plan, "max_daily_runs", recent_runs)
+            if not allowed:
+                set_user_pipeline_state(email, running=False, step="idle", exit_code=0, message=reason)
+                return jsonify({"status": "error", "message": reason}), 402
+
     target_email = email or ""
     if user_profile:
         target_email = user_profile.get("notification_email") or email or ""

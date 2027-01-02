@@ -249,12 +249,14 @@ ALTER TABLE public.user_pipeline_runs
     ADD COLUMN IF NOT EXISTS run_id TEXT,
     ADD COLUMN IF NOT EXISTS queue_backend TEXT DEFAULT 'local',
     ADD COLUMN IF NOT EXISTS attempt_count INTEGER DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS idempotency_key TEXT,
     ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_user_profiles_auth_user_id ON public.user_profiles (auth_user_id);
 CREATE INDEX IF NOT EXISTS idx_user_tracked_jobs_auth_user_id ON public.user_tracked_jobs (auth_user_id);
 CREATE INDEX IF NOT EXISTS idx_user_pipeline_runs_auth_user_id ON public.user_pipeline_runs (auth_user_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_user_pipeline_runs_run_id ON public.user_pipeline_runs (run_id) WHERE run_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_user_pipeline_runs_idempotency ON public.user_pipeline_runs (lower(user_email), idempotency_key) WHERE idempotency_key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS public.jobs (
     job_id TEXT PRIMARY KEY,

@@ -1644,6 +1644,11 @@ function openKitModal(jobId) {
   const bodyEl = document.getElementById('modal-body');
 
   if (titleEl) titleEl.innerText = j.title || 'Job Application Kit';
+  try {
+    document.dispatchEvent(new CustomEvent('jh:kit-opened', { detail: { jobId, url: j.url || '' } }));
+  } catch (_e) {
+    // ignore CustomEvent errors
+  }
   if (metaEl) metaEl.innerText = `${j.company} · ${j.location || 'Remote/Unspecified'}`;
 
   updateModalAppliedButton(j);

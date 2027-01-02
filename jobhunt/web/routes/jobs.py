@@ -177,6 +177,19 @@ def api_add_custom_company():
     email, token = get_current_user_context()
     memory = SupabaseMemory(token=token)
 
+    from ... import billing
+
+    if email and billing.is_billing_enabled():
+        existing_prof = memory.get_user_profile(email, token=token) if memory.is_configured else {}
+        sub = memory.get_user_subscription(email, token=token) if memory.is_configured else {}
+        plan = str((sub or {}).get("plan") or "free")
+        current_custom = list((existing_prof or {}).get("custom_companies") or [])
+        already_exists = any(c.get("ats") == ats and c.get("slug") == slug for c in current_custom)
+        if not already_exists:
+            allowed, reason = billing.check_entitlement(plan, "max_custom_companies", len(current_custom))
+            if not allowed:
+                return jsonify({"status": "error", "message": reason}), 402
+
     if email and memory.is_configured:
         prof = memory.get_user_profile(email, token=token) or {}
         pjson_raw = prof.get("profile_json")

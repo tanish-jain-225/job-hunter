@@ -80,7 +80,7 @@ flowchart TD
 ```text
 job-hunter/
 ├── CHANGELOG.md                 # Universal release history and notable changes
-├── RELEASE_NOTES.md             # Detailed feature release notes (v2.3.0)
+├── RELEASE_NOTES.md             # Detailed feature release notes (v2.4.0)
 ├── SECURITY.md                  # Vulnerability reporting, security scope, and hardening architecture
 ├── README.md                    # Project homepage, live badges, and architectural overview
 ├── assets/                          # Canonical brand identity assets & diagrams
@@ -108,7 +108,7 @@ job-hunter/
 │   ├── SETUP.md                 # Step-by-step installation and configuration guide
 │   └── TROUBLESHOOTING.md       # Diagnostic guide for common errors and rate limits
 ├── jobhunt/                     # Core Python Package (0 Mypy errors across all source files)
-│   ├── __init__.py              # Package exports and version metadata (__version__ = "2.3.0")
+│   ├── __init__.py              # Package exports and version metadata (__version__ = "2.4.0")
 │   ├── auth.py                  # Supabase Auth, offline HMAC token verification (SUPABASE_JWT_SECRET), and @require_auth decorator
 │   ├── billing.py               # Optional plan limits, entitlements, and Razorpay/Stripe webhook verifiers
 │   ├── branding.py              # Env-driven app branding, URLs, and GitHub repo auto-detection
@@ -185,7 +185,7 @@ job-hunter/
 │       ├── navbar.html          # Navigation header, brand mark, and user context pill
 │       ├── onboarding.html      # Legacy setup stub maintained for DOM backwards compatibility (wizard removed)
 │       └── profile_settings.html # 3-step settings modal: (1) Resume & automatic AI extraction, (2) Criteria review, (3) Alerts & Save
-├── tests/                       # Automated Test Suite (696 passing tests: 689 unit/integration + 7 Playwright E2E, 90.58% coverage)
+├── tests/                       # Automated Test Suite (705 passing tests: 698 unit/integration + 7 Playwright E2E, 90.5%+ coverage)
 │   ├── conftest.py              # Pytest fixtures, mock state, and thread-safe provider reset
 │   ├── test_production_readiness_hardening.py # Thread-safe API keys, prompt isolation, alias caching, mailer RFC headers
 │   ├── test_coverage_90_perfection.py # Strict >=90% line coverage enforcement & edge case hardening

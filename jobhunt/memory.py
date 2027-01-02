@@ -1367,6 +1367,179 @@ class SupabaseMemory:
         except Exception:
             return False
 
+    def upsert_run_record(self, run: Dict[str, Any], token: Optional[str] = None) -> bool:
+        """Persist an async /api/runs record into public.user_pipeline_runs (idempotent on run_id)."""
+        if not self.is_configured or not run or not run.get("run_id") or not run.get("user_email"):
+            return False
+        clean_email = str(run["user_email"]).lower().strip()
+        completed = run.get("completed_at")
+        completed_iso: Optional[str] = None
+        if isinstance(completed, (int, float)):
+            completed_iso = datetime.fromtimestamp(completed, tz=timezone.utc).isoformat()
+        elif isinstance(completed, str) and completed.strip():
+            completed_iso = completed.strip()
+        payload: Dict[str, Any] = {
+            "user_email": clean_email,
+            "run_id": str(run["run_id"]),
+            "queue_backend": str(run.get("queue_backend") or "local"),
+            "status": str(run.get("status") or "queued"),
+            "attempt_count": int(run.get("attempt_count") or 0),
+            "idempotency_key": run.get("idempotency_key") or None,
+            "completed_at": completed_iso,
+            "logs": str(run.get("error") or ""),
+        }
+        try:
+            use_svc = bool(self.service_key and not token)
+            headers = self._headers(token, use_service_key=use_svc)
+            headers["Prefer"] = "resolution=merge-duplicates,return=minimal"
+            resp = _get_session().post(
+                f"{self.url}/rest/v1/user_pipeline_runs",
+                headers=headers,
+                params={"on_conflict": "run_id"},
+                json=payload,
+                timeout=self.timeout,
+            )
+            return resp.status_code in (200, 201, 204)
+        except Exception:
+            return False
+
+    def get_run_record(
+        self,
+        run_id: str,
+        *,
+        user_email: Optional[str] = None,
+        token: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """Fetch a persisted /api/runs record by run_id (optionally scoped to user_email)."""
+        if not self.is_configured or not run_id:
+            return None
+        params: Dict[str, str] = {
+            "run_id": f"eq.{run_id.strip()}",
+            "select": "run_id,user_email,status,queue_backend,idempotency_key,attempt_count,run_timestamp,completed_at,logs",
+            "limit": "1",
+        }
+        if user_email:
+            params["user_email"] = f"eq.{user_email.lower().strip()}"
+        try:
+            use_svc = bool(self.service_key and not token)
+            resp = _get_session().get(
+                f"{self.url}/rest/v1/user_pipeline_runs",
+                headers=self._headers(token, use_service_key=use_svc),
+                params=params,
+                timeout=self.timeout,
+            )
+            if resp.status_code != 200:
+                return None
+            rows = resp.json()
+            if not isinstance(rows, list) or not rows:
+                return None
+            row = rows[0]
+            return {
+                "run_id": row.get("run_id"),
+                "user_email": str(row.get("user_email") or "").lower(),
+                "status": row.get("status") or "queued",
+                "queue_backend": row.get("queue_backend") or "local",
+                "idempotency_key": row.get("idempotency_key"),
+                "attempt_count": int(row.get("attempt_count") or 0),
+                "created_at": row.get("run_timestamp"),
+                "updated_at": row.get("run_timestamp"),
+                "completed_at": row.get("completed_at"),
+                "error": row.get("logs") or None,
+            }
+        except Exception:
+            return None
+
+    def get_run_by_idempotency(
+        self,
+        user_email: str,
+        idempotency_key: str,
+        *,
+        token: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """Look up an existing run by (user_email, idempotency_key)."""
+        if not self.is_configured or not user_email or not idempotency_key:
+            return None
+        try:
+            use_svc = bool(self.service_key and not token)
+            resp = _get_session().get(
+                f"{self.url}/rest/v1/user_pipeline_runs",
+                headers=self._headers(token, use_service_key=use_svc),
+                params={
+                    "user_email": f"eq.{user_email.lower().strip()}",
+                    "idempotency_key": f"eq.{idempotency_key.strip()[:128]}",
+                    "select": "run_id,user_email,status,queue_backend,idempotency_key,attempt_count,run_timestamp,completed_at,logs",
+                    "limit": "1",
+                },
+                timeout=self.timeout,
+            )
+            if resp.status_code != 200:
+                return None
+            rows = resp.json()
+            if not isinstance(rows, list) or not rows:
+                return None
+            row = rows[0]
+            return {
+                "run_id": row.get("run_id"),
+                "user_email": str(row.get("user_email") or "").lower(),
+                "status": row.get("status") or "queued",
+                "queue_backend": row.get("queue_backend") or "local",
+                "idempotency_key": row.get("idempotency_key"),
+                "attempt_count": int(row.get("attempt_count") or 0),
+                "created_at": row.get("run_timestamp"),
+                "updated_at": row.get("run_timestamp"),
+                "completed_at": row.get("completed_at"),
+                "error": row.get("logs") or None,
+            }
+        except Exception:
+            return None
+
+    def list_run_records(
+        self,
+        user_email: str,
+        limit: int = 20,
+        *,
+        token: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """List persisted /api/runs records for a user, newest first."""
+        if not self.is_configured or not user_email:
+            return []
+        try:
+            use_svc = bool(self.service_key and not token)
+            resp = _get_session().get(
+                f"{self.url}/rest/v1/user_pipeline_runs",
+                headers=self._headers(token, use_service_key=use_svc),
+                params={
+                    "user_email": f"eq.{user_email.lower().strip()}",
+                    "run_id": "not.is.null",
+                    "select": "run_id,user_email,status,queue_backend,idempotency_key,attempt_count,run_timestamp,completed_at,logs",
+                    "order": "run_timestamp.desc",
+                    "limit": str(max(1, min(limit, 100))),
+                },
+                timeout=self.timeout,
+            )
+            if resp.status_code != 200:
+                return []
+            rows = resp.json()
+            if not isinstance(rows, list):
+                return []
+            return [
+                {
+                    "run_id": row.get("run_id"),
+                    "user_email": str(row.get("user_email") or "").lower(),
+                    "status": row.get("status") or "queued",
+                    "queue_backend": row.get("queue_backend") or "local",
+                    "idempotency_key": row.get("idempotency_key"),
+                    "attempt_count": int(row.get("attempt_count") or 0),
+                    "created_at": row.get("run_timestamp"),
+                    "updated_at": row.get("run_timestamp"),
+                    "completed_at": row.get("completed_at"),
+                    "error": row.get("logs") or None,
+                }
+                for row in rows
+            ]
+        except Exception:
+            return []
+
     def get_platform_stats(self) -> Dict[str, int]:
         """Return aggregate zero-PII table counts for admin overview (service role)."""
         tables = (

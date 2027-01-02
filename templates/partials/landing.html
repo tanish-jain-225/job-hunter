@@ -90,6 +90,7 @@
               <span class="form-hint-inline" id="signup-pw-hint">Min. 6 characters</span>
             </div>
             <input type="password" class="form-input" id="signup-password" placeholder="••••••••" minlength="6" required autocomplete="new-password">
+            <div class="jh-pw-strength" id="signup-pw-strength" aria-live="polite"></div>
           </div>
           <button type="submit" class="btn btn-primary" id="btn-submit-signup">
             <span class="spinner" id="signup-spinner" style="display:none;"></span>
@@ -169,6 +170,9 @@
     <div class="section-header">
       <h2 class="section-title">Supported ATS Platforms</h2>
       <p class="section-subtitle">Connects directly to public ATS JSON endpoints rather than brittle HTML scraping</p>
+      <div style="margin-top:14px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-browse-public-catalog" data-jh-v2="open-catalog">Browse Live Public Roles</button>
+      </div>
     </div>
 
     <div class="ats-grid">

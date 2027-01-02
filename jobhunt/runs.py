@@ -114,6 +114,17 @@ def _dispatch_github_actions(run: dict[str, Any]) -> tuple[bool, str]:
         return False, f"GitHub dispatch failed: {type(exc).__name__}"
 
 
+def _get_memory():
+    """Return SupabaseMemory instance when cloud persistence is configured."""
+    try:
+        from .memory import SupabaseMemory
+
+        mem = SupabaseMemory()
+        return mem if mem.is_configured else None
+    except Exception:
+        return None
+
+
 def create_run(
     user_email: str,
     *,
@@ -123,6 +134,8 @@ def create_run(
 ) -> tuple[dict[str, Any], bool]:
     """Create or return an existing idempotent pipeline run record.
 
+    Persists to Supabase ``user_pipeline_runs`` when configured so runs survive
+    serverless cold starts; otherwise uses the thread-safe local ledger.
     Returns (run_dict, created_bool).
     """
     owner = user_email.strip().lower()
@@ -136,6 +149,13 @@ def create_run(
             if existing is not None:
                 return dict(existing), False
 
+    mem = _get_memory()
+    if mem is not None and clean_idem:
+        remote_existing = mem.get_run_by_idempotency(owner, clean_idem)
+        if remote_existing is not None:
+            return remote_existing, False
+
+    with _RUNS_LOCK:
         selected_backend = (backend or resolve_queue_backend()).strip().lower()
         run_id = f"run_{uuid.uuid4().hex[:16]}"
         record: dict[str, Any] = {
@@ -156,6 +176,9 @@ def create_run(
             _IDEMPOTENCY_INDEX[(owner, clean_idem)] = run_id
         _prune_local_runs_unlocked()
 
+    if mem is not None:
+        mem.upsert_run_record(record)
+
     if selected_backend == "qstash":
         ok, detail = _dispatch_qstash(record)
         if not ok:
@@ -173,36 +196,62 @@ def create_run(
 
 def get_run(run_id: str, *, user_email: str | None = None) -> dict[str, Any] | None:
     """Fetch a run record by ID, optionally enforcing owner isolation."""
+    owner_filter = user_email.strip().lower() if user_email is not None else None
     with _RUNS_LOCK:
         run = _LOCAL_RUNS.get(run_id)
-        if run is None:
-            return None
-        if user_email is not None and run.get("user_email") != user_email.strip().lower():
-            return None
-        return dict(run)
+        if run is not None:
+            if owner_filter is not None and run.get("user_email") != owner_filter:
+                return None
+            return dict(run)
+    mem = _get_memory()
+    if mem is not None:
+        return mem.get_run_record(run_id, user_email=owner_filter)
+    return None
 
 
 def list_runs(user_email: str, limit: int = 20) -> list[dict[str, Any]]:
-    """List recent runs for a user, newest first."""
+    """List recent runs for a user, newest first (merges local and persisted rows)."""
     owner = user_email.strip().lower()
+    capped = max(1, min(limit, 100))
+    merged: dict[str, dict[str, Any]] = {}
+    mem = _get_memory()
+    if mem is not None:
+        for row in mem.list_run_records(owner, limit=capped):
+            if row.get("run_id"):
+                merged[str(row["run_id"])] = row
     with _RUNS_LOCK:
-        matches = [dict(r) for r in _LOCAL_RUNS.values() if r.get("user_email") == owner]
-    matches.sort(key=lambda r: float(r.get("created_at", 0.0)), reverse=True)
-    return matches[: max(1, min(limit, 100))]
+        for rid, r in _LOCAL_RUNS.items():
+            if r.get("user_email") == owner:
+                merged[rid] = dict(r)
+    matches = list(merged.values())
+    matches.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+    return matches[:capped]
 
 
 def update_run(run_id: str, **updates: Any) -> dict[str, Any] | None:
-    """Update mutable run fields in the run ledger."""
+    """Update mutable run fields in the run ledger and persist to Supabase when configured."""
     allowed = {"status", "queue_backend", "attempt_count", "completed_at", "error", "stats"}
+    updated: dict[str, Any] | None = None
     with _RUNS_LOCK:
         run = _LOCAL_RUNS.get(run_id)
-        if run is None:
-            return None
-        for key, value in updates.items():
-            if key in allowed:
-                run[key] = value
-        run["updated_at"] = time.time()
-        return dict(run)
+        if run is not None:
+            for key, value in updates.items():
+                if key in allowed:
+                    run[key] = value
+            run["updated_at"] = time.time()
+            updated = dict(run)
+    mem = _get_memory()
+    if updated is not None and mem is not None:
+        mem.upsert_run_record(updated)
+    elif updated is None and mem is not None:
+        remote = mem.get_run_record(run_id)
+        if remote is not None:
+            for key, value in updates.items():
+                if key in allowed:
+                    remote[key] = value
+            mem.upsert_run_record(remote)
+            updated = remote
+    return updated
 
 
 def verify_qstash_signature(raw_body: bytes, signature: str, signing_key: str) -> bool:

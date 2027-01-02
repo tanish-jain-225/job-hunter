@@ -117,11 +117,12 @@ def test_github_actions_workflows_action_tags():
         )
         assert "actions/checkout@v7" in content or "actions/checkout@v6" in content
 
-        # actions/setup-python: Node 24-compatible major tag
-        assert "actions/setup-python@v5" not in content and "actions/setup-python@v6" not in content, (
-            f"{yml_file.name} should use Node 24-compatible 'actions/setup-python@v7'"
-        )
-        assert "actions/setup-python@v7" in content
+        # actions/setup-python: Node 24-compatible major tag (only where used)
+        if "actions/setup-python" in content:
+            assert "actions/setup-python@v5" not in content and "actions/setup-python@v6" not in content, (
+                f"{yml_file.name} should use Node 24-compatible 'actions/setup-python@v7'"
+            )
+            assert "actions/setup-python@v7" in content
 
         # Disallow empty workflow files or broken syntax
         assert "jobs:" in content or "jobs" in data

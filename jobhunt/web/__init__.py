@@ -65,7 +65,7 @@ def add_cache_headers(response):
         "font-src 'self' https://fonts.gstatic.com; "
         f"img-src {img_src}; "
         "connect-src 'self' https://*.supabase.co https://api.github.com https://api.groq.com "
-        "https://generativelanguage.googleapis.com; "
+        "https://generativelanguage.googleapis.com https://api.pwnedpasswords.com; "
         "frame-ancestors 'none';"
     )
 

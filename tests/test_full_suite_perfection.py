@@ -199,7 +199,7 @@ def test_cli_run_pipeline_with_custom_filters_and_avoid_roles():
     assert code == 0
 
 
-def test_cli_build_and_send_digest_direct(monkeypatch: pytest.MonkeyPatch):
+def test_cli_build_and_send_digest_direct(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     monkeypatch.setenv("EMAIL_PROVIDER", "smtp")
     j = Job(
         job_id="ashby:openai:555",
@@ -213,7 +213,7 @@ def test_cli_build_and_send_digest_direct(monkeypatch: pytest.MonkeyPatch):
         reason="Direct match",
         draft={"fit_summary": "Excellent match"},
     )
-    st = store.Store("seen_test_cli.json")
+    st = store.Store(tmp_path / "seen_test_cli.json")
     with patch("jobhunt.mailer.send") as mock_mailer:
         subj, body = cli._build_and_send_digest(
             [j], [j], [j], [j], st, send_or_args=True, cfg={}, profile={"name": "Alice"}, to_email="alice@test.com"

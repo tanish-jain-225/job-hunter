@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability Report
+    url: https://github.com/tanish-jain-225/job-hunter/blob/main/SECURITY.md
+    about: Please report security issues privately rather than in a public issue.
+  - name: Setup & Troubleshooting Docs
+    url: https://github.com/tanish-jain-225/job-hunter/blob/main/docs/TROUBLESHOOTING.md
+    about: Check common setup, auth, quota, and GitHub Actions questions first.

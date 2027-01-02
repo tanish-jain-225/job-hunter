@@ -55,6 +55,17 @@ def isolate_env_and_local_state(monkeypatch: pytest.MonkeyPatch):
     os.environ.update(env_snapshot)
 
 
+@pytest.fixture(scope="session", autouse=True)
+def cleanup_new_test_profile_files():
+    """Remove only profile_<hash>.json files newly created during the pytest session."""
+    root = Path(".")
+    before = {p.name for p in root.glob("profile_*.json")}
+    yield
+    for p in root.glob("profile_*.json"):
+        if p.name not in before:
+            p.unlink(missing_ok=True)
+
+
 @pytest.fixture(autouse=True)
 def isolate_profile_file():
     """Ensure profile.json on disk is preserved and restored across test cases."""

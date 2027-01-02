@@ -1,15 +1,25 @@
 # 🚀 Release Notes — Job Hunter
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.3.0"><img src="https://img.shields.io/badge/Release-v2.3.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.3.0"></a>
-  <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-696%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
-  <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-90.6%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.0"><img src="https://img.shields.io/badge/Release-v2.4.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.4.0"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-705%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-90.5%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
 </p>
 
-> **Current Release**: `v2.3.0` | **Release Date**: January 2, 2027
+> **Current Release**: `v2.4.0` | **Release Date**: January 2, 2027
 >
-> **Quick Links**: [GitHub Release v2.3.0](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.3.0) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [Architecture & Benchmarks](docs/PRODUCT_ANALYSIS_WALKTHROUGH.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+> **Quick Links**: [GitHub Release v2.4.0](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.0) &bull; [Operations Runbook](docs/OPERATIONS.md) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+
+---
+
+## [v2.4.0] - 2027-01-02
+
+### Complete Product UX, Persistent Runs & Company-Grade Repository Standards
+* **Live v2 UI Features**: Visible **Link Health & Relevance Feedback** bar inside `#kit-modal` (`Check Link Live` + `Relevant` / `Not a Fit` / `Ghost / Stale`), public **Browse Live Public Roles** modal backed by `/api/catalog/preview`, and `$0/mo` client-side **HaveIBeenPwned k-anonymity password check** + strength meter on signup.
+* **Persistent Serverless Runs & Billing Hooks**: Migration `005_runs_idempotency_key.sql` applied live on Supabase, `/api/runs` backed by `public.user_pipeline_runs` with local fallback, and `billing.check_entitlement()` wired into `/api/companies/add` & `/api/run` when `BILLING_ENABLED=true`.
+* **Company-Grade Repo Hygiene**: Added `.dockerignore`, `.pre-commit-config.yaml`, root `CONTRIBUTING.md` & `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/config.yml`, **CodeQL SAST** (`codeql.yml`), tag-triggered **Release build workflow** (`release.yml`), `supabase/README.md`, `docs/OPERATIONS.md`, 3 ADRs in `docs/adr/`, root test-artifact cleanup, merged `@media (max-width: 480px)` CSS, deduplicated `RELEASE_NOTES.md`, and factual GitHub repo description.
+* **Verification**: **705 tests** (`698` unit/integration + `7` Playwright E2E), `>=90%` coverage (`90.52%`), `0` Ruff errors, `0` Mypy errors (`54` source files), `0` open Dependabot alerts.
 
 ---
 
@@ -81,28 +91,13 @@
   - Added `_compact_profile_for_llm()` payload stripping, split micro-batch failover (`err_state`), shared `build_standard_draft_kit()` fallback & `build_profile_filters()` filter helper, bounded concurrent workers, custom board prioritization under `VERCEL=1`, accurate `remote_only`/`global` filtering & location-accurate digest subjects, CWE-1236 CSV formula escaping, atomic `profile.json` reset, resume autofill EOF boundary & re-upload isolation fixes, dynamic current-year YoE calculation, international phone extraction, and **111/111** verified live seed boards in `companies.yaml` (`ashby/apollo`, `greenhouse/gleanwork`, `ashby/cognition`).
 
 ### 💾 Profile Settings State Preservation & Multi-Tenant Persistence
-* **Complete Narrative & Contact Field Persistence (`jobhunt/memory.py`, `jobhunt/memory_codec.py`, `jobhunt/web/routes/profile.py`)**:
-  - Full persistence of candidate contact and narrative fields: Phone, Candidate Email, LinkedIn, GitHub, Profile Summary, Profile Text, and Graduation Year across sessions.
-  - Bidirectional serialization in both local storage (`profile.json`) and cloud database (`Supabase`), guaranteeing that settings are permanently preserved across reloads and multi-day visits.
-* **Smart AI Extraction & Regex Fallbacks (`jobhunt/llm.py`, `jobhunt/llm_utils.py`)**:
-  - Regex fallbacks for Indian CTC representations (`14 LPA`, `Fixed CTC: 12 Lacs`) and notice periods (`immediate`, `15_days`, `30_days`, `60_days`, `90_days`) when LLMs return 0 or unparsed values.
-  - Relaxed Indian phone regex supporting formatted and hyphenated numbers (e.g. `+91 70213 41948`, `+91-98765-43210`).
-  - Single-line education parser extracting degree, college name, and graduation year with high fidelity.
-  - Accurate calculation of timeline Years of Experience (YoE) treating Graduate Engineer Trainees as salaried full-time experience.
-* **Modernized Settings UI (`templates/partials/profile_settings.html`, `static/js/app.js`)**:
-  - Dedicated Step 2 input controls for Phone (`#prof-phone`), LinkedIn (`#prof-linkedin`), GitHub (`#prof-github`), and Summary (`#prof-summary`).
-  - Consolidated Save action (`#btn-profile-save`) strictly on the final step (Step 3: Alert Settings), guaranteeing unambiguous, atomic persistence, plus a **Dashboard Only** option to pause email briefings anytime.
-  - Added configurable `RATELIMIT_STORAGE_URI` support (`jobhunt/web/__init__.py`), production exception masking on pipeline/SMTP error responses, and `SUPABASE_JWT_SECRET` preflight checks (`jobhunt check`).
-  - Accurate form hydration preserving fresher values (`0` YoE and `0` CTC) and eliminating unwanted title exclusions.
+* See **`v1.2.4`** below for the full narrative field persistence, regex fallbacks, modernized Settings UI, and universal multi-domain synthesis details.
 
-### 🌐 Universal Multi-Domain Career Intelligence Engine (India-First & Global)
-* **Universal Multi-Domain Role Synthesis (`jobhunt/llm_utils.py`)**: Dynamically identifies professional domains across 10 major career disciplines without hardcoded single-domain limitations:
-  - Product Management, UI/UX Design, Data & Business Intelligence, AI & Machine Learning, Growth & Marketing, Sales & BD, Finance & Accounting, HR & Talent, Operations & Project Management, Legal & Compliance, and Engineering.
 * **CI Preflight Hardening**:
-  - Mocked external LLM preflight requirements in CI unit tests (`test_build_profile_ctc_and_notice_period_fallback`) ensuring 100% green builds across GitHub Actions runners.
+  - Mocked external LLM preflight requirements in CI unit tests (`test_build_profile_ctc_and_notice_period_fallback`) ensuring green builds across GitHub Actions runners.
   - Non-blocking Playwright test execution with automatic environment detection.
 * **Automated Test Suite**:
-  - **668 passed tests** (661 unit/integration + 7 Playwright E2E, 0 skipped consistently across local and CI environments) with `~92%` statement coverage, 0 Ruff violations, and 0 Mypy type errors across 43 source files (`jobhunt/`).
+  - **668 passed tests** (661 unit/integration + 7 Playwright E2E, 0 skipped) with `~92%` statement coverage, 0 Ruff violations, and 0 Mypy type errors across 43 source files (`jobhunt/`).
 
 ---
 

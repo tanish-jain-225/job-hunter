@@ -463,6 +463,283 @@
     }
   }
 
+  function attachKitQualityBar(jobId, jobUrl) {
+    const bodyEl = document.getElementById("modal-body");
+    if (!bodyEl || !jobId) return;
+    let bar = bodyEl.querySelector(".jh-kit-quality-bar");
+    if (bar) bar.remove();
+    bar = document.createElement("div");
+    bar.className = "jh-kit-quality-bar";
+    bar.setAttribute("role", "region");
+    bar.setAttribute("aria-label", "Link health and relevance feedback");
+
+    const fbGroup = document.createElement("div");
+    fbGroup.className = "jh-kit-fb-group";
+    const fbLabel = document.createElement("span");
+    fbLabel.className = "jh-kit-label";
+    fbLabel.textContent = "Match quality:";
+    fbGroup.appendChild(fbLabel);
+
+    const verdicts = [
+      { id: "up", text: "Relevant" },
+      { id: "down", text: "Not a Fit" },
+      { id: "ghost", text: "Ghost / Stale" },
+    ];
+    verdicts.forEach(function (item) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "jh-pill-btn";
+      b.textContent = item.text;
+      b.setAttribute("data-verdict", item.id);
+      b.addEventListener("click", async function () {
+        const res = await window.JobHunterV2.submitFeedback(jobId, item.id, "");
+        if (res && res.status === "success") {
+          fbGroup.querySelectorAll(".jh-pill-btn").forEach(function (el) {
+            el.classList.remove("active");
+          });
+          b.classList.add("active");
+        }
+      });
+      fbGroup.appendChild(b);
+    });
+    bar.appendChild(fbGroup);
+
+    if (jobUrl && /^https?:\/\//i.test(jobUrl)) {
+      const linkGroup = document.createElement("div");
+      linkGroup.className = "jh-kit-link-group";
+      const checkBtn = document.createElement("button");
+      checkBtn.type = "button";
+      checkBtn.className = "jh-pill-btn";
+      checkBtn.textContent = "Check Link Live";
+      const statusBadge = document.createElement("span");
+      statusBadge.className = "jh-link-status";
+      checkBtn.addEventListener("click", async function () {
+        checkBtn.disabled = true;
+        statusBadge.textContent = "Checking...";
+        const data = await window.JobHunterV2.verifyJobLink(jobUrl);
+        checkBtn.disabled = false;
+        if (data && data.result) {
+          const r = data.result;
+          statusBadge.textContent = r.ok ? "Live" + (r.status_code ? " · " + r.status_code : "") : "Issue: " + r.reason;
+          statusBadge.className = "jh-link-status " + (r.ok ? "ok" : "warn");
+        } else {
+          statusBadge.textContent = "Unavailable";
+          statusBadge.className = "jh-link-status warn";
+        }
+      });
+      linkGroup.appendChild(checkBtn);
+      linkGroup.appendChild(statusBadge);
+      bar.appendChild(linkGroup);
+    }
+    bodyEl.insertBefore(bar, bodyEl.firstChild);
+  }
+
+  function openCatalogPreviewModal() {
+    const existing = document.getElementById("jh-catalog-modal");
+    if (existing) existing.remove();
+    const prevFocus = document.activeElement;
+
+    const overlay = document.createElement("div");
+    overlay.id = "jh-catalog-modal";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "Live Public ATS Jobs Catalog");
+    overlay.className = "jh-modal-overlay";
+
+    const card = document.createElement("div");
+    card.className = "jh-catalog-card";
+
+    const hdr = document.createElement("div");
+    hdr.className = "jh-catalog-header";
+    const title = document.createElement("h3");
+    title.textContent = "Live Public ATS Roles";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "jh-catalog-close";
+    closeBtn.textContent = "×";
+    closeBtn.setAttribute("aria-label", "Close live catalog preview");
+    hdr.appendChild(title);
+    hdr.appendChild(closeBtn);
+    card.appendChild(hdr);
+
+    const controls = document.createElement("div");
+    controls.className = "jh-catalog-controls";
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.placeholder = "Search title or company...";
+    searchInput.setAttribute("aria-label", "Search public roles");
+    searchInput.className = "form-input jh-catalog-search";
+    const atsSelect = document.createElement("select");
+    atsSelect.setAttribute("aria-label", "Filter by ATS platform");
+    atsSelect.className = "form-input jh-catalog-ats";
+    ["", "ashby", "greenhouse", "lever", "smartrecruiters"].forEach(function (val) {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = val ? val.charAt(0).toUpperCase() + val.slice(1) : "All ATS";
+      atsSelect.appendChild(opt);
+    });
+    controls.appendChild(searchInput);
+    controls.appendChild(atsSelect);
+    card.appendChild(controls);
+
+    const listEl = document.createElement("div");
+    listEl.className = "jh-catalog-list";
+    listEl.textContent = "Loading public postings...";
+    card.appendChild(listEl);
+
+    let allJobs = [];
+
+    function renderRows() {
+      const q = searchInput.value.trim().toLowerCase();
+      const atsFilter = atsSelect.value.trim().toLowerCase();
+      const filtered = allJobs.filter(function (item) {
+        if (atsFilter && String(item.ats || "").toLowerCase() !== atsFilter) return false;
+        if (q) {
+          const blob = (String(item.title || "") + " " + String(item.company || "") + " " + String(item.location || "")).toLowerCase();
+          if (blob.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+      listEl.textContent = "";
+      if (!filtered.length) {
+        const empty = document.createElement("p");
+        empty.className = "jh-catalog-empty";
+        empty.textContent = "No matching public postings found.";
+        listEl.appendChild(empty);
+        return;
+      }
+      filtered.slice(0, 60).forEach(function (item) {
+        const row = document.createElement("div");
+        row.className = "jh-catalog-row";
+        const info = document.createElement("div");
+        const rTitle = document.createElement("div");
+        rTitle.className = "jh-catalog-role";
+        rTitle.textContent = item.title || "Untitled Role";
+        const meta = document.createElement("div");
+        meta.className = "jh-catalog-meta";
+        meta.textContent = [item.company, item.location || "Remote/Unspecified", item.ats].filter(Boolean).join(" · ");
+        if (item.ghost_warning) {
+          const warn = document.createElement("span");
+          warn.className = "jh-ghost-badge";
+          warn.textContent = "Open 45d+";
+          meta.appendChild(document.createTextNode(" "));
+          meta.appendChild(warn);
+        }
+        info.appendChild(rTitle);
+        info.appendChild(meta);
+        row.appendChild(info);
+
+        if (item.url && /^https?:\/\//i.test(item.url)) {
+          const a = document.createElement("a");
+          a.href = item.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.className = "btn btn-secondary btn-sm";
+          a.textContent = "Open";
+          row.appendChild(a);
+        }
+        listEl.appendChild(row);
+      });
+    }
+
+    function closeCatalog() {
+      overlay.remove();
+      document.removeEventListener("keydown", onKeydown);
+      if (prevFocus && typeof prevFocus.focus === "function") prevFocus.focus();
+    }
+
+    function onKeydown(evt) {
+      if (evt.key === "Escape") {
+        evt.preventDefault();
+        closeCatalog();
+      }
+    }
+
+    closeBtn.addEventListener("click", closeCatalog);
+    overlay.addEventListener("click", function (evt) {
+      if (evt.target === overlay) closeCatalog();
+    });
+    searchInput.addEventListener("input", renderRows);
+    atsSelect.addEventListener("change", renderRows);
+    document.addEventListener("keydown", onKeydown);
+
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    searchInput.focus();
+
+    window.JobHunterV2.getCatalogPreview({ limit: 120 }).then(function (data) {
+      if (data && Array.isArray(data.jobs)) {
+        allJobs = data.jobs;
+        renderRows();
+      } else {
+        listEl.textContent = "Public catalog is temporarily unavailable.";
+      }
+    }).catch(function () {
+      listEl.textContent = "Could not load public catalog right now.";
+    });
+  }
+
+  function bindPasswordSafetyMeter() {
+    const pwInput = document.getElementById("signup-password");
+    const meter = document.getElementById("signup-pw-strength");
+    if (!pwInput || !meter || pwInput.getAttribute("data-jh-pw-bound")) return;
+    pwInput.setAttribute("data-jh-pw-bound", "1");
+    let timer = null;
+    let lastChecked = "";
+
+    async function checkBreach(pw) {
+      if (!window.crypto || !window.crypto.subtle || typeof fetch !== "function") return;
+      try {
+        const buf = new TextEncoder().encode(pw);
+        const hashBuf = await window.crypto.subtle.digest("SHA-1", buf);
+        const hex = Array.from(new Uint8Array(hashBuf)).map(function (b) {
+          return b.toString(16).padStart(2, "0");
+        }).join("").toUpperCase();
+        const prefix = hex.slice(0, 5);
+        const suffix = hex.slice(5);
+        const resp = await fetch("https://api.pwnedpasswords.com/range/" + prefix);
+        if (!resp.ok || pwInput.value !== pw) return;
+        const text = await resp.text();
+        const found = text.split("\n").some(function (line) {
+          return line.split(":")[0].trim().toUpperCase() === suffix;
+        });
+        if (found) {
+          meter.textContent = "Warning: this password appears in known public breaches. Choose a stronger password.";
+          meter.className = "jh-pw-strength weak";
+        }
+      } catch (_err) {
+        // Fail open silently when offline or blocked
+      }
+    }
+
+    pwInput.addEventListener("input", function () {
+      const pw = pwInput.value || "";
+      if (!pw) {
+        meter.textContent = "";
+        meter.className = "jh-pw-strength";
+        return;
+      }
+      let score = 0;
+      if (pw.length >= 8) score++;
+      if (pw.length >= 12) score++;
+      if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+      if (/[0-9]/.test(pw)) score++;
+      if (/[^A-Za-z0-9]/.test(pw)) score++;
+      const labels = ["Weak", "Weak", "Fair", "Good", "Strong", "Very strong"];
+      const cls = score <= 1 ? "weak" : score <= 3 ? "fair" : "strong";
+      meter.textContent = "Strength: " + labels[Math.min(score, 5)];
+      meter.className = "jh-pw-strength " + cls;
+
+      if (pw.length >= 8 && pw !== lastChecked) {
+        if (timer) window.clearTimeout(timer);
+        timer = window.setTimeout(function () {
+          lastChecked = pw;
+          checkBreach(pw);
+        }, 450);
+      }
+    });
+  }
+
   function bindDelegatedControls() {
     document.addEventListener("click", function (evt) {
       const btn = evt.target && evt.target.closest ? evt.target.closest("[data-jh-v2]") : null;
@@ -471,6 +748,7 @@
         if (action === "verify-email") window.JobHunterV2.requestEmailVerify();
         else if (action === "export-data") window.JobHunterV2.exportAccountData();
         else if (action === "delete-account") window.JobHunterV2.deleteAccountData();
+        else if (action === "open-catalog") openCatalogPreviewModal();
         return;
       }
       const trigger = evt.target && evt.target.closest ? evt.target.closest('[data-action="open-profile-modal"], [data-action="wizard-goto"], [data-action="wizard-next"]') : null;
@@ -478,6 +756,15 @@
         window.setTimeout(refreshPlanBadge, 120);
       }
     });
+    document.addEventListener("jh:kit-opened", function (evt) {
+      const detail = evt && evt.detail ? evt.detail : {};
+      if (detail.jobId) {
+        window.setTimeout(function () {
+          attachKitQualityBar(detail.jobId, detail.url || "");
+        }, 0);
+      }
+    });
+    bindPasswordSafetyMeter();
   }
 
   if (document.readyState === "loading") {

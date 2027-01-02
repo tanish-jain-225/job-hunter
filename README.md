@@ -12,12 +12,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.3.0"><img src="https://img.shields.io/badge/Release-v2.3.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 2.3.0"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.0"><img src="https://img.shields.io/badge/Release-v2.4.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Version 2.4.0"></a>
   <a href="https://job-hunter-web-board.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Web%20Dashboard-4f46e5?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo"></a>
   <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><img src="https://img.shields.io/badge/Walkthrough-Product%20Video-059669?style=for-the-badge&logo=googledrive&logoColor=white" alt="Product Walkthrough"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanish-jain-225/job-hunter/ci.yml?branch=main&style=for-the-badge&label=CI&color=success" alt="CI Status"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/tests-696%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/coverage-90.6%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/tests-705%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/coverage-90.5%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge" alt="License: MIT"></a>
   <a href="https://github.com/astral-sh/ruff"><img src="https://img.shields.io/badge/code%20style-ruff-black?style=for-the-badge&logo=ruff" alt="Code Style: Ruff"></a>
@@ -27,7 +27,7 @@
 <p align="center">
   <a href="https://job-hunter-web-board.vercel.app"><strong>Explore Web Board &raquo;</strong></a> &bull;
   <a href="https://drive.google.com/drive/folders/1pjMiAC50bOwl2wK38FE2KnasYHdEzKkb?usp=sharing"><strong>Product Walkthrough</strong></a> &bull;
-  <a href="RELEASE_NOTES.md"><strong>Release Notes (v2.3.0)</strong></a> &bull;
+  <a href="RELEASE_NOTES.md"><strong>Release Notes (v2.4.0)</strong></a> &bull;
   <a href="docs/ZERO_COST_ENV_SETUP.md"><strong>Zero-Cost Setup</strong></a> &bull;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a> &bull;
   <a href="docs/PRODUCT_ANALYSIS_WALKTHROUGH.md"><strong>Architecture &amp; Benchmarks</strong></a> &bull;
@@ -285,7 +285,7 @@ Verify the installation:
 
 ```bash
 jobhunt --version
-# Output: jobhunt 2.3.0
+# Output: jobhunt 2.4.0
 ```
 
 ---
@@ -597,7 +597,7 @@ job-hunter/
 │   ├── logo.png              # Canonical brand logo PNG
 │   └── pipeline-flow.svg     # 5-stage automated architecture vector diagram
 ├── jobhunt/                  # Core Python Package (53 source files, 0 Mypy errors)
-│   ├── __init__.py           # Package version (2.3.0) & public exports
+│   ├── __init__.py           # Package version (2.4.0) & public exports
 │   ├── auth.py               # Supabase Auth, JWT verification, session caching & @require_auth
 │   ├── billing.py            # Optional zero-fixed-cost plan entitlements & Razorpay/Stripe webhooks
 │   ├── branding.py           # Env-driven instance ownership & Vercel auto-detection
@@ -665,10 +665,14 @@ job-hunter/
 ├── supabase/
 │   ├── schema.sql            # Atomic PostgreSQL schema (all 9 tables) with cascading FKs & RLS
 │   ├── teardown.sql          # Atomic, cascade-safe reset and migration teardown script
+│   ├── README.md             # Migration order & schema setup guide
 │   └── migrations/
-│       └── 002_product_v2.sql # Idempotent v1 -> v2 upgrade migration
+│       ├── 002_product_v2.sql # Idempotent v1 -> v2 upgrade migration
+│       ├── 003_revoke_rls_auto_enable_public_exec.sql
+│       ├── 004_admin_sync_and_auth_uuid_backfill.sql
+│       └── 005_runs_idempotency_key.sql
 ├── scripts/                  # Cross-platform helper launchers (run, apply, test, setup_daily_task)
-├── tests/                    # 41 test files (696 tests: 689 unit/integration + 7 Playwright), 90.58% coverage
+├── tests/                    # 42 test files (705 tests: 698 unit/integration + 7 Playwright), 90.5%+ coverage
 │   ├── conftest.py           # Shared Pytest fixtures & mock configuration
 │   ├── test_app.py           # Web dashboard routes & error handling tests
 │   ├── test_auth.py          # Supabase auth token verification & protected endpoint tests
@@ -683,12 +687,18 @@ job-hunter/
 │   └── requirements.txt      # Pinned serverless dependencies
 ├── .github/
 │   ├── CODEOWNERS            # Owner review requirement (equal code owners)
-│   ├── ISSUE_TEMPLATE/       # Bug report & feature request forms
+│   ├── ISSUE_TEMPLATE/       # Bug report, feature request & config.yml
 │   ├── PULL_REQUEST_TEMPLATE.md # PR checklist template
 │   └── workflows/
 │       ├── ci.yml            # CI test matrix (Python 3.10-3.12), linting, typing & coverage gates
-│       └── daily.yml         # Scheduled daily batch crawler & email briefing (09:55 UTC / 03:25 PM IST)
+│       ├── codeql.yml        # GitHub CodeQL SAST (Python + JavaScript)
+│       ├── daily.yml         # Scheduled daily batch crawler & email briefing (09:55 UTC / 03:25 PM IST)
+│       └── release.yml       # Tag-triggered sdist/wheel build & SHA256 release attachment
+├── .dockerignore             # Worker Docker build exclusions
 ├── .editorconfig             # Cross-editor LF/UTF-8/indentation conventions
+├── .pre-commit-config.yaml   # Pre-commit Ruff & hygiene hooks
+├── CODE_OF_CONDUCT.md        # Root Community Standards entry (links to docs/CODE_OF_CONDUCT.md)
+├── CONTRIBUTING.md           # Root contributor quickstart (links to docs/CONTRIBUTING.md)
 ├── config.example.yaml       # Example filter rules & LLM batch thresholds
 ├── companies.yaml            # 111 curated company boards across 4 active seed ATS feeds
 ├── profile.example.json      # Sample candidate profile schema
@@ -729,7 +739,7 @@ job-hunter/
 
 ## Automated Test Suite & Quality Verification
 
-Run the **all-in-one unified verification pipeline** locally (**696 automated tests: 689 unit/integration + 7 Playwright**, `90.58%` coverage) in **one single command**:
+Run the **all-in-one unified verification pipeline** locally (**705 automated tests: 698 unit/integration + 7 Playwright**, `90.5%+` coverage) in **one single command**:
 
 ```bash
 # Unified Pipeline: Runs Ruff Linting + Mypy Static Typing + Full Pytest Suite + Code Coverage in one command:
@@ -770,7 +780,7 @@ python run_tests.py -k "resume"
 | **1. Unified Verification**      | `python run_tests.py`                 | **All 4 gates pass** (Ruff, Mypy, Pytest, Coverage)      | Verified |
 | **2. Static Type Checker**       | `python run_tests.py --mypy-only`     | Zero type errors across all 54 source files              | Verified |
 | **3. Code Style & Linter**       | `python run_tests.py --ruff-only`     | All checks passed (0 errors)                             | Verified |
-| **4. Full Automated Test Suite** | `python run_tests.py --tests-only`    | **696 passed tests** with 0 skipped, 90.58% coverage     | Verified |
+| **4. Full Automated Test Suite** | `python run_tests.py --tests-only`    | **705 passed tests** with 0 skipped, 90.5%+ coverage     | Verified |
 | **5. Offline Smoke Test**        | `jobhunt run --mock --scorer keyword` | Scans 11 mock jobs, writes `out/digest.html`             | Verified |
 | **6. Live ATS Board Auditor**    | `jobhunt verify --workers 10`         | Verifies live HTTP connectivity across `companies.yaml`  | Verified |
 | **7. Live Gemini Screening**     | `jobhunt run --strict-llm`            | Screens top live postings with Google Gemini 3.5 Flash   | Verified |

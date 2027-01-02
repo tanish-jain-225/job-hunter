@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2.4.0] — 2027-01-02
+
+### Added (Company-Grade Repository & Complete Product UX)
+- **Live Product v2 UI (`static/js/modules/product_v2.js`, `templates/partials/landing.html`, `static/css/style.css`)**:
+  - Injected **Link Health & Relevance Feedback** bar inside `#kit-modal` (`Check Link Live` via `/api/jobs/verify-link` and `Relevant` / `Not a Fit` / `Ghost / Stale` via `/api/jobs/feedback`).
+  - Added public **Browse Live Public Roles** modal on the landing page backed by `GET /api/catalog/preview` with search, ATS filter, and `45d+` ghost-job badge.
+  - Added `$0/mo` client-side **HaveIBeenPwned k-anonymity password check** & strength meter on `#form-signup` (only first 5 SHA-1 hex chars leave the browser; added `https://api.pwnedpasswords.com` to CSP `connect-src`).
+- **Persistent Serverless Runs & Billing Hooks (`supabase/migrations/005_runs_idempotency_key.sql`, `jobhunt/memory.py`, `jobhunt/runs.py`, `jobhunt/web/routes/jobs.py`, `jobhunt/web/routes/pipeline.py`)**:
+  - Applied migration `005` adding `idempotency_key` + partial unique index on `public.user_pipeline_runs`, backed `/api/runs` with Supabase (local fallback intact), and wired `billing.check_entitlement()` into `/api/companies/add` and `/api/run` when `BILLING_ENABLED=true`.
+- **Company-Grade Repository Standards**:
+  - Added `.dockerignore`, `.pre-commit-config.yaml`, root `CONTRIBUTING.md` & `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/config.yml`, **CodeQL SAST** (`.github/workflows/codeql.yml` for Python + JS), tag-triggered **Release build workflow** (`.github/workflows/release.yml` with sdist/wheel + `SHA256SUMS.txt`), `supabase/README.md`, `docs/OPERATIONS.md`, and 3 Architecture Decision Records under `docs/adr/`.
+  - Cleaned stray test files from repo root and added session-scoped cleanup in `tests/conftest.py`; merged duplicate `@media (max-width: 480px)` CSS blocks; deduplicated `RELEASE_NOTES.md`; updated GitHub repo description to factual copy.
+- **Verification**: **`705` tests** (`698` unit/integration + `7` Playwright E2E), `>=90%` coverage (`90.52%`), `0` Ruff errors, `0` Mypy errors (`54` source files).
+
+---
+
 ## [2.3.0] — 2027-01-02
 
 ### Changed & Security
@@ -426,6 +442,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **9-document docs suite**: SETUP, DEPLOYMENT, ENGINE, DASHBOARD, MULTI_USER, TROUBLESHOOTING, CONTRIBUTING, GUIDE, JOB_HUNT
 - MIT License
 
+[2.4.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.0
 [2.3.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.3.0
 [2.2.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.2.0
 [2.1.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.1.0

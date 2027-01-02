@@ -3159,6 +3159,48 @@ input:checked + .slider::before {
     font-size: 9px;
   }
 
+  .mail-mode-selector {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mail-mode-card {
+    flex: 1 1 100%;
+    width: 100%;
+    padding: 12px;
+  }
+
+  .form-grid-2 {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .modal-overlay {
+    padding: 6px !important;
+  }
+
+  .modal-content,
+  .modal-content-studio,
+  .modal-content-wizard,
+  .modal-content-medium,
+  .modal-content-custom-job {
+    width: calc(100vw - 12px) !important;
+    max-width: 100% !important;
+    border-radius: 12px !important;
+    max-height: 94vh !important;
+    padding: 14px 12px !important;
+  }
+
+  .modal-header {
+    padding: 10px 12px !important;
+  }
+
+  .modal-body,
+  .modal-body-studio {
+    padding: 12px 10px !important;
+  }
+
   .sync-indicator {
     padding: 3px 7px;
     font-size: 10px;
@@ -4008,55 +4050,156 @@ input:checked + .slider::before {
    12. Universal Mobile Responsive Engine (Down to 300px Width)
    ============================================================================== */
 
-/* --- 12.1 Small Mobile (<= 480px) --- */
-@media (max-width: 480px) {
-  body {
-    padding: 6px;
-    gap: 10px;
-  }
-
-  .mail-mode-selector {
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .mail-mode-card {
-    flex: 1 1 100%;
-    width: 100%;
-    padding: 12px;
-  }
-
-  .form-grid-2 {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .modal-overlay {
-    padding: 6px !important;
-  }
-
-  .modal-content,
-  .modal-content-studio,
-  .modal-content-wizard,
-  .modal-content-medium,
-  .modal-content-custom-job {
-    width: calc(100vw - 12px) !important;
-    max-width: 100% !important;
-    border-radius: 12px !important;
-    max-height: 94vh !important;
-    padding: 14px 12px !important;
-  }
-
-  .modal-header {
-    padding: 10px 12px !important;
-  }
-
-  .modal-body,
-  .modal-body-studio {
-    padding: 12px 10px !important;
-  }
+/* --- 12.1 Product v2 UI (Kit Quality Bar, Public Catalog Modal, Password Safety) --- */
+.jh-kit-quality-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
 }
+.jh-kit-fb-group,
+.jh-kit-link-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.jh-kit-label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.jh-pill-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.jh-pill-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.jh-pill-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.jh-link-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.jh-link-status.ok { color: var(--success); }
+.jh-link-status.warn { color: var(--warning); }
+
+.jh-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.jh-catalog-card {
+  width: 100%;
+  max-width: 720px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: var(--text-main);
+  border-radius: 14px;
+  padding: 20px 22px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+}
+.jh-catalog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.jh-catalog-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.jh-catalog-close {
+  border: 0;
+  background: transparent;
+  font-size: 24px;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.jh-catalog-controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.jh-catalog-search { flex: 1 1 240px; }
+.jh-catalog-ats { width: 150px; }
+.jh-catalog-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 55vh;
+}
+.jh-catalog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface);
+}
+.jh-catalog-role {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--text-main);
+}
+.jh-catalog-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.jh-ghost-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-weight: 600;
+  font-size: 11px;
+}
+.jh-catalog-empty {
+  color: var(--text-muted);
+  font-size: 13.5px;
+  text-align: center;
+  padding: 24px 0;
+}
+.jh-pw-strength {
+  font-size: 11.5px;
+  margin-top: 4px;
+  min-height: 16px;
+  color: var(--text-muted);
+}
+.jh-pw-strength.weak { color: var(--danger); }
+.jh-pw-strength.fair { color: var(--warning); }
+.jh-pw-strength.strong { color: var(--success); }
 
 /* --- 12.2 Compact Mobile & Foldables (<= 380px) --- */
 @media (max-width: 380px) {

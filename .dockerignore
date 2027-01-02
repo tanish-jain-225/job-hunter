@@ -1,0 +1,39 @@
+# Git & VCS
+.git
+.gitignore
+.gitattributes
+.github
+
+# Local secrets & candidate state
+.env
+.env.*
+!.env.example
+profile.json
+profile_*.json
+seen.json
+seen_*.json
+resume.pdf
+out/
+state/
+tracker*.csv
+
+# Dev, tests & caches
+tests/
+docs/
+assets/
+scripts/
+supabase/
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.hypothesis
+.coverage
+htmlcov/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+.vercel/
+debug.log

@@ -198,11 +198,19 @@ def test_landing_page_unauthenticated_render(playwright_browser, live_server):
         title_text = page.inner_text(".landing-hero-title")
         assert "Stop sifting through irrelevant job listings" in title_text
 
-        # Verify auth tab switching
+        # Verify auth tab switching & signup password strength meter
         page.click("#tab-signup")
         page.wait_for_timeout(150)
         assert page.is_visible("#form-signup")
         assert not page.is_visible("#form-signin")
+        page.fill("#signup-password", "Abcd1234!@#")
+        assert "Strength:" in page.inner_text("#signup-pw-strength")
+
+        # Verify Public Live Catalog Preview modal opens and closes via Escape
+        page.click("#btn-browse-public-catalog")
+        page.wait_for_selector("#jh-catalog-modal", timeout=4000)
+        page.keyboard.press("Escape")
+        assert not page.is_visible("#jh-catalog-modal")
 
         page.click("#tab-signin")
         page.wait_for_timeout(150)
