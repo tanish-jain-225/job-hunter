@@ -121,6 +121,7 @@ def test_vercel_system_env_auto_detection(monkeypatch: pytest.MonkeyPatch):
     assert branding.get_contact_url() == "https://github.com/fork-user/my-radar/security"
 
     # Production without Supabase keys MUST still fail closed (503)
+    monkeypatch.setenv("FLASK_SECRET_KEY", "test-production-secret-key-with-32-plus-bytes")
     app = create_app()
     app.config["TESTING"] = True
     with app.test_client() as client:

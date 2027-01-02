@@ -583,6 +583,7 @@ def test_production_error_masking_preflight_jwt_and_ratelimit_env(monkeypatch, t
     # 2. Configurable RATELIMIT_STORAGE_URI + production error masking on /api/email/test and /api/run
     monkeypatch.setenv("RATELIMIT_STORAGE_URI", "memory://")
     monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("FLASK_SECRET_KEY", "test-production-secret-key-with-32-plus-bytes")
     monkeypatch.setenv("SMTP_PASS", "valid-app-password")
     monkeypatch.setenv("GH_TOKEN", "")
     app = create_app()
