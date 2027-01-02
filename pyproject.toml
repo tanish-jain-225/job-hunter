@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jobhunt"
-version = "2.4.0"
+version = "2.4.1"
 description = "An open-source job-search agent that finds, filters, ranks, and drafts application kits from public ATS boards."
 readme = "README.md"
 authors = [

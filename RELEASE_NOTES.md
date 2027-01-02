@@ -1,15 +1,25 @@
 # 🚀 Release Notes — Job Hunter
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.0"><img src="https://img.shields.io/badge/Release-v2.4.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.4.0"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.1"><img src="https://img.shields.io/badge/Release-v2.4.1-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.4.1"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-705%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-90.5%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
 </p>
 
-> **Current Release**: `v2.4.0` | **Release Date**: January 2, 2027
+> **Current Release**: `v2.4.1` | **Release Date**: January 2, 2027
 >
-> **Quick Links**: [GitHub Release v2.4.0](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.0) &bull; [Operations Runbook](docs/OPERATIONS.md) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+> **Quick Links**: [GitHub Release v2.4.1](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.1) &bull; [Operations Runbook](docs/OPERATIONS.md) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+
+---
+
+## [v2.4.1] - 2027-01-02
+
+### Live Catalog Reliability, Dynamic Bootstrap, Caching & Ground-Truth Alignment
+* **Live Catalog & Caching**: Backed `/api/catalog/preview` with Supabase `public.jobs` (non-PII active columns, `jobs` + `sample` response parity, clamped `limit` up to `120`) and a bounded 60-second in-process TTL cache; added `.vercelignore` and immutable 1-year `Cache-Control` for content-hashed `/static/` assets.
+* **Dynamic `.env` Bootstrap**: Added `jobhunt/bootstrap.py`, `scripts/bootstrap.py`, `jobhunt bootstrap` CLI command, and conditional `.github/workflows/setup-db.yml` so forks can automate metadata, encrypted GitHub Secrets, idempotent Supabase schema setup, and Vercel env vars without committing `.env` (preserving co-owners when `CODEOWNERS_USERS` is unset).
+* **Ground-Truth Fixes**: Upgraded CodeQL Action to `@v4`, replaced fixed sleep in Playwright delete test with `state="detached"`, updated Groq fallback defaults to live-verified models (`openai/gpt-oss-20b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-120b`), wired `MAX_PER_DIGEST` env override, added optional `run_id` input to `daily.yml`, recognized `GH_TOKEN`/`GITHUB_TOKEN` in `runs.resolve_queue_backend()`, removed dead keys/checks from `bootstrap.py` & `preflight.py`, and reorganized `.env.example` into 5 duplicate-free tiers.
+* **Documentation**: Updated `SECURITY.md` with least-privilege `GH_TOKEN` guidance and clarified optional service caveats in `docs/ZERO_COST_ENV_SETUP.md`.
 
 ---
 

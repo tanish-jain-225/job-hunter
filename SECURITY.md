@@ -10,7 +10,8 @@ Job Hunter actively maintains and supports the latest stable releases:
 
 | Version | Supported          | Status |
 | ------- | ------------------ | ------ |
-| 2.4.0   | :white_check_mark: | Current Release (Python 3.10–3.12) |
+| 2.4.1   | :white_check_mark: | Current Release (Python 3.10–3.12) |
+| 2.4.0   | :white_check_mark: | Previous Release (Upgrade to 2.4.1) |
 | 2.3.0   | :white_check_mark: | Previous Release (Upgrade to 2.4.0) |
 | 2.2.0   | :white_check_mark: | Previous Release (Upgrade to 2.3.0) |
 | 2.1.0   | :white_check_mark: | Previous Release (Upgrade to 2.2.0) |
@@ -117,6 +118,7 @@ Job Hunter enforces rigorous security controls across every tier of the applicat
 
 ### 14. Header-Only Multi-Provider Secret Transport
 - Google Gemini API requests transmit the API key strictly via the `x-goog-api-key` HTTP request header (no URL query parameter), and Anthropic/Groq/OpenAI-compatible clients transmit credentials strictly via HTTP headers (`x-api-key` / `Authorization: Bearer`) without mutating process-wide environment variables.
+- For least privilege in production, configure `GH_TOKEN` (or `GH_DISPATCH_TOKEN`) as a fine-grained GitHub PAT scoped strictly to `actions: write` and `metadata: read` on the target repository.
 
 ### 15. Content Security Policy (CSP) & Hardened HTTP Headers
 The Flask backend (`jobhunt/web/__init__.py`) enforces HTTP security headers on all responses:
@@ -140,5 +142,5 @@ The Flask backend (`jobhunt/web/__init__.py`) enforces HTTP security headers on 
 - **[Deployment Guide](docs/DEPLOYMENT.md)** — Free-tier cloud production deployment on Vercel and Supabase.
 - **[REST API Reference](docs/API.md)** — Complete REST API reference.
 - **[Changelog](CHANGELOG.md)** — Release history and notable changes.
-- **[Release Notes](RELEASE_NOTES.md)** — Detailed v2.4.0 release notes.
+- **[Release Notes](RELEASE_NOTES.md)** — Detailed v2.4.1 release notes.
 - **[README.md](README.md)** — Project homepage.

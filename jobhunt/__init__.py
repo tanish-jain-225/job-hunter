@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "2.4.0"
+__version__ = "2.4.1"
 
 from . import digest, llm, memory, providers, store
 from .fetch import Job, fetch_all, fetch_board

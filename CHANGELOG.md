@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2.4.1] — 2027-01-02
+
+### Fixed & Added
+- **Live `/api/catalog/preview` fallback (`jobhunt/memory.py`, `jobhunt/catalog.py`, `jobhunt/web/routes/jobs.py`)**: Queries active non-PII rows from Supabase `public.jobs` on serverless when local cache files are absent, returns both `jobs` and `sample`, supports `limit` up to `120`, and caches results for `60s`.
+- **Dynamic fork bootstrap (`jobhunt/bootstrap.py`, `scripts/bootstrap.py`, `.github/workflows/setup-db.yml`, `jobhunt/cli.py`)**: One-command `.env` sync for static metadata (preserving existing co-owners when `CODEOWNERS_USERS` is unset), encrypted GitHub Actions Secrets, idempotent `supabase/schema.sql`, and Vercel env vars.
+- **Performance & CI hardening (`.vercelignore`, `jobhunt/web/__init__.py`, `.github/workflows/codeql.yml`, `tests/test_browser_playwright.py`)**: Excluded non-runtime files from Vercel deploys, enabled `immutable` 1-year caching for hashed `/static/` assets, upgraded CodeQL Action to `@v4`, and replaced a flaky Playwright fixed sleep with `state="detached"`.
+- **Ground-truth service alignment (`jobhunt/providers.py`, `jobhunt/runs.py`, `jobhunt/cli.py`, `jobhunt/multi.py`, `jobhunt/preflight.py`, `.github/workflows/daily.yml`, `.env.example`)**: Replaced deprecated Groq fallback defaults with live-verified models (`openai/gpt-oss-20b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-120b`), wired `MAX_PER_DIGEST`, declared optional `run_id` input in `daily.yml`, recognized `GH_TOKEN`/`GITHUB_TOKEN` in `runs.resolve_queue_backend()`, removed noisy Sentry/PostHog preflight warnings and dead bootstrap keys, and reorganized `.env.example` into 5 duplicate-free tiers.
+- **Docs (`SECURITY.md`, `docs/ZERO_COST_ENV_SETUP.md`, `README.md`, `RELEASE_NOTES.md`)**: Aligned version badges/notes to `v2.4.1` and documented least-privilege `GH_TOKEN` scopes and optional service caveats.
+
+---
+
 ## [2.4.0] — 2027-01-02
 
 ### Added (Company-Grade Repository & Complete Product UX)
@@ -442,6 +453,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **9-document docs suite**: SETUP, DEPLOYMENT, ENGINE, DASHBOARD, MULTI_USER, TROUBLESHOOTING, CONTRIBUTING, GUIDE, JOB_HUNT
 - MIT License
 
+[2.4.1]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.1
 [2.4.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.0
 [2.3.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.3.0
 [2.2.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.2.0
