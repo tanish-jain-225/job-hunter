@@ -169,6 +169,12 @@ def create_run(
             return remote_existing, False
 
     with _RUNS_LOCK:
+        # Re-check local idempotency index after remote lookup to prevent TOCTOU races
+        if clean_idem and (owner, clean_idem) in _IDEMPOTENCY_INDEX:
+            existing_id = _IDEMPOTENCY_INDEX[(owner, clean_idem)]
+            existing = _LOCAL_RUNS.get(existing_id)
+            if existing is not None:
+                return dict(existing), False
         selected_backend = (backend or resolve_queue_backend()).strip().lower()
         run_id = f"run_{uuid.uuid4().hex[:16]}"
         record: dict[str, Any] = {

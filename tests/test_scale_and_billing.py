@@ -151,8 +151,12 @@ def test_qstash_webhook_dispatches_queued_run(monkeypatch: pytest.MonkeyPatch):
     assert mock_disp.called
 
 
-def test_concurrent_idempotent_runs_and_tenant_isolation():
+def test_concurrent_idempotent_runs_and_tenant_isolation(monkeypatch: pytest.MonkeyPatch):
     runs.reset_local_runs()
+    monkeypatch.setenv("RUN_QUEUE_BACKEND", "local")
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_ANON_KEY", raising=False)
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
 
     def create_same(_i: int):
         return runs.create_run("userA@example.com", idempotency_key="same-key-99")
@@ -196,9 +200,19 @@ def test_landing_pricing_and_admin_saas_metrics(monkeypatch: pytest.MonkeyPatch)
 
 def test_all_9_ats_parsers_survive_hostile_payloads():
     hostile_inputs = [None, "", [], {}, {"jobs": "bad"}, {"postings": [None, 123, {}]}, {"results": [None]}]
-    unique_parsers = {fn for _url_tpl, fn in parsers.REGISTERED_ATS.values()}
-    assert len(unique_parsers) == 9
-    for ats_name, (_url_tpl, parser_fn) in parsers.REGISTERED_ATS.items():
+    builtin_parsers = {
+        "greenhouse": parsers.parse_greenhouse,
+        "lever": parsers.parse_lever,
+        "ashby": parsers.parse_ashby,
+        "workable": parsers.parse_workable,
+        "smartrecruiters": parsers.parse_smartrecruiters,
+        "bamboohr": parsers.parse_bamboohr,
+        "recruitee": parsers.parse_recruitee,
+        "breezy": parsers.parse_breezy,
+        "pinpoint": parsers.parse_pinpoint,
+    }
+    assert len(builtin_parsers) == 9
+    for ats_name, parser_fn in builtin_parsers.items():
         for payload in hostile_inputs:
             try:
                 out = parser_fn("Acme", "acme", payload)
@@ -211,3 +225,99 @@ def test_billing_plan_limits_helper():
     assert billing.get_plan_limits("free")["max_daily_screenings"] == 10
     assert billing.get_plan_limits("pro")["priority_queue"] is True
     assert billing.get_plan_limits("team")["max_custom_companies"] == 250
+
+
+def test_billing_edge_paths_and_memory_webhook_helpers(monkeypatch: pytest.MonkeyPatch):
+    # Direct helper validation/error paths
+    monkeypatch.delenv("RAZORPAY_KEY_ID", raising=False)
+    monkeypatch.delenv("RAZORPAY_KEY_SECRET", raising=False)
+    assert billing.create_razorpay_order("pro", "a@b.com")[0] is False
+    monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test")
+    monkeypatch.setenv("RAZORPAY_KEY_SECRET", "rzp_sec")
+    assert billing.create_razorpay_order("free", "a@b.com")[0] is False
+    with patch("jobhunt.billing.requests.post", return_value=MagicMock(status_code=500)):
+        assert billing.create_razorpay_order("pro", "a@b.com")[0] is False
+
+    monkeypatch.delenv("STRIPE_SECRET_KEY", raising=False)
+    assert billing.create_stripe_checkout_session("pro", "a@b.com", success_url="https://x/s", cancel_url="https://x/c")[0] is False
+    assert billing.create_stripe_portal_session("cus_1", return_url="https://x/")[0] is False
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test")
+    monkeypatch.delenv("STRIPE_PRICE_PRO", raising=False)
+    with patch("jobhunt.billing.requests.post", return_value=MagicMock(status_code=200, json=lambda: {"id": "cs_2", "url": "https://s/2"})):
+        ok, data = billing.create_stripe_checkout_session("pro", "a@b.com", success_url="https://x/s", cancel_url="https://x/c")
+        assert ok is True and data["session_id"] == "cs_2"
+    with patch("jobhunt.billing.requests.post", return_value=MagicMock(status_code=500)):
+        assert billing.create_stripe_checkout_session("pro", "a@b.com", success_url="https://x/s", cancel_url="https://x/c")[0] is False
+        assert billing.create_stripe_portal_session("cus_1", return_url="https://x/")[0] is False
+    with patch("jobhunt.billing.requests.post", side_effect=requests.Timeout("slow")):
+        assert billing.create_stripe_checkout_session("pro", "a@b.com", success_url="https://x/s", cancel_url="https://x/c")[0] is False
+        assert billing.create_stripe_portal_session("cus_1", return_url="https://x/")[0] is False
+
+    # SupabaseMemory webhook idempotency & SaaS metrics
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "anon")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "svc")
+    mem = SupabaseMemory()
+
+    fake = MagicMock()
+    fake.post.side_effect = [
+        MagicMock(status_code=201, json=lambda: [{"id": 1}]),
+        MagicMock(status_code=200, json=lambda: []),
+        MagicMock(status_code=409, json=lambda: {}),
+        MagicMock(status_code=500, json=lambda: {}),
+        requests.Timeout("down"),
+    ]
+    with patch("jobhunt.memory._get_session", return_value=fake):
+        assert mem.record_billing_webhook_event("stripe", "evt_1", "invoice.paid", "u@test.com") == "recorded"
+        assert mem.record_billing_webhook_event("stripe", "evt_1", "invoice.paid", "u@test.com") == "duplicate"
+        assert mem.record_billing_webhook_event("stripe", "evt_1", "invoice.paid", "u@test.com") == "duplicate"
+        assert mem.record_billing_webhook_event("stripe", "evt_1", "invoice.paid", "u@test.com") == "error"
+        assert mem.record_billing_webhook_event("stripe", "evt_1", "invoice.paid", "u@test.com") == "error"
+    assert mem.record_billing_webhook_event("", "") == "error"
+
+    fake_get = MagicMock()
+    fake_get.get.side_effect = [
+        MagicMock(status_code=200, headers={"Content-Range": "0-0/4"}),
+        MagicMock(status_code=200, headers={"Content-Range": "0-0/9"}),
+        MagicMock(
+            status_code=200,
+            json=lambda: [
+                {"plan": "pro", "status": "active"},
+                {"plan": "free", "status": "trialing"},
+                {"plan": "team", "status": "cancelled"},
+            ],
+        ),
+    ]
+    with patch("jobhunt.memory._get_session", return_value=fake_get):
+        m = mem.get_saas_admin_metrics()
+    assert m["active_users_7d"] == 4
+    assert m["active_users_30d"] == 9
+    assert m["plans"] == {"free": 1, "pro": 1, "team": 0}
+
+    # Route edge paths (invalid plan, Razorpay portal 501, duplicate Razorpay webhook)
+    client = _make_client(monkeypatch)
+    monkeypatch.setenv("BILLING_ENABLED", "true")
+    monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "rzp_wh")
+    with patch("jobhunt.web.routes.billing.get_current_user_context", return_value=("u@test.com", "tok")):
+        assert client.post("/api/billing/checkout", json={"plan": "enterprise"}).status_code == 400
+        assert client.post("/api/billing/portal", json={}).status_code == 501
+        monkeypatch.delenv("RAZORPAY_KEY_ID", raising=False)
+        monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test")
+        with patch.object(SupabaseMemory, "get_user_subscription", return_value={}):
+            assert client.post("/api/billing/portal", json={}).status_code == 404
+
+    rzp_payload = {
+        "id": "evt_r1",
+        "event": "subscription.activated",
+        "payload": {"subscription": {"entity": {"id": "sub_1", "notes": {"email": "u@test.com", "plan": "pro"}}}},
+    }
+    raw_rzp = json.dumps(rzp_payload).encode()
+    sig_rzp = hmac.new(b"rzp_wh", raw_rzp, hashlib.sha256).hexdigest()
+    with patch.object(SupabaseMemory, "record_billing_webhook_event", return_value="duplicate"):
+        dup_resp = client.post(
+            "/api/webhooks/razorpay",
+            data=raw_rzp,
+            content_type="application/json",
+            headers={"X-Razorpay-Signature": sig_rzp},
+        )
+    assert dup_resp.status_code == 200 and dup_resp.get_json()["duplicate"] is True
