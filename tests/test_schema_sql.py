@@ -28,7 +28,7 @@ def test_schema_and_teardown_transaction_safety():
 
 
 def test_schema_tables_and_foreign_keys():
-    """schema.sql must create all 9 tables with proper foreign key cascades."""
+    """schema.sql must create all 10 tables with proper foreign key cascades."""
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
 
     expected_tables = [
@@ -41,6 +41,7 @@ def test_schema_tables_and_foreign_keys():
         "public.usage_ledger",
         "public.email_suppressions",
         "public.audit_events",
+        "public.billing_webhook_events",
     ]
     for table in expected_tables:
         assert f"CREATE TABLE IF NOT EXISTS {table}" in schema_sql, f"Missing table creation: {table}"
@@ -50,6 +51,17 @@ def test_schema_tables_and_foreign_keys():
 
     # Verify foreign key cascade constraint on user_pipeline_runs
     assert "fk_user_pipeline_runs_email" in schema_sql
+
+    # Verify plan_tier privilege-escalation guard trigger & 42P10 full UNIQUE constraint
+    assert "trg_guard_user_profile_plan_tier" in schema_sql
+    assert "guard_user_profile_plan_tier()" in schema_sql
+    assert "uq_user_pipeline_runs_run_id UNIQUE (run_id)" in schema_sql
+    assert "chk_user_profiles_plan_tier" in schema_sql
+    assert "REVOKE DELETE ON TABLE public.user_pipeline_runs FROM authenticated;" in schema_sql
+    migration_007 = REPO_ROOT / "supabase" / "migrations" / "007_rls_plan_tier_guard.sql"
+    migration_008 = REPO_ROOT / "supabase" / "migrations" / "008_security_and_runs_constraints.sql"
+    assert migration_007.is_file(), "007_rls_plan_tier_guard.sql migration must exist"
+    assert migration_008.is_file(), "008_security_and_runs_constraints.sql migration must exist"
 
 
 def test_schema_rls_and_security_policies():
@@ -66,6 +78,7 @@ def test_schema_rls_and_security_policies():
         "public.usage_ledger",
         "public.email_suppressions",
         "public.audit_events",
+        "public.billing_webhook_events",
     ]
     for table in expected_tables:
         assert f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY;" in schema_sql
@@ -95,6 +108,7 @@ def test_teardown_symmetry_with_schema():
     assert "DROP TABLE IF EXISTS public.user_subscriptions CASCADE;" in teardown_sql
     assert "DROP TABLE IF EXISTS public.usage_ledger CASCADE;" in teardown_sql
     assert "DROP TABLE IF EXISTS public.email_suppressions CASCADE;" in teardown_sql
+    assert "DROP TABLE IF EXISTS public.billing_webhook_events CASCADE;" in teardown_sql
     assert "DROP TABLE IF EXISTS public.audit_events CASCADE;" in teardown_sql
     assert "DROP TABLE IF EXISTS public.jobs CASCADE;" in teardown_sql
     assert "DROP TABLE IF EXISTS public.user_tracked_jobs CASCADE;" in teardown_sql
@@ -104,6 +118,7 @@ def test_teardown_symmetry_with_schema():
     assert "DROP SEQUENCE IF EXISTS public.user_tracked_jobs_id_seq CASCADE;" in teardown_sql
     assert "DROP SEQUENCE IF EXISTS public.user_pipeline_runs_id_seq CASCADE;" in teardown_sql
 
+    assert "DROP FUNCTION IF EXISTS public.guard_user_profile_plan_tier() CASCADE;" in teardown_sql
     assert "DROP FUNCTION IF EXISTS public.handle_updated_at() CASCADE;" in teardown_sql
 
 

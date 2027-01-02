@@ -7,17 +7,17 @@ Practical day-to-day operational procedures for running **Job Hunter** in produc
 | Layer | Service | Role |
 |---|---|---|
 | **Web & API** | Vercel Hobby | Flask WSGI (`api/index.py`), static UI, built-in Web Analytics & Speed Insights |
-| **Database & Auth** | Supabase Free (`ap-south-1`) | PostgreSQL (`9` RLS tables) + Auth |
+| **Database & Auth** | Supabase Free (`ap-south-1`) | PostgreSQL (`10` RLS tables + `plan_tier` guard trigger) + Auth |
 | **Rate Limiting** | Upstash Redis | Distributed limiter state (automatic `memory://` fallback if unset/offline) |
-| **Daily Crawler** | GitHub Actions (`daily.yml`) | Runs daily at `09:55 UTC` (`03:25 PM IST`), keeps Supabase awake, dispatches briefings |
-| **Email Delivery** | Gmail SMTP (`auto` failover) | Sends via `SMTP_USER` with RFC 8058 unsubscribe headers; supports Resend/Brevo |
+| **Daily Crawler** | GitHub Actions (`daily.yml`) | Runs daily at `09:55 UTC` (`03:25 PM IST`), keeps Supabase awake, dispatches briefings (`--send`) |
+| **Email Delivery** | `auto` failover (`Resend → Brevo → SMTP`) | 15-min `403` domain circuit-breaker; Gmail SMTP delivers until Resend domain is verified |
 | **LLMs** | Gemini (primary) + Groq (backup) | Bounded batch screening & top-match kit drafting; offline keyword fallback |
 | **Security Scans** | GitHub CodeQL + Dependabot | Python + JS SAST (`codeql.yml`) and `uv.lock` dependency tracking |
 
 ## 2. Health Checks
 
 - **Shallow check:** `GET /api/health` → expects HTTP `200`, `"status": "healthy"`.
-- **Deep DB check:** `GET /api/health?deep=1` → verifies `"database_status": "connected"`, `"rate_limit_backend": "redis"`, `"analytics": "vercel"`, `"version": "3.0.0"`.
+- **Deep DB check:** `GET /api/health?deep=1` → verifies `"database_status": "connected"`, `"rate_limit_backend": "redis"`, `"analytics": "vercel"`, `"version": "3.1.0"`.
 - **Admin summary:** Sign in as an email listed in `ADMIN_EMAILS` and click the **Admin** pill in the footer (calls `GET /api/admin/overview`).
 
 ## 3. Dual-Admin Operations

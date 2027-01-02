@@ -210,7 +210,8 @@ def test_runs_idempotency_and_qstash_signature(monkeypatch: pytest.MonkeyPatch):
         assert rq["queue_backend"] == "qstash"
     with patch("jobhunt.runs.requests.post", return_value=MagicMock(status_code=500, text="err")):
         rq_fb, _ = runs.create_run("carol@example.com", idempotency_key="qs-2")
-        assert rq_fb["queue_backend"] == "local"
+        assert rq_fb["queue_backend"] == "qstash"
+        assert rq_fb["status"] == "dispatch_failed"
 
     monkeypatch.delenv("QSTASH_TOKEN", raising=False)
     monkeypatch.setenv("GH_DISPATCH_TOKEN", "gh_tok")
@@ -341,6 +342,9 @@ def test_legal_pages_health_and_preview(v2_client):
 
 
 def test_account_email_runs_feedback_billing_and_docx_routes(v2_client, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("RUN_QUEUE_BACKEND", "local")
+    for k in ("GH_TOKEN", "GITHUB_TOKEN", "GH_DISPATCH_TOKEN", "GITHUB_DISPATCH_TOKEN"):
+        monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("EMAIL_TOKEN_SECRET", "route-test-secret")
     monkeypatch.setenv("EMAIL_WEBHOOK_SECRET", "email-wh-secret")
     monkeypatch.setenv("QSTASH_CURRENT_SIGNING_KEY", "qs-wh-secret")
@@ -414,20 +418,34 @@ def test_account_email_runs_feedback_billing_and_docx_routes(v2_client, monkeypa
     assert b_stat["billing_enabled"] is False
     assert v2_client.post("/api/billing/checkout", json={"plan": "pro"}).status_code == 503
     monkeypatch.setenv("BILLING_ENABLED", "true")
-    assert v2_client.post("/api/billing/checkout", json={"plan": "pro"}).status_code == 200
+    monkeypatch.delenv("RAZORPAY_KEY_ID", raising=False)
+    monkeypatch.delenv("RAZORPAY_KEY_SECRET", raising=False)
+    monkeypatch.delenv("STRIPE_SECRET_KEY", raising=False)
+    assert v2_client.post("/api/billing/checkout", json={"plan": "pro"}).status_code == 503
 
-    raw_rp = b'{"event":"payment.captured"}'
+    from jobhunt.memory import SupabaseMemory
+
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "anon")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "svc")
+    raw_rp = b'{"event":"payment.captured","payload":{"payment":{"entity":{"id":"pay_1","amount":19900,"currency":"INR","notes":{"email":"u@test.com","plan":"pro"}}}}}'
     assert v2_client.post("/api/webhooks/razorpay", data=raw_rp, content_type="application/json").status_code == 401
     rp_sig = hmac.new(b"rp-wh-secret", raw_rp, hashlib.sha256).hexdigest()
-    assert (
-        v2_client.post(
-            "/api/webhooks/razorpay",
-            data=raw_rp,
-            content_type="application/json",
-            headers={"X-Razorpay-Signature": rp_sig},
-        ).status_code
-        == 200
-    )
+    with (
+        patch.object(SupabaseMemory, "record_billing_webhook_event", return_value="recorded"),
+        patch.object(SupabaseMemory, "get_user_subscription", return_value={"plan": "free", "status": "active", "external_id": ""}),
+        patch.object(SupabaseMemory, "upsert_user_subscription", return_value=True),
+        patch.object(SupabaseMemory, "record_audit_event", return_value=True),
+    ):
+        assert (
+            v2_client.post(
+                "/api/webhooks/razorpay",
+                data=raw_rp,
+                content_type="application/json",
+                headers={"X-Razorpay-Signature": rp_sig},
+            ).status_code
+            == 200
+        )
 
     raw_st = b'{"type":"invoice.paid"}'
     assert v2_client.post("/api/webhooks/stripe", data=raw_st, content_type="application/json").status_code == 401
@@ -449,7 +467,8 @@ def test_account_email_runs_feedback_billing_and_docx_routes(v2_client, monkeypa
     assert "job-hunter-export.json" in exp.headers.get("Content-Disposition", "")
 
     assert v2_client.delete("/api/account", json={"confirm": "NO"}).status_code == 400
-    assert v2_client.delete("/api/account", json={"confirm": "DELETE"}).status_code == 200
+    with patch.object(SupabaseMemory, "delete_user_data", return_value=True):
+        assert v2_client.delete("/api/account", json={"confirm": "DELETE"}).status_code == 200
 
     # DOCX upload endpoint
     xml = (

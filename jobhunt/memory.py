@@ -866,9 +866,8 @@ class SupabaseMemory:
             "application_stage": clean_stage,
             "applied": applied,
             "updated_at": datetime.now(timezone.utc).isoformat(),
+            "applied_on": applied_on if applied else None,
         }
-        if applied:
-            payload["applied_on"] = applied_on
 
         try:
             endpoint = f"{self.url}/rest/v1/user_tracked_jobs"
@@ -969,6 +968,10 @@ class SupabaseMemory:
             "status": run_data.get("status", "completed"),
             "logs": run_data.get("logs", ""),
         }
+        if run_data.get("run_id"):
+            payload["run_id"] = str(run_data["run_id"])[:128]
+        if run_data.get("queue_backend"):
+            payload["queue_backend"] = str(run_data["queue_backend"])[:64]
 
         try:
             endpoint = f"{self.url}/rest/v1/user_pipeline_runs"
@@ -1033,13 +1036,28 @@ class SupabaseMemory:
     # 4. Product v2 Persistence (Account Lifecycle, Feedback, Catalog, Billing)
     # --------------------------------------------------------------------------
     def delete_user_data(self, email: str, token: Optional[str] = None) -> bool:
-        """Delete user profile (cascades child records), suppressions, and Auth record when service key is configured."""
+        """Delete user profile (cascades child records), cancel active Razorpay/Stripe sub, suppressions, and Auth record."""
         if not self.is_configured or not email:
             return False
         clean_email = email.lower().strip()
-        invalidate_user_cache(clean_email)
         auth_uid: Optional[str] = None
         try:
+            # 0. Best-effort cancellation of any active recurring Razorpay/Stripe subscription before wiping DB row.
+            if self.service_key:
+                try:
+                    sub = self.get_user_subscription(clean_email)
+                    ext_id = str(sub.get("external_id") or "").strip()
+                    prov = str(sub.get("provider") or "").lower()
+                    if str(sub.get("status") or "").lower() in ("active", "trialing") and ext_id:
+                        from . import billing
+
+                        if prov == "razorpay" and ext_id.startswith("sub_"):
+                            billing.cancel_razorpay_subscription(ext_id, cancel_at_cycle_end=False)
+                        elif prov == "stripe" and (ext_id.startswith("sub_") or ext_id.startswith("cus_")):
+                            billing.cancel_stripe_subscription(ext_id)
+                except Exception as _exc:
+                    logger.debug("Best-effort subscription cancel on delete failed: %s", _exc)
+
             # 1. Look up auth_user_id before deleting user_profiles so we can revoke Supabase Auth access too.
             if self.service_key:
                 try:
@@ -1097,6 +1115,7 @@ class SupabaseMemory:
             # 5. Record anonymized audit event (SHA-256 hash only — no raw deleted email retained).
             email_hash = hashlib.sha256(clean_email.encode("utf-8")).hexdigest()[:24]
             self.record_audit_event("account_deleted", user_email=f"sha256:{email_hash}", metadata={"source": "api"})
+            invalidate_user_cache(clean_email)
             return True
         except Exception:
             return False
@@ -1314,10 +1333,23 @@ class SupabaseMemory:
         if not self.is_configured or not self.service_key or not email:
             return False
         clean_email = email.lower().strip()
-        invalidate_user_cache(clean_email)
         try:
             headers = self._headers(use_service_key=True)
             headers["Prefer"] = "resolution=merge-duplicates,return=minimal"
+            auth_uid: Optional[str] = None
+            try:
+                lookup = _get_session().get(
+                    f"{self.url}/rest/v1/user_profiles",
+                    headers=self._headers(use_service_key=True),
+                    params={"email": f"eq.{clean_email}", "select": "auth_user_id", "limit": "1"},
+                    timeout=self.timeout,
+                )
+                if lookup.status_code == 200 and isinstance(lookup.json(), list) and lookup.json():
+                    raw_uid = lookup.json()[0].get("auth_user_id")
+                    auth_uid = str(raw_uid).strip() if raw_uid else None
+            except Exception as _exc:
+                logger.debug("auth_user_id lookup skipped: %s", _exc)
+
             payload: Dict[str, Any] = {
                 "user_email": clean_email,
                 "plan": plan,
@@ -1327,6 +1359,8 @@ class SupabaseMemory:
                 "current_period_end": current_period_end,
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }
+            if auth_uid:
+                payload["auth_user_id"] = auth_uid
             resp = _get_session().post(
                 f"{self.url}/rest/v1/user_subscriptions",
                 headers=headers,
@@ -1334,16 +1368,93 @@ class SupabaseMemory:
                 json=payload,
                 timeout=self.timeout,
             )
-            _get_session().patch(
+            if resp.status_code not in (200, 201, 204):
+                return False
+            patch_resp = _get_session().patch(
                 f"{self.url}/rest/v1/user_profiles",
                 headers=self._headers(use_service_key=True),
                 params={"email": f"eq.{clean_email}"},
                 json={"plan_tier": plan},
                 timeout=self.timeout,
             )
-            return resp.status_code in (200, 201, 204)
+            invalidate_user_cache(clean_email)
+            return patch_resp.status_code in (200, 201, 204)
         except Exception:
             return False
+
+    def list_billing_history(self, email: str, limit: int = 25) -> List[Dict[str, Any]]:
+        """Return sanitized billing audit events for a single user (service role)."""
+        if not self.is_configured or not self.service_key or not email:
+            return []
+        clean_email = email.lower().strip()
+        try:
+            resp = _get_session().get(
+                f"{self.url}/rest/v1/audit_events",
+                headers=self._headers(use_service_key=True),
+                params={
+                    "user_email": f"eq.{clean_email}",
+                    "event_type": "in.(razorpay_verified,razorpay_webhook,stripe_webhook,subscription_cancelled)",
+                    "select": "event_type,metadata_json,created_at",
+                    "order": "created_at.desc",
+                    "limit": str(max(1, min(limit, 100))),
+                },
+                timeout=self.timeout,
+            )
+            if resp.status_code == 200 and isinstance(resp.json(), list):
+                return list(resp.json())
+            return []
+        except Exception:
+            return []
+
+    def get_usage_ledger(self, email: str, period_key: str, metric: str) -> int:
+        """Read integer usage counter from public.usage_ledger."""
+        if not self.is_configured or not self.service_key or not email:
+            return 0
+        try:
+            resp = _get_session().get(
+                f"{self.url}/rest/v1/usage_ledger",
+                headers=self._headers(use_service_key=True),
+                params={
+                    "user_email": f"eq.{email.lower().strip()}",
+                    "period_ym": f"eq.{period_key[:32]}",
+                    "metric": f"eq.{metric[:64]}",
+                    "select": "count",
+                    "limit": "1",
+                },
+                timeout=self.timeout,
+            )
+            if resp.status_code == 200 and isinstance(resp.json(), list) and resp.json():
+                return int(resp.json()[0].get("count") or 0)
+            return 0
+        except Exception:
+            return 0
+
+    def increment_usage_ledger(self, email: str, period_key: str, metric: str, delta: int = 1) -> int:
+        """Increment a usage counter in public.usage_ledger and return new total."""
+        if not self.is_configured or not self.service_key or not email or delta <= 0:
+            return 0
+        clean_email = email.lower().strip()
+        current = self.get_usage_ledger(clean_email, period_key, metric)
+        new_total = current + int(delta)
+        try:
+            headers = self._headers(use_service_key=True)
+            headers["Prefer"] = "resolution=merge-duplicates,return=minimal"
+            resp = _get_session().post(
+                f"{self.url}/rest/v1/usage_ledger",
+                headers=headers,
+                params={"on_conflict": "user_email,period_ym,metric"},
+                json={
+                    "user_email": clean_email,
+                    "period_ym": period_key[:32],
+                    "metric": metric[:64],
+                    "count": new_total,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                },
+                timeout=self.timeout,
+            )
+            return new_total if resp.status_code in (200, 201, 204) else current
+        except Exception:
+            return current
 
     def record_audit_event(
         self,
@@ -1502,6 +1613,7 @@ class SupabaseMemory:
         user_email: str,
         limit: int = 20,
         *,
+        since_iso: Optional[str] = None,
         token: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """List persisted /api/runs records for a user, newest first."""
@@ -1509,16 +1621,19 @@ class SupabaseMemory:
             return []
         try:
             use_svc = bool(self.service_key and not token)
+            params: Dict[str, str] = {
+                "user_email": f"eq.{user_email.lower().strip()}",
+                "run_id": "not.is.null",
+                "select": "run_id,user_email,status,queue_backend,idempotency_key,attempt_count,run_timestamp,completed_at,logs",
+                "order": "run_timestamp.desc",
+                "limit": str(max(1, min(limit, 100))),
+            }
+            if since_iso:
+                params["run_timestamp"] = f"gte.{since_iso}"
             resp = _get_session().get(
                 f"{self.url}/rest/v1/user_pipeline_runs",
                 headers=self._headers(token, use_service_key=use_svc),
-                params={
-                    "user_email": f"eq.{user_email.lower().strip()}",
-                    "run_id": "not.is.null",
-                    "select": "run_id,user_email,status,queue_backend,idempotency_key,attempt_count,run_timestamp,completed_at,logs",
-                    "order": "run_timestamp.desc",
-                    "limit": str(max(1, min(limit, 100))),
-                },
+                params=params,
                 timeout=self.timeout,
             )
             if resp.status_code != 200:
@@ -1568,6 +1683,27 @@ class SupabaseMemory:
         except Exception:
             return []
 
+    def has_billing_webhook_event(self, provider: str, event_id: str) -> bool:
+        """Return True if a billing webhook event_id has already been recorded."""
+        if not self.is_configured or not self.service_key or not provider or not event_id:
+            return False
+        try:
+            resp = _get_session().get(
+                f"{self.url}/rest/v1/billing_webhook_events",
+                headers=self._headers(use_service_key=True),
+                params={
+                    "provider": f"eq.{provider.lower().strip()}",
+                    "event_id": f"eq.{event_id.strip()[:160]}",
+                    "select": "id",
+                    "limit": "1",
+                },
+                timeout=self.timeout,
+            )
+            return resp.status_code == 200 and isinstance(resp.json(), list) and len(resp.json()) > 0
+        except Exception as exc:
+            logger.debug("has_billing_webhook_event failed: %s", exc)
+            return False
+
     def record_billing_webhook_event(
         self,
         provider: str,
@@ -1589,6 +1725,7 @@ class SupabaseMemory:
             resp = _get_session().post(
                 f"{self.url}/rest/v1/billing_webhook_events",
                 headers=headers,
+                params={"on_conflict": "provider,event_id"},
                 json={
                     "provider": provider.lower().strip(),
                     "event_id": event_id.strip()[:160],
@@ -1606,6 +1743,25 @@ class SupabaseMemory:
         except Exception as exc:
             logger.debug("record_billing_webhook_event failed: %s", exc)
             return "error"
+
+    def delete_billing_webhook_event(self, provider: str, event_id: str) -> bool:
+        """Remove a recorded billing webhook event row so upstream retries can re-process after DB failures."""
+        if not self.is_configured or not self.service_key or not provider or not event_id:
+            return False
+        try:
+            resp = _get_session().delete(
+                f"{self.url}/rest/v1/billing_webhook_events",
+                headers=self._headers(use_service_key=True),
+                params={
+                    "provider": f"eq.{provider.lower().strip()}",
+                    "event_id": f"eq.{event_id.strip()[:160]}",
+                },
+                timeout=self.timeout,
+            )
+            return resp.status_code in (200, 204)
+        except Exception as exc:
+            logger.debug("delete_billing_webhook_event failed: %s", exc)
+            return False
 
     def get_platform_stats(self) -> Dict[str, int]:
         """Return aggregate zero-PII table counts for admin overview (service role)."""
@@ -1680,6 +1836,24 @@ class SupabaseMemory:
                         metrics["plans"][plan] += 1
         except Exception as exc:
             logger.debug("Plan breakdown metric failed: %s", exc)
+        from . import billing
+
+        paid_pro = int(metrics["plans"].get("pro", 0))
+        paid_team = int(metrics["plans"].get("team", 0))
+        paid_total = paid_pro + paid_team
+        metrics["active_paid_users"] = paid_total
+        metrics["estimated_mrr_inr"] = (
+            paid_pro * int(billing.PLAN_LIMITS["pro"]["price_inr_monthly"])
+            + paid_team * int(billing.PLAN_LIMITS["team"]["price_inr_monthly"])
+        )
+        metrics["estimated_mrr_usd"] = (
+            paid_pro * int(billing.PLAN_LIMITS["pro"]["price_usd_monthly"])
+            + paid_team * int(billing.PLAN_LIMITS["team"]["price_usd_monthly"])
+        )
+        stats = self.get_platform_stats()
+        total_users = max(int(stats.get("user_profiles", 0)), 0)
+        metrics["conversion_rate_pct"] = round((paid_total / total_users) * 100.0, 2) if total_users > 0 else 0.0
+        metrics["suppressions_count"] = int(stats.get("email_suppressions", 0))
         return metrics
 
     # --------------------------------------------------------------------------

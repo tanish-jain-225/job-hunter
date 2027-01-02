@@ -561,10 +561,11 @@ def test_multi_batch_respects_user_seen_archive_from_profile(tmp_path, monkeypat
     assert screened_ids == ["gh:acme:new2"]
 
 
-def test_web_templates_sync_dynamic_package_version():
+def test_web_templates_sync_dynamic_package_version(monkeypatch):
     """Rendered landing and dashboard views must dynamically match jobhunt.__version__."""
     from jobhunt import __version__, create_app
 
+    monkeypatch.setenv("GITHUB_REPOSITORY", "acme/job-hunter")
     app = create_app()
     app.config["TESTING"] = True
     with app.test_client() as client:

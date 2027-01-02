@@ -56,15 +56,15 @@ Fork this repository and set these to claim complete branding, SEO/OG tags, CSP,
 
 | Capability | Free Service & Limit | Env Var(s) | Fallback If Unset |
 | --- | --- | --- | --- |
-| Transactional Email | [Resend](https://resend.com) (`100/day, 3,000/mo`) | `EMAIL_PROVIDER=auto`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_TOKEN_SECRET` (requires verified domain or `onboarding@resend.dev`; `@gmail.com` senders return HTTP 403) | Brevo → SMTP → console |
+| Transactional Email | [Resend](https://resend.com) (`100/day, 3,000/mo`) | `EMAIL_PROVIDER=auto`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_TOKEN_SECRET` (15-min `403` circuit-breaker promotes Resend automatically once a custom domain is verified) | Brevo → SMTP → console |
 | Email Overflow | [Brevo](https://www.brevo.com) (`300/day, ~9,000/mo`) | `BREVO_API_KEY` | Skipped |
 | Shared Rate Limit | [Upstash Redis](https://upstash.com) (`500k cmds/mo`) | `UPSTASH_REDIS_URL=rediss://...` | In-memory limiter |
-| Async Run Queue | [Upstash QStash](https://upstash.com/docs/qstash) (`1,000 msgs/day`) | `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY` (webhook updates status only; does not execute a crawl) | GitHub Actions / local |
+| Async Run Queue | [Upstash QStash](https://upstash.com/docs/qstash) (`1,000 msgs/day`) | `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY` (webhook verifies JWT and dispatches GitHub Actions when configured) | GitHub Actions / local |
 | Error Monitoring | Optional: [Sentry](https://sentry.io) (`5,000 errors/mo`) | `SENTRY_DSN` (+ `pip install sentry-sdk`) | Disabled (Vercel Analytics used by default) |
 | Web Analytics | **Built-in Vercel Analytics & Speed Insights** (`$0/mo`, zero keys) | Enable once in Vercel Project → Analytics | Same-origin on `VERCEL=1`; disabled locally |
-| Product Analytics (Experimental) | [PostHog](https://posthog.com) (`1M events/mo`) | `POSTHOG_API_KEY`, `POSTHOG_HOST=https://us.i.posthog.com` (helper only; zero runtime callers) | Disabled (no-op) |
+| Product Analytics | Optional: [PostHog](https://posthog.com) (`1M events/mo`) | `POSTHOG_API_KEY`, `POSTHOG_HOST=https://us.i.posthog.com` | Disabled (no-op) |
 | Structured Logs | Built-in stdlib | `LOG_FORMAT=json` | Standard text logs |
-| Optional Billing | Razorpay / Stripe (`$0/mo` fixed, tx fee only) | `BILLING_ENABLED=true` + keys & webhook secret (entitlements & webhooks wired; `/api/billing/checkout` is metadata-only) | Free open-source mode |
+| Monetization / Billing | Razorpay / Stripe (`$0/mo` fixed, tx fee only) | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (auto-activates when set; test/live auto-detected; optional `RAZORPAY_PLAN_PRO`/`TEAM`) | Free open-beta mode (`BILLING_ENABLED=auto`) |
 
 ---
 

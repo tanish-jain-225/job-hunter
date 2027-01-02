@@ -135,12 +135,22 @@ def extract_bearer_token() -> Optional[str]:
         if cookie_token and cookie_token.strip():
             return cookie_token.strip()
 
-    # 3. Check parsed request.cookies for Supabase session cookies (sb-*-auth-token)
+    # 3. Check parsed request.cookies for Supabase session cookies (sb-*-auth-token + chunked .0/.1)
+    chunked: dict[str, list[tuple[int, str]]] = {}
     for k, v in request.cookies.items():
         if k.startswith("sb-") and k.endswith("-auth-token"):
             parsed_token = _parse_supabase_cookie_val(v)
             if parsed_token:
                 return parsed_token
+        elif k.startswith("sb-") and "-auth-token." in k:
+            base, _, idx_str = k.rpartition(".")
+            if idx_str.isdigit():
+                chunked.setdefault(base, []).append((int(idx_str), v))
+    for parts in chunked.values():
+        joined = "".join(val for _, val in sorted(parts, key=lambda x: x[0]))
+        parsed_token = _parse_supabase_cookie_val(joined)
+        if parsed_token:
+            return parsed_token
 
     # 4. Fallback: Parse raw Cookie header directly in case HTTP server / RFC 6265 parser
     # dropped unencoded JSON cookie values (e.g. Werkzeug 3.1.9+ strict parser)
@@ -347,7 +357,8 @@ def require_auth(fn: Callable[..., Any]) -> Callable[..., Any]:
                 }
             ), 401
 
-        if request.method in {"POST", "PUT", "PATCH", "DELETE"} and not request.headers.get("Authorization"):
+        auth_hdr = request.headers.get("Authorization", "").strip()
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"} and not auth_hdr.lower().startswith("bearer "):
             origin = request.headers.get("Origin")
             referer = request.headers.get("Referer")
             request_origin = request.host_url.rstrip("/")

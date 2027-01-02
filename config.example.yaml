@@ -63,6 +63,9 @@ filters:
     - '\b(devops|devsecops)\b'
     - '\b(kernel|embedded|firmware|driver|packet|dataplane|data plane|dpdk)\b'
 
+  # Filter by job type strings (empty list accepts all types).
+  job_types: []
+
   # Substrings matched against "<location> <title>", case-insensitive.
   # Leave empty to accept every location.
   locations:

@@ -1,15 +1,24 @@
 # 🚀 Release Notes — Job Hunter
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v3.0.0"><img src="https://img.shields.io/badge/Release-v3.0.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v3.0.0"></a>
-  <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-732%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
-  <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-90%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v3.1.0"><img src="https://img.shields.io/badge/Release-v3.1.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v3.1.0"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-passing-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-90%25%2B-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
 </p>
 
-> **Current Release**: `v3.0.0` | **Release Date**: January 2, 2027
+> **Current Release**: `v3.1.0` | **Release Date**: January 2, 2027
 >
-> **Quick Links**: [GitHub Release v3.0.0](https://github.com/tanish-jain-225/job-hunter/releases/tag/v3.0.0) &bull; [Go-To-Market](docs/GO_TO_MARKET.md) &bull; [Buyer Handoff](docs/BUYER_HANDOFF.md) &bull; [Changelog](CHANGELOG.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+> **Quick Links**: [GitHub Release v3.1.0](https://github.com/tanish-jain-225/job-hunter/releases/tag/v3.1.0) &bull; [Go-To-Market](docs/GO_TO_MARKET.md) &bull; [Buyer Handoff](docs/BUYER_HANDOFF.md) &bull; [Changelog](CHANGELOG.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+
+---
+
+## [v3.1.0] - 2027-01-02
+
+### Auto-Activating Razorpay Monetization, Security Hardening & Responsive Launch Polish
+* **Billing & Database Security**: Closed Stripe Portal IDOR, Razorpay verify escalation/replay, Postgres `42P10` (`UNIQUE (run_id)`), and RLS `WITH CHECK`/privileged-column mutation holes (`migrations/007` & `008` applied live on Supabase with `0` table/policy lints). Added `BILLING_ENABLED=auto`, Test/Live prefix detection, `/api/billing/verify`, `/api/billing/cancel`, `/api/billing/history`, `usage_ledger` daily screening caps, and MRR/conversion Admin KPIs.
+* **Backend Core Hardening**: SSRF redirect-hop guards in `fetch_board()`, `escape_patterns=True` in `multi.py` (ReDoS fix), strict QStash JWT `iss` + `body` checks, Resend 15-min `403` domain circuit-breaker (safe failover without false `console` success), hardened JD delimiter stripping, XML-escaped `/sitemap.xml`, real SHA-256 `asset_hash()`, and `--send` on scheduled `multi` mode in `daily.yml`.
+* **UI/UX, Accessibility & SEO**: Fixed Digest 401 Shadow DOM collision & sign-out leak, Razorpay CSP (`cdn.razorpay.com`/`*.razorpay.com`), global HTTP `402` Upgrade modal, Cancel confirmation + checkout loading states, `sr-only` keyboard-accessible inputs, `aria-selected`/`aria-pressed`, mobile `.form-grid-2` & tap-target fixes, `1200×630` OG card, sized favicons, `/robots.txt`, `/sitemap.xml`, and `/site.webmanifest`.
 
 ---
 

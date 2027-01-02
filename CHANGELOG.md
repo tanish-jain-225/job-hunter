@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [3.1.0] — 2027-01-02
+
+### Auto-Activating Razorpay Monetization, Deep Security Audit & Responsive Polish
+- **Security & Database (`supabase/migrations/007_*.sql`, `008_*.sql`)**: Closed Stripe Billing Portal IDOR, Razorpay `/api/billing/verify` escalation & replay (both order & subscription server-side checks + atomic replay guard), Postgres `42P10` (`UNIQUE (run_id)` constraint), RLS email pre-claim / cross-user Auth deletion (`WITH CHECK` + trigger locking `plan_tier`, `auth_user_id`, `notification_email_verified`, `email_suppressed`), and revoked direct `DELETE` on `user_pipeline_runs` from `authenticated`.
+- **Hardened Billing & Limits (`jobhunt/billing.py`, `jobhunt/web/routes/billing.py`, `jobhunt/multi.py`, `jobhunt/memory.py`)**: `BILLING_ENABLED` defaults to `auto` (activates with full provider + webhook keys), auto-detects `rzp_test_*` vs `rzp_live_*`, preserves `sub_xxx` ID on `payment.captured`, adds Stripe `invoice.paid` metadata parsing + `cancel_stripe_subscription()`, cumulative daily `usage_ledger` caps, UTC-day `max_daily_runs`, effective plan expiry checks, `GET /api/billing/history`, `POST /api/billing/verify`, `POST /api/billing/cancel`, and MRR/conversion KPIs in Admin Overview.
+- **Backend Core Hardening (`fetch.py`, `multi.py`, `runs.py`, `email_providers.py`, `mailer.py`, `llm.py`, `views.py`, `web/__init__.py`)**: SSRF redirect-hop guard + pagination bounds + URL-encoded Workable tokens in `fetch_board()`; `escape_patterns=True` in `multi.py` (kills ReDoS); strict QStash JWT `iss` + `body` SHA-256 verification; Resend 15-min `403` domain circuit-breaker (fails over cleanly without false `console` success); case-insensitive repeated JD delimiter stripping; XML-escaped `/sitemap.xml` & CR/LF-safe `/robots.txt`; real SHA-256 `asset_hash()`; `parsed_from` `List-Unsubscribe` + stripped `<style>` in plain-text emails; `--send` on scheduled `multi` mode in `daily.yml`.
+- **Frontend UI/UX, Accessibility & SEO (`templates/`, `static/`)**: Fixed Digest 401 Shadow DOM collision & sign-out leak; added `cdn.razorpay.com`/`*.razorpay.com` to CSP; global HTTP `402` Upgrade modal; Cancel confirmation dialog + checkout loading state; `sr-only` keyboard-accessible job-type/location inputs; Tab focus traps & Escape handling; `jh:kit-opened` race fix; dynamic `aria-selected`/`aria-pressed`; `<main>` landmark & labeled notes textarea; mobile `.form-grid-2` height & tap-target fixes; `1200×630` `og-card.png`, sized favicons, `/robots.txt`, `/sitemap.xml`, `/site.webmanifest`.
+- **Showcase Docs & Sync**: Trimmed `README.md` (fixed `Workday → Pinpoint`), added `docs/README.md`, synced `LICENSE_AUDIT.md`, `API.md`, `BUYER_HANDOFF.md`, `GO_TO_MARKET.md`, `SALES_LISTING_PACKET.md`, `ZERO_COST_ENV_SETUP.md`, `OPERATIONS.md`, and `supabase/README.md`.
+
+---
+
 ## [3.0.0] — 2027-01-02
 
 ### Commercial SaaS Readiness (`$0/mo` Free Mode Preserved)

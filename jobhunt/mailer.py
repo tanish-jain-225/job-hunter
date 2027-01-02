@@ -74,21 +74,26 @@ def build_message(subject: str, html_body: str, to_addr: str, from_addr: str) ->
     msg["Auto-Submitted"] = "auto-generated"
     msg["Precedence"] = "bulk"
     msg["X-Auto-Response-Suppress"] = "All"
-    unsub_header = f"<mailto:{safe_from}?subject=Unsubscribe>"
-    if (os.environ.get("APP_BASE_URL") or "").strip():
-        try:
-            from .email_providers import build_unsubscribe_url
+    unsub_addr = parsed_from or safe_from
+    unsub_header = f"<mailto:{unsub_addr}?subject=Unsubscribe>"
+    try:
+        from . import branding as _branding
+        from .email_providers import build_unsubscribe_url
 
+        if _branding.get_app_base_url():
             https_unsub = build_unsubscribe_url(safe_to)
             if https_unsub:
-                unsub_header = f"<{https_unsub}>, <mailto:{safe_from}?subject=Unsubscribe>"
-        except Exception as _exc:
-            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
+                unsub_header = f"<{https_unsub}>, <mailto:{unsub_addr}?subject=Unsubscribe>"
+    except Exception as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
     msg["List-Unsubscribe"] = unsub_header
     msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 
-    # Provide clean plain-text fallback to maximize inbox deliverability and lower spam scoring
-    plain_text = re.sub(r"<[^>]+>", " ", html_body)
+    # Provide clean plain-text fallback (strip <style>/<script> blocks and decode HTML entities)
+    import html as _html
+
+    plain_text = re.sub(r"<(style|script)[^>]*>.*?</\1>", " ", html_body, flags=re.IGNORECASE | re.DOTALL)
+    plain_text = _html.unescape(re.sub(r"<[^>]+>", " ", plain_text))
     plain_text = re.sub(r"\s+", " ", plain_text).strip()
     if not plain_text:
         plain_text = "Job Hunter Executive Digest. Please open in an HTML-capable email client."

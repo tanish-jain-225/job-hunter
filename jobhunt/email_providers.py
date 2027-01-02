@@ -27,6 +27,37 @@ from . import branding, mailer
 logger = logging.getLogger(__name__)
 
 _LOCAL_DEV_TOKEN_FALLBACK = "jobhunt-local-dev-token-secret"
+_RESEND_CIRCUIT_COOLDOWN_SECONDS = 900.0  # 15 minutes
+_resend_circuit_open_until: float = 0.0
+_resend_circuit_reason: str = ""
+
+
+def reset_email_circuit_breakers() -> None:
+    """Reset in-process provider circuit breakers (useful for tests & hot config reload)."""
+    global _resend_circuit_open_until, _resend_circuit_reason
+    _resend_circuit_open_until = 0.0
+    _resend_circuit_reason = ""
+
+
+def is_resend_circuit_open() -> bool:
+    """Return True when Resend recently returned a domain-verification 403 within cooldown."""
+    return time.monotonic() < _resend_circuit_open_until
+
+
+def _is_resend_domain_error(status_code: int, body: str) -> bool:
+    if status_code != 403:
+        return False
+    low = (body or "").lower()
+    return any(
+        marker in low
+        for marker in (
+            "not verified",
+            "verify a domain",
+            "only send testing emails",
+            "validation_error",
+            "domain",
+        )
+    )
 
 
 def _is_production() -> bool:
@@ -126,7 +157,7 @@ def resolve_email_provider() -> str:
     configured = (os.environ.get("EMAIL_PROVIDER") or "auto").strip().lower()
     if configured in ("resend", "brevo", "smtp", "console"):
         return configured
-    if (os.environ.get("RESEND_API_KEY") or "").strip():
+    if (os.environ.get("RESEND_API_KEY") or "").strip() and not is_resend_circuit_open():
         return "resend"
     if (os.environ.get("BREVO_API_KEY") or "").strip():
         return "brevo"
@@ -141,6 +172,7 @@ def _has_smtp_credentials() -> bool:
 
 
 def _send_via_resend(to_addr: str, subject: str, html_body: str, unsub_url: str | None) -> tuple[bool, str]:
+    global _resend_circuit_open_until, _resend_circuit_reason
     api_key = (os.environ.get("RESEND_API_KEY") or "").strip()
     app_name = branding.get_app_name()
     from_addr = _strip_crlf(os.environ.get("EMAIL_FROM") or f"{app_name} <onboarding@resend.dev>")
@@ -163,8 +195,18 @@ def _send_via_resend(to_addr: str, subject: str, html_body: str, unsub_url: str 
     except requests.RequestException as exc:
         return False, f"Resend request error: {exc}"
     if 200 <= resp.status_code < 300:
+        _resend_circuit_open_until = 0.0
+        _resend_circuit_reason = ""
         return True, "resend"
-    return False, f"Resend HTTP {resp.status_code}: {resp.text[:240]}"
+    detail = f"Resend HTTP {resp.status_code}: {resp.text[:240]}"
+    if _is_resend_domain_error(resp.status_code, resp.text):
+        _resend_circuit_open_until = time.monotonic() + _RESEND_CIRCUIT_COOLDOWN_SECONDS
+        _resend_circuit_reason = detail
+        logger.warning(
+            "Opening Resend circuit breaker for %ds (domain unverified); failing over to next provider.",
+            int(_RESEND_CIRCUIT_COOLDOWN_SECONDS),
+        )
+    return False, detail
 
 
 def _send_via_brevo(to_addr: str, subject: str, html_body: str, unsub_url: str | None) -> tuple[bool, str]:
@@ -237,11 +279,15 @@ def send_email(
     # auto mode: full fallback chain resend -> brevo -> smtp -> console
     errors: list[str] = []
     if (os.environ.get("RESEND_API_KEY") or "").strip():
-        ok, detail = _send_via_resend(clean_to, clean_subject, html_body, unsub_url)
-        if ok:
-            return True, detail
-        logger.warning("Resend delivery failed (%s); trying next provider.", detail)
-        errors.append(detail)
+        if is_resend_circuit_open():
+            logger.debug("Resend circuit open (%s); skipping directly to next provider.", _resend_circuit_reason[:80])
+            errors.append(_resend_circuit_reason or "Resend circuit open (domain unverified)")
+        else:
+            ok, detail = _send_via_resend(clean_to, clean_subject, html_body, unsub_url)
+            if ok:
+                return True, detail
+            logger.warning("Resend delivery failed (%s); trying next provider.", detail)
+            errors.append(detail)
     if (os.environ.get("BREVO_API_KEY") or "").strip():
         ok, detail = _send_via_brevo(clean_to, clean_subject, html_body, unsub_url)
         if ok:

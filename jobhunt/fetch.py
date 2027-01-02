@@ -74,6 +74,33 @@ def clear_ats_cache() -> None:
         _GLOBAL_ATS_CACHE.clear()
 
 
+def _safe_get(sess: Any, url: str) -> Any:
+    """Perform an SSRF-safe GET following up to 3 validated redirect hops."""
+    from urllib.parse import urljoin
+
+    current = url
+    for _ in range(4):
+        if not is_safe_url(current):
+            raise ValueError(f"Blocked unsafe redirect destination: {current}")
+        resp = sess.get(current, headers=UA, timeout=TIMEOUT, allow_redirects=False)
+        if resp.status_code in (301, 302, 303, 307, 308):
+            loc = resp.headers.get("Location") or ""
+            if not loc:
+                return resp
+            current = urljoin(current, loc)
+            continue
+        return resp
+    raise ValueError("Too many redirects")
+
+
+def _safe_content_len(resp: Any) -> int:
+    raw_bytes = getattr(resp, "content", None)
+    if raw_bytes is None:
+        raw_text = getattr(resp, "text", "")
+        raw_bytes = raw_text.encode("utf-8") if isinstance(raw_text, str) else b""
+    return len(raw_bytes)
+
+
 def fetch_board(
     ats: str,
     slug: str,
@@ -114,18 +141,15 @@ def fetch_board(
     max_retries = 2
     for attempt in range(max_retries):
         try:
-            r = sess.get(target_url, headers=UA, timeout=TIMEOUT)
+            r = _safe_get(sess, target_url)
             if r.status_code == 200:
                 # Guard against oversized responses (e.g., broken or malicious ATS)
-                raw_bytes = getattr(r, "content", None)
-                if raw_bytes is None:
-                    raw_text = getattr(r, "text", "")
-                    raw_bytes = raw_text.encode("utf-8") if isinstance(raw_text, str) else b""
-                content_len = len(raw_bytes)
+                content_len = _safe_content_len(r)
                 if content_len > _MAX_RESPONSE_BYTES:
                     print(f"  ! {ats}/{slug} -> response too large ({content_len // 1024} KB), skipping")
                     return []
-                jobs = parser(slug, company or slug, r.json())
+                payload_json = r.json()
+                jobs = parser(slug, company or slug, payload_json)
 
                 # Automatic pagination support for high-volume enterprise boards (capped at 500 jobs max)
                 if ats_lower == "smartrecruiters" and len(jobs) == 100:
@@ -135,8 +159,8 @@ def fetch_board(
                             next_url = f"https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=100&offset={offset}"
                             if not is_safe_url(next_url):
                                 break
-                            r_next = sess.get(next_url, headers=UA, timeout=TIMEOUT)
-                            if r_next.status_code == 200:
+                            r_next = _safe_get(sess, next_url)
+                            if r_next.status_code == 200 and _safe_content_len(r_next) <= _MAX_RESPONSE_BYTES:
                                 more_jobs = parser(slug, company or slug, r_next.json())
                                 if not more_jobs:
                                     break
@@ -146,27 +170,31 @@ def fetch_board(
                                 offset += 100
                             else:
                                 break
-                        except Exception:
+                        except Exception as _exc:
+                            logger.debug("SmartRecruiters pagination stopped for %s: %s", slug, _exc)
                             break
 
-                elif ats_lower == "workable" and isinstance(r.json(), dict) and r.json().get("nextPage"):
-                    next_token = r.json().get("nextPage")
+                elif ats_lower == "workable" and isinstance(payload_json, dict) and payload_json.get("nextPage"):
+                    from urllib.parse import quote as _url_quote
+
+                    next_token = str(payload_json.get("nextPage") or "")
                     while next_token and len(jobs) < 500:
                         try:
-                            next_url = f"https://apply.workable.com/api/v1/widget/accounts/{slug}?token={next_token}"
+                            next_url = f"https://apply.workable.com/api/v1/widget/accounts/{slug}?token={_url_quote(next_token, safe='')}"
                             if not is_safe_url(next_url):
                                 break
-                            r_next = sess.get(next_url, headers=UA, timeout=TIMEOUT)
-                            if r_next.status_code == 200:
+                            r_next = _safe_get(sess, next_url)
+                            if r_next.status_code == 200 and _safe_content_len(r_next) <= _MAX_RESPONSE_BYTES:
                                 next_data = r_next.json()
                                 more_jobs = parser(slug, company or slug, next_data)
                                 if not more_jobs:
                                     break
                                 jobs.extend(more_jobs)
-                                next_token = next_data.get("nextPage") if isinstance(next_data, dict) else None
+                                next_token = str(next_data.get("nextPage") or "") if isinstance(next_data, dict) else ""
                             else:
                                 break
-                        except Exception:
+                        except Exception as _exc:
+                            logger.debug("Workable pagination stopped for %s: %s", slug, _exc)
                             break
 
                 # Thread-safe cache write

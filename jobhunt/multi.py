@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import nullcontext
+from datetime import datetime, timezone
 import copy
 import hashlib
 import json
@@ -45,7 +46,7 @@ _BATCH_PROFILE_COLUMNS = (
     "email,name,title,experience_years,experience_level,skills,"
     "target_keywords,exclude_keywords,preferred_locations,job_types,education,"
     "email_notifications_enabled,notification_email,notification_email_verified,email_suppressed,min_score_notification,"
-    "onboarding_completed,min_salary_lpa,preferred_sectors,profile_json,created_at"
+    "onboarding_completed,min_salary_lpa,preferred_sectors,profile_json,plan_tier,created_at"
 )
 
 
@@ -117,8 +118,8 @@ def _process_single_user(
         candidate_api_key = user_dict.get("GEMINI_API_KEY") or user_pjson.get("GEMINI_API_KEY")
         candidate_api_key = str(candidate_api_key).strip() if candidate_api_key else None
 
-        # Build dynamic per-user filters
-        user_filters = build_profile_filters(cfg.get("filters", {}), user, escape_patterns=False)
+        # Build dynamic per-user filters (always escape untrusted user patterns to prevent ReDoS)
+        user_filters = build_profile_filters(cfg.get("filters", {}), user, escape_patterns=True)
 
         # Stage A: Deterministic pre-filter + per-tenant Job isolation when multiple users share the pool
         filtered_refs = prefilter(raw_jobs, user_filters)
@@ -168,10 +169,28 @@ def _process_single_user(
 
             if billing.is_billing_enabled():
                 user_plan = str(user.get("plan_tier") or "free").strip().lower()
+                if memory and getattr(memory, "is_configured", False):
+                    try:
+                        sub = memory.get_user_subscription(user_email)
+                        user_plan = billing.effective_plan_from_subscription(sub)
+                    except Exception as _exc:
+                        logger.debug("Subscription lookup fell back to plan_tier: %s", _exc)
                 plan_cap = billing.get_plan_limits(user_plan).get("max_daily_screenings")
                 if isinstance(plan_cap, int) and plan_cap > 0:
-                    max_jobs_to_screen = plan_cap
-            if len(unseen_jobs) > max_jobs_to_screen:
+                    day_key = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                    used_today = (
+                        memory.get_usage_ledger(user_email, day_key, "daily_screenings")
+                        if memory and getattr(memory, "is_configured", False)
+                        else 0
+                    )
+                    remaining = max(0, plan_cap - used_today)
+                    max_jobs_to_screen = min(max_jobs_to_screen, remaining)
+                    if max_jobs_to_screen <= 0:
+                        print(
+                            f"  [plan-cap] {user_email} reached daily screening cap ({used_today}/{plan_cap}) on '{user_plan}' plan."
+                        )
+                        unseen_jobs = []
+            if unseen_jobs and len(unseen_jobs) > max_jobs_to_screen:
                 # Pass 1: Instant keyword pre-ranking across ALL unseen jobs (0.01s)
                 llm.keyword_screen(unseen_jobs, profile_dict)
                 unseen_jobs.sort(key=lambda j: j.score or 0.0, reverse=True)
@@ -179,6 +198,20 @@ def _process_single_user(
                     f"  [hybrid-rank] Pre-ranked {len(unseen_jobs)} unseen jobs via keyword engine -> selecting top {max_jobs_to_screen} high-relevance roles for LLM screening."
                 )
                 unseen_jobs = unseen_jobs[:max_jobs_to_screen]
+            if (
+                unseen_jobs
+                and scorer != "keyword"
+                and not mock
+                and not skip_shared_llm
+                and billing.is_billing_enabled()
+                and memory
+                and getattr(memory, "is_configured", False)
+            ):
+                try:
+                    day_key = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                    memory.increment_usage_ledger(user_email, day_key, "daily_screenings", delta=len(unseen_jobs))
+                except Exception as _exc:
+                    logger.debug("Usage ledger increment skipped: %s", _exc)
 
             # Pass 2: LLM Frontier Screening with shared-pool circuit breaker
             if scorer == "keyword" or mock:

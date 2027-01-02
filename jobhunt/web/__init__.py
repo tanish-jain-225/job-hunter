@@ -56,21 +56,25 @@ def add_cache_headers(response):
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
 
     # Content-Security-Policy: restricts resource origins to prevent XSS/injection attacks
+    # while permitting Supabase Auth JS, Google Fonts, and lazy-loaded Razorpay Checkout.
     base_url = get_app_base_url()
-    img_src = f"'self' data: blob: {base_url}" if base_url else "'self' data: blob:"
+    img_src = f"'self' data: blob: https://*.razorpay.com {base_url}" if base_url else "'self' data: blob: https://*.razorpay.com"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
-        "script-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://cdn.supabase.co; "
+        "script-src 'self' https://cdn.jsdelivr.net https://checkout.razorpay.com https://cdn.razorpay.com; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; "
         "font-src 'self' https://fonts.gstatic.com; "
         f"img-src {img_src}; "
+        "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; "
         "connect-src 'self' https://*.supabase.co https://api.github.com https://api.groq.com "
-        "https://generativelanguage.googleapis.com https://api.pwnedpasswords.com; "
+        "https://generativelanguage.googleapis.com https://api.pwnedpasswords.com "
+        "https://api.razorpay.com https://lumberjack.razorpay.com; "
+        "object-src 'none'; "
         "frame-ancestors 'none';"
     )
 
     # Permissions-Policy: disable browser features not needed by this app
-    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+    response.headers["Permissions-Policy"] = 'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.razorpay.com")'
 
     # API cache-busting: ensure JSON responses are always fresh
     if request.path.startswith("/api/") and not request.path.endswith(".py"):
@@ -157,14 +161,25 @@ def create_app(
     except ImportError:
         logger.debug("flask-limiter not installed — rate limiting disabled. Install with: pip install flask-limiter")
 
-    # Dynamic asset versioning helper for zero-stale client caching
+    # Dynamic content-hashed asset versioning (SHA-256 prefix, cached by mtime_ns + size)
+    _hash_cache: dict[tuple[str, int, int], str] = {}
+
     @app.context_processor
     def inject_asset_hash():
         def asset_hash(filename: str) -> str:
             try:
                 filepath = Path(app.static_folder or "") / filename
                 if filepath.is_file():
-                    return str(int(filepath.stat().st_mtime))
+                    st = filepath.stat()
+                    cache_key = (filename, st.st_mtime_ns, st.st_size)
+                    cached = _hash_cache.get(cache_key)
+                    if cached:
+                        return cached
+                    import hashlib as _hashlib
+
+                    digest = _hashlib.sha256(filepath.read_bytes()).hexdigest()[:12]
+                    _hash_cache[cache_key] = digest
+                    return digest
             except Exception as _exc:
                 logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
             return "103"

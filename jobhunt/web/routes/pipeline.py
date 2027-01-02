@@ -245,7 +245,7 @@ def api_sync():
                                 runs_data = cached_runs
                             else:
                                 gh_url = (
-                                    f"https://api.github.com/repos/{repo_name}/actions/workflows/daily.yml/runs?per_page=10"
+                                    f"https://api.github.com/repos/{repo_name}/actions/workflows/daily.yml/runs?per_page=50"
                                 )
                                 gh_headers = {
                                     "Authorization": f"Bearer {gh_token}",
@@ -619,16 +619,18 @@ def api_run():
         ), 400
 
     if email:
+        from datetime import datetime, timezone
         from ... import billing, runs as run_mod
 
         if billing.is_billing_enabled():
             sub = memory.get_user_subscription(email, token=token) if memory.is_configured else {}
-            plan = str((sub or {}).get("plan") or "free")
-            recent_runs = len(run_mod.list_runs(email, limit=100))
-            allowed, reason = billing.check_entitlement(plan, "max_daily_runs", recent_runs)
+            plan = billing.effective_plan_from_subscription(sub)
+            today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT00:00:00+00:00")
+            today_runs = len(run_mod.list_runs(email, limit=100, since_iso=today_iso))
+            allowed, reason = billing.check_entitlement(plan, "max_daily_runs", today_runs)
             if not allowed:
                 set_user_pipeline_state(email, running=False, step="idle", exit_code=0, message=reason)
-                return jsonify({"status": "error", "message": reason}), 402
+                return jsonify({"status": "error", "code": "PLAN_LIMIT_REACHED", "message": reason}), 402
 
     target_email = email or ""
     if user_profile:
@@ -734,12 +736,15 @@ def api_run():
                     dispatched_at=dispatched_time,
                 )
                 from datetime import datetime, timezone
+                import uuid as _uuid
 
                 memory.record_pipeline_run(
                     email,
                     {
+                        "run_id": f"gh_{_uuid.uuid4().hex[:12]}",
                         "timestamp": datetime.now(timezone.utc).isoformat(),
                         "status": "running",
+                        "queue_backend": "github_actions",
                         "logs": "Cloud Radar queued in GitHub Actions.",
                     },
                     token=token,
@@ -769,6 +774,7 @@ def api_run():
 
     # If on Vercel without GH_TOKEN and not in mock mode, guide user to GitHub Actions
     if is_vercel and not gh_token and not use_mock:
+        set_user_pipeline_state(email, running=False, step="idle", exit_code=0, message="GitHub dispatch token not configured.")
         gh_actions_url = (
             f"https://github.com/{repo_name}/actions/workflows/daily.yml" if repo_name else "https://github.com"
         )

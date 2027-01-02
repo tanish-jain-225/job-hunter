@@ -79,7 +79,9 @@ def api_health():
                     headers={"apikey": supabase_cfg.get("supabase_anon_key") or ""},
                     timeout=1.5,
                 )
-                if resp.status_code not in (200, 401, 403, 404):
+                if resp.status_code in (401, 403):
+                    db_status = "auth_error"
+                elif resp.status_code not in (200, 404):
                     db_status = "unreachable"
             except Exception:
                 db_status = "unreachable"
@@ -114,13 +116,69 @@ def api_health():
             "email_provider": email_providers.resolve_email_provider(),
             "queue_backend": runs.resolve_queue_backend(),
             "billing_enabled": billing.is_billing_enabled(),
+            "billing_provider": billing.active_billing_provider() if billing.is_billing_enabled() else "none",
+            "billing_mode": billing.billing_mode() if billing.is_billing_enabled() else "",
             "rate_limit_backend": current_app.config.get("RATELIMIT_STORAGE_BACKEND", "memory"),
             "analytics": "vercel" if is_vercel else "none",
-            "llm_default_model": (os.environ.get("SCREEN_MODEL") or "gemini-3.5-flash").strip(),
+            "llm_default_model": (os.environ.get("SCREEN_MODEL") or os.environ.get("LLM_MODEL") or "gemini-3.5-flash").strip(),
             "timestamp": time.time(),
             "utc_time": time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime()),
         }
     ), 503 if production_misconfigured else 200
+
+
+@views_bp.route("/robots.txt")
+def serve_robots():
+    """Serve SEO robots.txt pointing to sitemap."""
+    from ... import branding
+
+    base = (branding.get_app_base_url() or request.host_url.rstrip("/")).replace("\r", "").replace("\n", "").strip()
+    body = f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {base}/sitemap.xml\n"
+    resp = make_response(body)
+    resp.headers["Content-Type"] = "text/plain; charset=utf-8"
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+@views_bp.route("/sitemap.xml")
+def serve_sitemap():
+    """Serve minimal public XML sitemap with escaped URLs."""
+    from xml.sax.saxutils import escape as _xml_escape
+    from ... import branding
+
+    base = (branding.get_app_base_url() or request.host_url.rstrip("/")).replace("\r", "").replace("\n", "").strip().rstrip("/")
+    urls = [f"{base}/", f"{base}/privacy", f"{base}/terms", f"{base}/data-deletion"]
+    entries = "".join(f"<url><loc>{_xml_escape(u)}</loc></url>" for u in urls)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{entries}</urlset>'
+    resp = make_response(xml)
+    resp.headers["Content-Type"] = "application/xml; charset=utf-8"
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+@views_bp.route("/site.webmanifest")
+def serve_webmanifest():
+    """Serve lightweight PWA web manifest."""
+    from ... import branding
+
+    app_name = branding.get_app_name()
+    resp = jsonify(
+        {
+            "name": app_name,
+            "short_name": app_name,
+            "start_url": "/",
+            "display": "standalone",
+            "background_color": "#ffffff",
+            "theme_color": "#0d9488",
+            "icons": [
+                {"src": "/static/favicon-192.png", "sizes": "192x192", "type": "image/png"},
+                {"src": "/logo.png", "sizes": "512x512", "type": "image/png"},
+            ],
+        }
+    )
+    resp.headers["Content-Type"] = "application/manifest+json"
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
 
 
 @views_bp.route("/logo.png")

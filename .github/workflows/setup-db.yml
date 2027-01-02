@@ -6,6 +6,7 @@ on:
     branches: [ main ]
     paths:
       - 'supabase/schema.sql'
+      - 'supabase/migrations/*.sql'
 
 permissions:
   contents: read
@@ -14,6 +15,7 @@ jobs:
   apply-schema:
     name: Apply Idempotent Supabase Schema
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

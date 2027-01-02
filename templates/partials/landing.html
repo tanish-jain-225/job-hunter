@@ -1,4 +1,4 @@
-<section class="landing-view" id="landing-view">
+<main class="landing-view" id="landing-view">
   
   <!-- Hero Section with Integrated Sign In / Sign Up Card -->
   <div class="landing-hero-grid">
@@ -266,6 +266,13 @@
           <li>{{ plan.max_daily_runs }} cloud scans / day</li>
           <li>{% if plan.priority_queue %}Priority batch queue{% else %}Standard batch queue{% endif %}</li>
         </ul>
+        <div class="jh-pricing-cta">
+          {% if billing_enabled and key in ('pro', 'team') %}
+          <button type="button" class="btn {% if key == 'pro' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm jh-pricing-btn" data-jh-v2="upgrade-plan" data-plan="{{ key }}">Upgrade to {{ plan.name.split(' ')[0] }}</button>
+          {% else %}
+          <button type="button" class="btn {% if key == 'pro' and not billing_enabled %}btn-primary{% else %}btn-secondary{% endif %} btn-sm jh-pricing-btn" data-action="scroll-to-auth" data-auth-mode="signup">{% if key == 'free' %}Start Free{% elif billing_enabled %}Get Started{% else %}Try Free in Beta{% endif %}</button>
+          {% endif %}
+        </div>
       </div>
       {% endfor %}
     </div>
@@ -285,17 +292,21 @@
         <span>Autonomous AI Career Intelligence</span>
       </div>
       <div class="footer-links">
+        <a href="/privacy">Privacy Policy</a>
+        <span>·</span>
+        <a href="/terms">Terms</a>
+        <span>·</span>
+        <a href="/data-deletion">Data &amp; Deletion</a>
+        <span>·</span>
         {% if app_base_url %}<a href="{{ app_base_url }}" target="_blank" rel="noopener noreferrer">{{ app_host }}</a>
         <span>·</span>{% endif %}
-        {% if github_repo_url %}<a href="{{ github_repo_url }}" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        {% if github_repo_url %}<a href="{{ github_repo_url }}" target="_blank" rel="noopener noreferrer">GitHub</a>
         <span>·</span>
         <a href="{{ github_repo_url }}/releases/tag/v{{ app_version }}" target="_blank" rel="noopener noreferrer" style="font-weight:600; color:var(--primary, #0ea5e9);">Release v{{ app_version }}</a>
-        <span>·</span>{% else %}<span style="font-weight:600; color:var(--primary, #0ea5e9);">v{{ app_version }}</span>
+        <span>·</span>{% else %}<span style="font-weight:600; color:var(--primary, #0ea5e9);">Release v{{ app_version }}</span>
         <span>·</span>{% endif %}
-        <span>Open Source (MIT)</span>
-        <span>·</span>
-        <span>Supabase Auth Secured</span>
+        <span>MIT License</span>
       </div>
     </div>
   </footer>
-</section>
+</main>

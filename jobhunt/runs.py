@@ -31,18 +31,23 @@ _MAX_LOCAL_RUNS = 500
 
 def resolve_queue_backend() -> str:
     """Resolve active async run queue backend from environment."""
+    from . import branding
+
     configured = (os.environ.get("RUN_QUEUE_BACKEND") or "auto").strip().lower()
     if configured in ("qstash", "github_actions", "local"):
         return configured
     if (os.environ.get("QSTASH_TOKEN") or "").strip():
         return "qstash"
     if (
-        os.environ.get("GH_DISPATCH_TOKEN")
-        or os.environ.get("GITHUB_DISPATCH_TOKEN")
-        or os.environ.get("GH_TOKEN")
-        or os.environ.get("GITHUB_TOKEN")
-        or ""
-    ).strip():
+        (
+            os.environ.get("GH_DISPATCH_TOKEN")
+            or os.environ.get("GITHUB_DISPATCH_TOKEN")
+            or os.environ.get("GH_TOKEN")
+            or os.environ.get("GITHUB_TOKEN")
+            or ""
+        ).strip()
+        and branding.get_github_repo()
+    ):
         return "github_actions"
     return "local"
 
@@ -201,13 +206,13 @@ def create_run(
     if selected_backend == "qstash":
         ok, detail = _dispatch_qstash(record)
         if not ok:
-            logger.warning("QStash dispatch unavailable (%s); keeping run %s local", detail, run_id)
-            update_run(run_id, queue_backend="local", error=detail)
+            logger.warning("QStash dispatch unavailable (%s); marking run %s failed", detail, run_id)
+            update_run(run_id, status="dispatch_failed", queue_backend="qstash", error=detail)
     elif selected_backend == "github_actions":
         ok, detail = _dispatch_github_actions(record)
         if not ok:
-            logger.warning("GitHub Actions dispatch unavailable (%s); keeping run %s local", detail, run_id)
-            update_run(run_id, queue_backend="local", error=detail)
+            logger.warning("GitHub Actions dispatch unavailable (%s); marking run %s failed", detail, run_id)
+            update_run(run_id, status="dispatch_failed", queue_backend="github_actions", error=detail)
 
     final = get_run(run_id, user_email=owner) or record
     return final, True
@@ -228,22 +233,51 @@ def get_run(run_id: str, *, user_email: str | None = None) -> dict[str, Any] | N
     return None
 
 
-def list_runs(user_email: str, limit: int = 20) -> list[dict[str, Any]]:
+def _to_epoch(value: Any) -> float:
+    """Normalize float epoch or ISO-8601 string timestamp to UTC epoch seconds."""
+    if value is None:
+        return 0.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    raw = str(value).strip()
+    if not raw:
+        return 0.0
+    try:
+        return float(raw)
+    except ValueError as exc:
+        logger.debug("Timestamp %r not numeric float: %s", raw, exc)
+    try:
+        from datetime import datetime, timezone
+
+        if raw.endswith("Z"):
+            raw = raw[:-1] + "+00:00"
+        dt = datetime.fromisoformat(raw)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except ValueError:
+        return 0.0
+
+
+def list_runs(user_email: str, limit: int = 20, *, since_iso: str | None = None) -> list[dict[str, Any]]:
     """List recent runs for a user, newest first (merges local and persisted rows)."""
     owner = user_email.strip().lower()
     capped = max(1, min(limit, 100))
+    cutoff_epoch = _to_epoch(since_iso) if since_iso else None
     merged: dict[str, dict[str, Any]] = {}
     mem = _get_memory()
     if mem is not None:
-        for row in mem.list_run_records(owner, limit=capped):
+        for row in mem.list_run_records(owner, limit=capped, since_iso=since_iso):
             if row.get("run_id"):
                 merged[str(row["run_id"])] = row
     with _RUNS_LOCK:
         for rid, r in _LOCAL_RUNS.items():
             if r.get("user_email") == owner:
+                if cutoff_epoch is not None and _to_epoch(r.get("created_at")) < cutoff_epoch:
+                    continue
                 merged[rid] = dict(r)
     matches = list(merged.values())
-    matches.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+    matches.sort(key=lambda r: _to_epoch(r.get("created_at")), reverse=True)
     return matches[:capped]
 
 
@@ -295,19 +329,20 @@ def verify_qstash_signature(raw_body: bytes, signature: str, signing_key: str) -
                 options={"require": ["exp"], "verify_aud": False},
             )
             iss = str(claims.get("iss") or "")
-            if iss and iss.lower() != "upstash":
+            if iss.lower() != "upstash":
                 return False
             body_claim = str(claims.get("body") or "")
-            if body_claim:
-                body_hash = hashlib.sha256(raw_body).digest()
-                b64url_hash = base64.urlsafe_b64encode(body_hash).decode("ascii").rstrip("=")
-                b64std_hash = base64.b64encode(body_hash).decode("ascii")
-                clean_claim = body_claim.rstrip("=")
-                if not (
-                    hmac.compare_digest(clean_claim, b64url_hash)
-                    or hmac.compare_digest(body_claim, b64std_hash)
-                ):
-                    return False
+            if not body_claim:
+                return False
+            body_hash = hashlib.sha256(raw_body).digest()
+            b64url_hash = base64.urlsafe_b64encode(body_hash).decode("ascii").rstrip("=")
+            b64std_hash = base64.b64encode(body_hash).decode("ascii")
+            clean_claim = body_claim.rstrip("=")
+            if not (
+                hmac.compare_digest(clean_claim, b64url_hash)
+                or hmac.compare_digest(body_claim, b64std_hash)
+            ):
+                return False
             return True
         except Exception:
             return False

@@ -747,7 +747,12 @@ def screen(
         content_limit = max(0, jd_chars - tag_len) if jd_chars >= tag_len else jd_chars
         payload = []
         for j in batch:
-            clean_desc = j.description.replace("</untrusted_job_description>", "")
+            clean_desc = j.description or ""
+            for _ in range(3):
+                updated_desc = re.sub(r"</?\s*untrusted_job_description\s*>", "", clean_desc, flags=re.IGNORECASE)
+                if updated_desc == clean_desc:
+                    break
+                clean_desc = updated_desc
             payload.append(
                 {
                     "job_id": j.job_id,
@@ -1012,7 +1017,12 @@ def draft(
 
     for i, j in enumerate(jobs):
         try:
-            clean_desc = j.description.replace("</untrusted_job_description>", "")
+            clean_desc = j.description or ""
+            for _ in range(3):
+                updated_desc = re.sub(r"</?\s*untrusted_job_description\s*>", "", clean_desc, flags=re.IGNORECASE)
+                if updated_desc == clean_desc:
+                    break
+                clean_desc = updated_desc
             user_msg = (
                 f"CANDIDATE PROFILE:\n{profile_blob}\n\n"
                 f"JOB: {j.title} at {j.company} ({j.location or 'location not stated'})\n"

@@ -87,6 +87,7 @@ GITHUB_SECRET_KEYS: tuple[str, ...] = (
     "UPSTASH_REDIS_URL",
     "QSTASH_TOKEN",
     "QSTASH_CURRENT_SIGNING_KEY",
+    "GH_TOKEN",
     "GH_DISPATCH_TOKEN",
     "GITHUB_DAILY_WORKFLOW",
     "GITHUB_WORKFLOW_REF",
@@ -97,6 +98,10 @@ GITHUB_SECRET_KEYS: tuple[str, ...] = (
     "MAX_DAILY_SEND",
     "LOG_FORMAT",
     "BILLING_ENABLED",
+    "RAZORPAY_KEY_ID",
+    "RAZORPAY_KEY_SECRET",
+    "RAZORPAY_PLAN_PRO",
+    "RAZORPAY_PLAN_TEAM",
 )
 
 # Explicit allowlist of runtime keys intended for Vercel Environment Variables
@@ -148,6 +153,8 @@ VERCEL_ENV_KEYS: tuple[str, ...] = (
     "RAZORPAY_KEY_ID",
     "RAZORPAY_KEY_SECRET",
     "RAZORPAY_WEBHOOK_SECRET",
+    "RAZORPAY_PLAN_PRO",
+    "RAZORPAY_PLAN_TEAM",
     "STRIPE_SECRET_KEY",
     "STRIPE_PRICE_PRO",
     "STRIPE_PRICE_TEAM",
@@ -423,7 +430,7 @@ def sync_vercel_env(
             synced.append(key)
             continue
         proc = runner(
-            ["vercel", "env", "add", key, target, "--force", "--yes"],
+            ["vercel", "env", "add", key, target, "--force"],
             input=val,
             text=True,
             capture_output=True,

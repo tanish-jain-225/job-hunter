@@ -147,7 +147,12 @@ def test_billing_webhooks_allowlist_and_db_retry(monkeypatch: pytest.MonkeyPatch
     }
     raw_cancel = json.dumps(cancel_payload).encode("utf-8")
     sig_cancel = hmac.new(b"rp_sec", raw_cancel, hashlib.sha256).hexdigest()
-    with patch("jobhunt.memory.SupabaseMemory.upsert_user_subscription", return_value=False) as m_up:
+    with (
+        patch("jobhunt.memory.SupabaseMemory.record_billing_webhook_event", return_value="recorded"),
+        patch("jobhunt.memory.SupabaseMemory.delete_billing_webhook_event", return_value=True) as m_del,
+        patch("jobhunt.memory.SupabaseMemory.get_user_subscription", return_value={"plan": "pro", "status": "active", "external_id": "sub_1"}),
+        patch("jobhunt.memory.SupabaseMemory.upsert_user_subscription", return_value=False) as m_up,
+    ):
         resp2 = client.post(
             "/api/webhooks/razorpay",
             data=raw_cancel,
@@ -155,8 +160,14 @@ def test_billing_webhooks_allowlist_and_db_retry(monkeypatch: pytest.MonkeyPatch
             headers={"X-Razorpay-Signature": sig_cancel},
         )
         assert resp2.status_code == 500
+        assert m_del.called is True
         m_up.assert_called_once_with(
-            "u@test.com", plan="free", status="cancelled", provider="razorpay", external_id="sub_1"
+            "u@test.com",
+            plan="free",
+            status="cancelled",
+            provider="razorpay",
+            external_id="sub_1",
+            current_period_end=None,
         )
 
     # Stripe past_due update downgrades to free
@@ -168,6 +179,7 @@ def test_billing_webhooks_allowlist_and_db_retry(monkeypatch: pytest.MonkeyPatch
     ts = str(int(time.time()))
     st_sig = hmac.new(b"st_sec", f"{ts}.".encode("utf-8") + raw_st, hashlib.sha256).hexdigest()
     with (
+        patch("jobhunt.memory.SupabaseMemory.record_billing_webhook_event", return_value="recorded"),
         patch("jobhunt.memory.SupabaseMemory.upsert_user_subscription", return_value=True) as m_st,
         patch("jobhunt.memory.SupabaseMemory.record_audit_event"),
     ):
@@ -179,7 +191,7 @@ def test_billing_webhooks_allowlist_and_db_retry(monkeypatch: pytest.MonkeyPatch
         )
         assert resp3.status_code == 200 and resp3.get_json()["applied"] is True
         assert m_st.call_args.kwargs["plan"] == "free"
-        assert m_st.call_args.kwargs["status"] == "cancelled"
+        assert m_st.call_args.kwargs["status"] == "past_due"
 
 
 def test_delete_user_data_deletes_auth_suppressions_and_hashes_audit(monkeypatch: pytest.MonkeyPatch):

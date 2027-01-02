@@ -10,8 +10,9 @@ Job Hunter actively maintains and supports the latest stable releases:
 
 | Version | Supported          | Status |
 | ------- | ------------------ | ------ |
-| 3.0.0   | :white_check_mark: | Current Release (Commercial SaaS, Python 3.10–3.12) |
-| 2.5.0   | :white_check_mark: | Previous Release (Upgrade to 3.0.0) |
+| 3.1.0   | :white_check_mark: | Current Release (Full Monetization & Responsive Polish, Python 3.10–3.12) |
+| 3.0.0   | :white_check_mark: | Previous Release (Upgrade to 3.1.0) |
+| 2.5.0   | :white_check_mark: | Previous Release (Upgrade to 3.1.0) |
 | 2.4.1   | :white_check_mark: | Previous Release (Upgrade to 2.5.0) |
 | 2.4.0   | :white_check_mark: | Previous Release (Upgrade to 2.4.1) |
 | 2.3.0   | :white_check_mark: | Previous Release (Upgrade to 2.4.0) |
@@ -34,8 +35,8 @@ Job Hunter actively maintains and supports the latest stable releases:
 **Please do NOT open a public GitHub Issue for security vulnerabilities.**
 
 To report a vulnerability:
-1. **GitHub Security Advisory**: Open a private advisory report at [https://github.com/tanish-jain-225/job-hunter/security/advisories/new](https://github.com/tanish-jain-225/job-hunter/security/advisories/new)
-2. **Email**: Contact `tanishjain020205@gmail.com` with subject `[SECURITY] Job Hunter Vulnerability Report`.
+1. **GitHub Security Advisory (Preferred)**: Open a private advisory report at [https://github.com/tanish-jain-225/job-hunter/security/advisories/new](https://github.com/tanish-jain-225/job-hunter/security/advisories/new)
+2. **Self-Hosted Operator Contact**: Configure `SUPPORT_EMAIL` and `CONTACT_URL` in your deployment `.env` so security reports route directly to your team.
 
 Please include: affected component, reproduction steps, proof-of-concept, and suggested remediation (if available).
 
@@ -144,5 +145,5 @@ The Flask backend (`jobhunt/web/__init__.py`) enforces HTTP security headers on 
 - **[Deployment Guide](docs/DEPLOYMENT.md)** — Free-tier cloud production deployment on Vercel and Supabase.
 - **[REST API Reference](docs/API.md)** — Complete REST API reference.
 - **[Changelog](CHANGELOG.md)** — Release history and notable changes.
-- **[Release Notes](RELEASE_NOTES.md)** — Detailed v3.0.0 release notes.
+- **[Release Notes](RELEASE_NOTES.md)** — Detailed v3.1.0 release notes.
 - **[README.md](README.md)** — Project homepage.

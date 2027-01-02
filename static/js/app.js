@@ -596,6 +596,19 @@ async function authFetch(url, options = {}) {
       }
     }
 
+    // Surface global upgrade dialog on HTTP 402 plan limits
+    if (res.status === 402) {
+      res.clone().json().then(body => {
+        try {
+          document.dispatchEvent(new CustomEvent('jh:plan-limit', {
+            detail: { message: body?.message || 'Plan limit reached. Upgrade to continue.', plan: 'pro' }
+          }));
+        } catch (_e) {
+          // ignore CustomEvent errors
+        }
+      }).catch(() => {});
+    }
+
     return res;
   } catch (err) {
     throw err;
@@ -1139,8 +1152,14 @@ function switchTab(tab, fetchData = true) {
   if (digestContent) digestContent.style.display = tab === 'digest' ? 'block' : 'none';
   if (trackerContent) trackerContent.style.display = tab === 'tracker' ? 'block' : 'none';
 
-  if (digestBtn) digestBtn.classList.toggle('active', tab === 'digest');
-  if (trackerBtn) trackerBtn.classList.toggle('active', tab === 'tracker');
+  if (digestBtn) {
+    digestBtn.classList.toggle('active', tab === 'digest');
+    digestBtn.setAttribute('aria-selected', tab === 'digest' ? 'true' : 'false');
+  }
+  if (trackerBtn) {
+    trackerBtn.classList.toggle('active', tab === 'tracker');
+    trackerBtn.setAttribute('aria-selected', tab === 'tracker' ? 'true' : 'false');
+  }
 
   syncUrlState();
 
@@ -1158,13 +1177,21 @@ function switchTab(tab, fetchData = true) {
 
 // Filter Pills with State Persistence
 function setFilter(filter) {
-  appState.filter = filter;
+  const validFilters = ['all', 'shortlisted', 'applied', 'interviewing', 'offer', 'unapplied'];
+  const normalized = validFilters.includes(filter) ? filter : 'all';
+  appState.filter = normalized;
   appState.page = 1;
-  Storage.set(localStorage, STORAGE_KEYS.STATUS_FILTER, filter);
+  Storage.set(localStorage, STORAGE_KEYS.STATUS_FILTER, normalized);
 
-  document.querySelectorAll('.filter-pills .pill').forEach(el => el.classList.remove('active'));
-  const pill = document.getElementById('pill-' + filter);
-  if (pill) pill.classList.add('active');
+  document.querySelectorAll('.filter-pills .pill').forEach(el => {
+    el.classList.remove('active');
+    el.setAttribute('aria-pressed', 'false');
+  });
+  const pill = document.getElementById('pill-' + normalized);
+  if (pill) {
+    pill.classList.add('active');
+    pill.setAttribute('aria-pressed', 'true');
+  }
 
   syncUrlState();
   fetchAndRenderJobs(false);
@@ -1261,7 +1288,6 @@ function renderJobCardHtml(j, isNew = false) {
           ${isIndia ? '<span class="badge-india-pill">🇮🇳 India</span>' : ''}
           ${salaryBadge}
           ${j.notes ? `<span class="badge-notes-pill" title="Private notes: ${escapeHtml(j.notes)}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px; flex-shrink: 0;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Notes</span>` : ''}
-          <span class="job-sub-id">(${escapeHtml(j.job_id)})</span>
         </div>
         ${j.reason ? `<div class="job-reason">${escapeHtml(j.reason)}</div>` : ''}
       </div>
@@ -1359,7 +1385,7 @@ async function fetchAndRenderJobs(showLoadingIndicator = true) {
                 </div>
                 <div class="empty-state-title">Autonomous Cloud Radar in Progress (GitHub Actions)...</div>
                 <div class="empty-state-desc">
-                  Scanning 111 curated ATS company boards in the cloud and matching roles to your candidate profile with Gemini 3.5 Flash. Please wait (~1–2 minutes)!
+                  Scanning 111 curated ATS company boards in the cloud and matching roles to your candidate profile with your configured AI model. Please wait (~1–2 minutes)!
                 </div>
                 <div class="console" id="main-run-console" style="margin-top: 15px; width: 100%; text-align: left; max-height: 100px; overflow-y: auto; white-space: pre-wrap;">Autonomous cloud runner active... Dispatching worker nodes and querying company boards...</div>
               </div>
@@ -1651,11 +1677,6 @@ function openKitModal(jobId) {
   const bodyEl = document.getElementById('modal-body');
 
   if (titleEl) titleEl.innerText = j.title || 'Job Application Kit';
-  try {
-    document.dispatchEvent(new CustomEvent('jh:kit-opened', { detail: { jobId, url: j.url || '' } }));
-  } catch (_e) {
-    // ignore CustomEvent errors
-  }
   if (metaEl) metaEl.innerText = `${j.company} · ${j.location || 'Remote/Unspecified'}`;
 
   updateModalAppliedButton(j);
@@ -1763,12 +1784,12 @@ function openKitModal(jobId) {
   html += `
     <div class="kit-section" style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border);">
       <div class="kit-label" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span>Private Candidate Notes</span>
-        <button class="btn btn-secondary btn-sm" id="btn-save-notes-${escapeHtml(j.job_id)}" data-action="save-job-notes" data-job-id="${escapeHtml(j.job_id)}" style="font-size:11px; padding:3px 10px; cursor:pointer;">
+        <label for="modal-candidate-notes-${escapeHtml(j.job_id)}" style="cursor:pointer;">Private Candidate Notes</label>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-save-notes-${escapeHtml(j.job_id)}" data-action="save-job-notes" data-job-id="${escapeHtml(j.job_id)}" style="font-size:11px; padding:4px 10px; cursor:pointer;">
           Save Notes
         </button>
       </div>
-      <textarea id="modal-candidate-notes-${escapeHtml(j.job_id)}" class="form-control" rows="3" placeholder="Add interview dates, recruiter contacts, salary discussions, or personal notes..." style="width:100%; box-sizing:border-box; font-size:12.5px; line-height:1.5; resize:vertical; border-radius:6px; border:1px solid var(--border); padding:8px 10px; background:var(--bg-subtle, #f8fafc); color:var(--text-body); font-family:inherit;">${escapeHtml(notesVal)}</textarea>
+      <textarea id="modal-candidate-notes-${escapeHtml(j.job_id)}" class="form-control" rows="3" aria-label="Private Candidate Notes" placeholder="Add interview dates, recruiter contacts, salary discussions, or personal notes..." style="width:100%; box-sizing:border-box; font-size:12.5px; line-height:1.5; resize:vertical; border-radius:6px; border:1px solid var(--border); padding:8px 10px; background:var(--bg-subtle, #f8fafc); color:var(--text-body); font-family:inherit;">${escapeHtml(notesVal)}</textarea>
     </div>
   `;
 
@@ -1776,6 +1797,11 @@ function openKitModal(jobId) {
   html += `<div style="margin-top:16px; display:flex; justify-content:flex-end; width:100%;"><a href="${escapeHtml(modalApplyUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; flex-shrink: 0;"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg><span>Open Posting Page</span></a></div>`;
 
   if (bodyEl) bodyEl.innerHTML = html;
+  try {
+    document.dispatchEvent(new CustomEvent('jh:kit-opened', { detail: { jobId, url: j.url || '' } }));
+  } catch (_e) {
+    // ignore CustomEvent errors
+  }
   const modalEl = document.getElementById('kit-modal');
   if (modalEl) {
     modalEl.classList.add('active');
@@ -2752,6 +2778,12 @@ async function flushUserProfileData() {
   if (digestShadowRoot) {
     digestShadowRoot.innerHTML = '';
   }
+  const digestElReset = document.getElementById('digest-frame');
+  if (digestElReset) {
+    const oldFrame = digestElReset.querySelector('iframe.digest-sandbox-frame');
+    if (oldFrame) oldFrame.remove();
+    digestElReset.textContent = '';
+  }
 
   try {
     const res = await authFetch('/api/profile/reset', { method: 'POST' });
@@ -3588,10 +3620,8 @@ async function refreshDigest(force = false) {
         if (container.tagName === 'IFRAME') {
           container.srcdoc = unauthMarkup;
         } else {
-          if (!digestShadowRoot) {
-            digestShadowRoot = container.shadowRoot || container.attachShadow({ mode: 'open' });
-          }
-          digestShadowRoot.innerHTML = unauthMarkup;
+          // Render in light DOM so future iframe.digest-sandbox-frame stays visible (no Shadow DOM collision)
+          container.innerHTML = unauthMarkup;
         }
         return;
       }
@@ -3603,7 +3633,7 @@ async function refreshDigest(force = false) {
                .replace(/<td[^>]*>\s*Tracker:\s*<b>.*?<\/b>\s*total seen\s*<\/td>/gis, '')
                .replace(/Tracker:\s*<b>\d+<\/b>\s*total seen/gi, '');
     if (container.tagName === 'IFRAME') {
-      container.setAttribute('sandbox', '');
+      container.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
       container.srcdoc = html;
     } else {
       let frame = container.querySelector('iframe.digest-sandbox-frame');
@@ -3611,9 +3641,9 @@ async function refreshDigest(force = false) {
         container.textContent = '';
         frame = document.createElement('iframe');
         frame.className = 'digest-sandbox-frame';
-        frame.setAttribute('sandbox', '');
+        frame.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
         frame.setAttribute('title', 'Executive Career Digest Briefing');
-        frame.style.cssText = 'width:100%;min-height:680px;border:0;background:#fff;border-radius:10px;';
+        frame.style.cssText = 'width:100%;border:0;background:#fff;border-radius:10px;';
         container.appendChild(frame);
       }
       frame.srcdoc = html;
@@ -3790,8 +3820,9 @@ document.addEventListener('keydown', (e) => {
       closeKitModal();
     } else if (document.getElementById('profile-modal')?.classList.contains('active')) {
       closeProfileModal();
-    } else if (document.getElementById('jh-admin-modal')) {
-      document.getElementById('jh-admin-modal')?.remove();
+    } else if (document.getElementById('jh-delete-modal') || document.getElementById('jh-catalog-modal') || document.getElementById('jh-upgrade-modal') || document.getElementById('jh-admin-modal')) {
+      // Handled by modal-specific keydown listeners (prevents clearing tracker search)
+      return;
     } else {
       const searchInput = document.getElementById('tracker-search-input');
       if (searchInput && searchInput.value) {
@@ -4109,8 +4140,14 @@ function switchAuthTab(tab) {
   const formSignIn = document.getElementById('form-signin');
   const formSignUp = document.getElementById('form-signup');
 
-  if (tabSignIn) tabSignIn.classList.toggle('active', isSignIn);
-  if (tabSignUp) tabSignUp.classList.toggle('active', !isSignIn);
+  if (tabSignIn) {
+    tabSignIn.classList.toggle('active', isSignIn);
+    tabSignIn.setAttribute('aria-selected', isSignIn ? 'true' : 'false');
+  }
+  if (tabSignUp) {
+    tabSignUp.classList.toggle('active', !isSignIn);
+    tabSignUp.setAttribute('aria-selected', !isSignIn ? 'true' : 'false');
+  }
   if (formSignIn) formSignIn.style.display = isSignIn ? 'flex' : 'none';
   if (formSignUp) formSignUp.style.display = !isSignIn ? 'flex' : 'none';
   setAuthFeedback('');
@@ -4198,7 +4235,7 @@ async function handleSignInSubmit(e) {
       if (error.message.toLowerCase().includes('invalid login credentials')) {
         setAuthFeedback('Invalid email or password. If you haven\'t created an account yet, click "Create Account" above first.', 'error');
       } else if (error.message.toLowerCase().includes('email not confirmed')) {
-        setAuthFeedback('Email not confirmed yet. Please check your inbox for the Supabase verification email, or disable "Confirm email" in Supabase Settings.', 'error');
+        setAuthFeedback('Email not confirmed yet. Please check your inbox (and spam folder) for the confirmation link before signing in.', 'error');
       } else {
         setAuthFeedback(error.message, 'error');
       }
@@ -4229,8 +4266,8 @@ function validateSignupPassword(inputEl) {
     hint.textContent = `${val.length}/6 characters (too short)`;
     hint.style.color = 'var(--danger, #e11d48)';
   } else {
-    hint.textContent = '✓ Password valid';
-    hint.style.color = 'var(--success, #059669)';
+    hint.textContent = 'Min. length met';
+    hint.style.color = 'var(--text-muted, #64748b)';
   }
 }
 
@@ -4275,12 +4312,12 @@ async function handleSignUpSubmit(e) {
         setAuthFeedback(error.message, 'error');
       }
     } else if (data?.user && !data?.session) {
-      setAuthFeedback('Registration successful! Please check your email inbox to confirm your account (or disable "Confirm email" in Supabase settings).', 'success');
+      setAuthFeedback('Account created! Please check your email inbox to confirm your email address, then sign in.', 'success');
       showToast('Confirmation email dispatched', 'info');
     } else if (data?.session) {
       currentAuthSession = data.session;
       updateUserHeader(data.session);
-      showToast('Account created and signed in!', 'success');
+      showToast('Account created! Complete your profile to start your first scan.', 'success', 4500);
       syncDashboard(true);
       startHeartbeat();
     }
@@ -4288,7 +4325,7 @@ async function handleSignUpSubmit(e) {
     setAuthFeedback(err.message, 'error');
   } finally {
     if (spinner) spinner.style.display = 'none';
-    if (btnText) btnText.innerText = 'Create Account & Start';
+    if (btnText) btnText.innerText = 'Create Free Account & Start';
     if (submitBtn) submitBtn.disabled = false;
   }
 }
@@ -4381,6 +4418,12 @@ async function handleSignOut() {
     digestShadowRoot.innerHTML = '';
   } else if (digestFrame?.shadowRoot) {
     digestFrame.shadowRoot.innerHTML = '';
+  }
+  if (digestFrame) {
+    const oldIframe = digestFrame.querySelector('iframe.digest-sandbox-frame');
+    if (oldIframe) oldIframe.remove();
+    if (digestFrame.tagName === 'IFRAME') digestFrame.srcdoc = '';
+    else digestFrame.textContent = '';
   }
 
   // Reset header & studio metrics

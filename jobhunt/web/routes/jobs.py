@@ -133,9 +133,12 @@ def api_get_custom_companies():
 @require_auth
 def api_add_custom_company():
     """Validate and add a custom target company career board."""
+    from ..state import enforce_rate_limit
     from ...fetch import detect_ats_from_url, REGISTERED_ATS
     from ...verify import check_single_board
     from ...memory import SupabaseMemory
+
+    enforce_rate_limit("30 per hour")
 
     data = request.get_json(silent=True) or {}
     url = str(data.get("url") or "").strip()
@@ -182,13 +185,16 @@ def api_add_custom_company():
     if email and billing.is_billing_enabled():
         existing_prof = memory.get_user_profile(email, token=token) if memory.is_configured else {}
         sub = memory.get_user_subscription(email, token=token) if memory.is_configured else {}
-        plan = str((sub or {}).get("plan") or "free")
+        plan = billing.effective_plan_from_subscription(sub)
         current_custom = list((existing_prof or {}).get("custom_companies") or [])
-        already_exists = any(c.get("ats") == ats and c.get("slug") == slug for c in current_custom)
+        already_exists = any(
+            str(c.get("ats") or "").lower() == ats.lower() and str(c.get("slug") or "").lower() == slug.lower()
+            for c in current_custom
+        )
         if not already_exists:
             allowed, reason = billing.check_entitlement(plan, "max_custom_companies", len(current_custom))
             if not allowed:
-                return jsonify({"status": "error", "message": reason}), 402
+                return jsonify({"status": "error", "code": "PLAN_LIMIT_REACHED", "message": reason}), 402
 
     if email and memory.is_configured:
         prof = memory.get_user_profile(email, token=token) or {}
@@ -661,6 +667,10 @@ def api_jobs_notes():
 @require_auth
 def api_add():
     """Manually add a custom job entry to store with optional on-demand AI scoring."""
+    from ..state import enforce_rate_limit
+    from ...store_paths import sanitize_job_url
+
+    enforce_rate_limit("30 per hour")
     email, token = get_current_user_context()
     data = request.get_json(silent=True) or {}
     title = data.get("title", "")
@@ -678,7 +688,8 @@ def api_add():
     if any(not isinstance(value, str) for value in values.values()):
         return jsonify({"status": "error", "message": "Location, URL, ATS, description, and reason must be strings."}), 400
     location = values["location"].strip()[:150]
-    url = values["url"].strip()[:2048]
+    raw_url = values["url"].strip()[:2048]
+    url = "#" if raw_url in ("", "#") else sanitize_job_url(raw_url)
     ats = values["ats"].strip()[:50]
     description = values["description"].strip()[:50000]
     reason = values["reason"].strip()[:2000]

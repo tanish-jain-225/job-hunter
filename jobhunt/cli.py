@@ -579,7 +579,7 @@ def cmd_web(args: argparse.Namespace) -> int:
     from .web import create_app
 
     app = create_app()
-    host = getattr(args, "host", "0.0.0.0")
+    host = getattr(args, "host", "127.0.0.1")
     port = int(getattr(args, "port", 5000))
     is_debug = bool(getattr(args, "debug", False)) or os.environ.get("FLASK_DEBUG") == "1"
     print("=" * 60)

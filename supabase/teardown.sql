@@ -16,6 +16,7 @@ DROP TABLE IF EXISTS public.user_job_feedback CASCADE;
 DROP TABLE IF EXISTS public.user_subscriptions CASCADE;
 DROP TABLE IF EXISTS public.usage_ledger CASCADE;
 DROP TABLE IF EXISTS public.email_suppressions CASCADE;
+DROP TABLE IF EXISTS public.billing_webhook_events CASCADE;
 DROP TABLE IF EXISTS public.audit_events CASCADE;
 DROP TABLE IF EXISTS public.jobs CASCADE;
 DROP TABLE IF EXISTS public.user_tracked_jobs CASCADE;
@@ -30,6 +31,7 @@ DROP SEQUENCE IF EXISTS public.usage_ledger_id_seq CASCADE;
 DROP SEQUENCE IF EXISTS public.audit_events_id_seq CASCADE;
 
 -- 4. Drop trigger function
+DROP FUNCTION IF EXISTS public.guard_user_profile_plan_tier() CASCADE;
 DROP FUNCTION IF EXISTS public.handle_updated_at() CASCADE;
 
 -- 5. Optional: Clean-slate wipe of registered auth users and sessions

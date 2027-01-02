@@ -455,3 +455,16 @@ All errors follow this shape:
 - **[SECURITY.md](../SECURITY.md)** — Security architecture, authentication, and compliance.
 - **[README.md](../README.md)** — Project homepage.
 
+
+
+---
+
+## Billing, Checkout & Public SEO Routes (`v3.1.0`)
+
+- **`GET /api/billing/status`** *(auth)* — Returns `{billing_enabled, provider, mode ("test"|"live"), razorpay_checkout_kind, current_plan, subscription_status, current_period_end, limits, plans}`.
+- **`GET /api/billing/history`** *(auth)* — Returns caller's current subscription row, effective plan, and last 25 sanitized billing audit events.
+- **`POST /api/billing/checkout`** *(auth, rate-limited)* — Creates a Razorpay Order (`INR`, 30-day pass) or Subscription (if `RAZORPAY_PLAN_*` set), or a Stripe Checkout Session (`USD`).
+- **`POST /api/billing/verify`** *(auth, rate-limited)* — Verifies Razorpay Checkout HMAC signature + server-side payment/subscription status, order binding, amount/currency, caller email, and replay key before activating.
+- **`POST /api/billing/cancel`** *(auth, rate-limited)* — Cancels caller's active Razorpay or Stripe subscription and reverts to `free`.
+- **`POST /api/billing/portal`** *(auth, rate-limited)* — Creates a Stripe Billing Portal session strictly for the caller's own stored `cus_*` customer ID (never trusts client-supplied `customer_id`).
+- **`GET /robots.txt`**, **`GET /sitemap.xml`**, **`GET /site.webmanifest`** *(public)* — SEO crawl directives, XML-escaped public sitemap, and lightweight PWA manifest.

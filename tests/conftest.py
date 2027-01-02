@@ -101,7 +101,7 @@ class DummySession:
         self.response = response
         self.raise_exc = raise_exc
 
-    def get(self, url, headers=None, timeout=None):
+    def get(self, url, headers=None, timeout=None, **kwargs):
         if self.raise_exc:
             raise self.raise_exc
         return self.response

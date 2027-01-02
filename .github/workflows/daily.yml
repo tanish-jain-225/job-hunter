@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Execution Mode: user (one account), single (local primary), or multi (all users)'
+        description: 'Execution Mode: user (one account), single (local primary), multi (all users), or mock (dry run)'
         required: true
         default: 'multi'
         type: choice
@@ -88,6 +88,11 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           LLM_PROVIDER: ${{ secrets.LLM_PROVIDER || 'gemini' }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          SCREEN_PROVIDER: ${{ secrets.SCREEN_PROVIDER }}
+          DRAFT_PROVIDER: ${{ secrets.DRAFT_PROVIDER }}
+          STRICT_LLM: ${{ secrets.STRICT_LLM }}
+          MULTI_MAX_WORKERS: ${{ secrets.MULTI_MAX_WORKERS }}
           SCREEN_MODEL: ${{ secrets.SCREEN_MODEL || 'gemini-3.5-flash' }}
           DRAFT_MODEL: ${{ secrets.DRAFT_MODEL || 'gemini-3.5-flash' }}
           SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.gmail.com' }}
@@ -113,7 +118,11 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
           POSTHOG_HOST: ${{ secrets.POSTHOG_HOST }}
-          BILLING_ENABLED: ${{ secrets.BILLING_ENABLED || 'false' }}
+          BILLING_ENABLED: ${{ secrets.BILLING_ENABLED || 'auto' }}
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+          RAZORPAY_PLAN_PRO: ${{ secrets.RAZORPAY_PLAN_PRO }}
+          RAZORPAY_PLAN_TEAM: ${{ secrets.RAZORPAY_PLAN_TEAM }}
           UPSTASH_REDIS_URL: ${{ secrets.UPSTASH_REDIS_URL }}
           QSTASH_TOKEN: ${{ secrets.QSTASH_TOKEN }}
           QSTASH_CURRENT_SIGNING_KEY: ${{ secrets.QSTASH_CURRENT_SIGNING_KEY }}
@@ -130,6 +139,7 @@ jobs:
           MAX_DAILY_SEND: "${{ secrets.MAX_DAILY_SEND || '100' }}"
           JOBHUNT_ATS_DISK_CACHE: "1"
           TARGET_USER_EMAIL: ${{ github.event.inputs.user_email }}
+          DISPATCH_RUN_ID: ${{ github.event.inputs.run_id }}
         run: |
           if [ "${{ github.event.inputs.mode }}" = "mock" ]; then
             echo "Running mock dry run..."
@@ -139,7 +149,7 @@ jobs:
               echo "user_email is required for user mode."
               exit 1
             fi
-            echo "Running authenticated single-user pipeline..."
+            echo "Running authenticated single-user pipeline (run_id=${DISPATCH_RUN_ID:-none})..."
             python -u -m jobhunt multi-run --user-email "$TARGET_USER_EMAIL" --send
           elif [ -n "${{ secrets.SUPABASE_URL }}" ] && [ "${{ github.event.inputs.mode }}" != "single" ]; then
             if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
@@ -147,7 +157,7 @@ jobs:
               exit 1
             fi
             echo "Running Centralized Multi-User Batch Pipeline..."
-            python -u -m jobhunt multi-run
+            python -u -m jobhunt multi-run --send
           else
             echo "Running Single-User Pipeline..."
             python -u -m jobhunt run --send

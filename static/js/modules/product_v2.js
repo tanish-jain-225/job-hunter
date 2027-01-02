@@ -320,7 +320,278 @@
         return null;
       }
     },
+
+    showUpgradeModal: showUpgradeModal,
+    refreshPlanBadge: refreshPlanBadge,
   };
+
+  let razorpayScriptPromise = null;
+
+  function loadRazorpayCheckoutScript() {
+    if (window.Razorpay) return Promise.resolve(true);
+    if (razorpayScriptPromise) return razorpayScriptPromise;
+    razorpayScriptPromise = new Promise(function (resolve) {
+      const s = document.createElement("script");
+      s.src = "https://checkout.razorpay.com/v1/checkout.js";
+      s.async = true;
+      s.onload = function () {
+        resolve(Boolean(window.Razorpay));
+      };
+      s.onerror = function () {
+        razorpayScriptPromise = null;
+        resolve(false);
+      };
+      document.head.appendChild(s);
+    });
+    return razorpayScriptPromise;
+  }
+
+  function showConfirmModal(titleText, bodyText, confirmLabel, onConfirm, isDanger) {
+    const existing = document.getElementById("jh-upgrade-modal");
+    if (existing) existing.remove();
+    const prevFocus = document.activeElement;
+    const overlay = document.createElement("div");
+    overlay.id = "jh-upgrade-modal";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", titleText);
+    overlay.style.cssText =
+      "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);" +
+      "display:flex;align-items:center;justify-content:center;padding:16px;";
+    const card = document.createElement("div");
+    card.style.cssText =
+      "width:100%;max-width:440px;background:var(--surface,#fff);color:var(--text-main,#0f172a);" +
+      "border:1px solid var(--border,#e2e8f0);border-radius:14px;padding:22px 24px;" +
+      "box-shadow:0 24px 60px rgba(15,23,42,0.22);font-family:Inter,sans-serif;";
+    const h = document.createElement("h3");
+    h.textContent = titleText;
+    h.style.cssText = "margin:0 0 8px;font-size:18px;";
+    const p = document.createElement("p");
+    p.textContent = bodyText;
+    p.style.cssText = "margin:0 0 18px;font-size:13.5px;color:var(--text-muted,#475569);line-height:1.5;";
+    const actions = document.createElement("div");
+    actions.style.cssText = "display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;";
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "btn btn-secondary btn-sm";
+    cancelBtn.textContent = "Keep Current";
+    const okBtn = document.createElement("button");
+    okBtn.type = "button";
+    okBtn.className = isDanger ? "btn btn-secondary btn-sm jh-btn-danger" : "btn btn-primary btn-sm";
+    okBtn.textContent = confirmLabel;
+
+    function closeModal() {
+      overlay.remove();
+      document.removeEventListener("keydown", onKeydown);
+      if (prevFocus && typeof prevFocus.focus === "function") prevFocus.focus();
+    }
+    function onKeydown(evt) {
+      if (evt.key === "Escape") {
+        evt.preventDefault();
+        closeModal();
+      } else if (evt.key === "Tab") {
+        const list = [cancelBtn, okBtn];
+        if (evt.shiftKey && document.activeElement === list[0]) {
+          evt.preventDefault();
+          list[1].focus();
+        } else if (!evt.shiftKey && document.activeElement === list[1]) {
+          evt.preventDefault();
+          list[0].focus();
+        }
+      }
+    }
+    cancelBtn.addEventListener("click", closeModal);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) closeModal(); });
+    okBtn.addEventListener("click", function () {
+      closeModal();
+      if (typeof onConfirm === "function") onConfirm();
+    });
+    actions.appendChild(cancelBtn);
+    actions.appendChild(okBtn);
+    card.appendChild(h);
+    card.appendChild(p);
+    card.appendChild(actions);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    document.addEventListener("keydown", onKeydown);
+    okBtn.focus();
+  }
+
+  function showUpgradeModal(message, suggestedPlan) {
+    const targetPlan = suggestedPlan === "team" ? "team" : "pro";
+    showConfirmModal(
+      "Plan Limit Reached",
+      message || "You have reached your current plan quota. Upgrade to unlock higher daily scans, AI screenings, and custom ATS boards.",
+      targetPlan === "team" ? "Upgrade to Team" : "Upgrade to Pro",
+      function () { startCheckout(targetPlan); },
+      false
+    );
+  }
+
+  let checkoutInFlight = false;
+
+  async function startCheckout(plan) {
+    if (checkoutInFlight) return null;
+    checkoutInFlight = true;
+    const cleanPlan = plan === "team" ? "team" : "pro";
+    const triggers = document.querySelectorAll('[data-jh-v2="upgrade-plan"][data-plan="' + cleanPlan + '"]');
+    triggers.forEach(function (el) { el.disabled = true; });
+    try {
+      const resp = await safeFetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: cleanPlan }),
+      });
+      const data = await resp.json().catch(function () { return {}; });
+      if (resp.status === 401) {
+        showMsg("Please sign in first to upgrade your plan.", "info");
+        const anchor = document.getElementById("auth-card-anchor");
+        if (anchor) anchor.scrollIntoView({ behavior: "smooth", block: "center" });
+        return null;
+      }
+      if (!resp.ok) {
+        showMsg(data.message || "Could not start checkout.", "error");
+        return null;
+      }
+      if (data.provider === "stripe" && data.checkout_url) {
+        window.location.href = data.checkout_url;
+        return data;
+      }
+      if (data.provider === "razorpay" && (data.order_id || data.subscription_id)) {
+        const loaded = await loadRazorpayCheckoutScript();
+        if (!loaded || !window.Razorpay) {
+          showMsg("Could not load Razorpay Checkout. Check your network or ad blocker.", "error");
+          return null;
+        }
+        const appName = (document.body && document.body.getAttribute("data-jh-app-name")) || "Job Hunter";
+        const options = {
+          key: data.key_id,
+          name: appName,
+          description: cleanPlan === "team" ? "Team / Placement Cell Plan (30 days)" : "Pro Plan (30 days)",
+          prefill: data.email ? { email: data.email } : undefined,
+          theme: { color: "#4f46e5" },
+          handler: async function (response) {
+            try {
+              const vr = await safeFetch("/api/billing/verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  plan: cleanPlan,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_order_id: response.razorpay_order_id || "",
+                  razorpay_subscription_id: response.razorpay_subscription_id || "",
+                  razorpay_signature: response.razorpay_signature,
+                }),
+              });
+              const vdata = await vr.json().catch(function () { return {}; });
+              if (vr.ok) {
+                showMsg("Plan upgraded to " + cleanPlan.toUpperCase() + "!", "success");
+                refreshPlanBadge();
+              } else {
+                showMsg(vdata.message || "Payment verification failed.", "error");
+              }
+            } catch (_err) {
+              showMsg("Network error verifying payment.", "error");
+            }
+          },
+          modal: {
+            ondismiss: function () {
+              showMsg("Checkout closed without charging.", "info");
+            },
+          },
+        };
+        if (data.subscription_id) options.subscription_id = data.subscription_id;
+        else {
+          options.order_id = data.order_id;
+          options.amount = data.amount;
+          options.currency = data.currency || "INR";
+        }
+        const rzp = new window.Razorpay(options);
+        rzp.open();
+        return data;
+      }
+      showMsg(data.message || "Billing checkout is not configured yet.", "info");
+      return data;
+    } catch (_err) {
+      showMsg("Network error starting checkout.", "error");
+      return null;
+    } finally {
+      checkoutInFlight = false;
+      triggers.forEach(function (el) { el.disabled = false; });
+    }
+  }
+
+  function cancelSubscription() {
+    showConfirmModal(
+      "Cancel Subscription?",
+      "Your account will revert to the Free Plan immediately. You can upgrade again anytime.",
+      "Confirm Cancel",
+      async function () {
+        const btn = document.getElementById("jh-btn-cancel-plan");
+        if (btn) btn.disabled = true;
+        try {
+          const resp = await safeFetch("/api/billing/cancel", { method: "POST" });
+          const data = await resp.json().catch(function () { return {}; });
+          if (resp.ok) {
+            showMsg("Subscription cancelled. Reverted to Free Plan.", "success");
+            refreshPlanBadge();
+          } else {
+            showMsg(data.message || "Could not cancel subscription.", "error");
+          }
+        } catch (_err) {
+          showMsg("Network error cancelling subscription.", "error");
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      },
+      true
+    );
+  }
+
+  async function openBillingPortal() {
+    try {
+      const resp = await safeFetch("/api/billing/portal", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const data = await resp.json().catch(function () { return {}; });
+      if (resp.ok && data.portal_url) {
+        window.location.href = data.portal_url;
+      } else {
+        showMsg(data.message || "Billing portal unavailable.", "info");
+      }
+    } catch (_err) {
+      showMsg("Network error opening billing portal.", "error");
+    }
+  }
+
+  async function toggleBillingHistory() {
+    const panel = document.getElementById("jh-billing-history-panel");
+    if (!panel) return;
+    if (!panel.hidden) {
+      panel.hidden = true;
+      return;
+    }
+    panel.hidden = false;
+    panel.textContent = "Loading billing history...";
+    try {
+      const resp = await safeFetch("/api/billing/history");
+      const data = await resp.json().catch(function () { return {}; });
+      panel.textContent = "";
+      if (!resp.ok || !Array.isArray(data.events) || data.events.length === 0) {
+        const empty = document.createElement("div");
+        empty.textContent = "No billing events recorded yet.";
+        panel.appendChild(empty);
+        return;
+      }
+      data.events.forEach(function (ev) {
+        const row = document.createElement("div");
+        const meta = ev.metadata_json || {};
+        const dt = ev.created_at ? String(ev.created_at).slice(0, 10) : "—";
+        row.textContent = dt + " · " + String(ev.event_type || "event") + (meta.plan ? " (" + meta.plan + ")" : "");
+        panel.appendChild(row);
+      });
+    } catch (_err) {
+      panel.textContent = "Could not load billing history.";
+    }
+  }
 
   async function refreshPlanBadge() {
     const badge = document.getElementById("jh-plan-badge");
@@ -329,6 +600,55 @@
     if (!status || !status.current_plan) return;
     const labels = { free: "Free Plan", pro: "Pro Plan", team: "Team Plan" };
     badge.textContent = labels[status.current_plan] || String(status.current_plan);
+
+    const modeBadge = document.getElementById("jh-plan-mode-badge");
+    if (modeBadge) {
+      const isTest = status.billing_enabled && status.mode === "test";
+      modeBadge.hidden = !isTest;
+      if (isTest) modeBadge.textContent = "Test Mode";
+    }
+
+    const detail = document.getElementById("jh-plan-detail");
+    if (detail) {
+      if (!status.billing_enabled) {
+        detail.textContent = "Open beta active — all quotas currently unlocked free.";
+      } else if (status.current_plan !== "free" && status.current_period_end) {
+        detail.textContent = "Active until " + String(status.current_period_end).slice(0, 10) + " (" + String(status.subscription_status || "active") + ").";
+      } else {
+        detail.textContent = "Free tier active — upgrade anytime for higher quotas.";
+      }
+    }
+
+    const upPro = document.getElementById("jh-btn-upgrade-pro");
+    const upTeam = document.getElementById("jh-btn-upgrade-team");
+    const manageBtn = document.getElementById("jh-btn-manage-billing");
+    const cancelBtn = document.getElementById("jh-btn-cancel-plan");
+    const canBuy = Boolean(status.billing_enabled && status.provider && status.provider !== "none");
+    if (upPro) upPro.hidden = !(canBuy && status.current_plan === "free");
+    if (upTeam) upTeam.hidden = !(canBuy && status.current_plan !== "team");
+    if (manageBtn) manageBtn.hidden = !(canBuy && status.provider === "stripe" && status.current_plan !== "free");
+    if (cancelBtn) cancelBtn.hidden = !(canBuy && status.provider === "razorpay" && status.current_plan !== "free");
+  }
+
+  function handleBillingRedirectParams() {
+    try {
+      const params = new URLSearchParams(window.location.search || "");
+      const billingParam = params.get("billing");
+      if (!billingParam) return;
+      if (billingParam === "success") {
+        const plan = params.get("plan") || "pro";
+        showMsg("Payment successful! Activating " + plan.toUpperCase() + " plan.", "success");
+        window.setTimeout(refreshPlanBadge, 600);
+      } else if (billingParam === "cancelled") {
+        showMsg("Checkout cancelled. No charges were made.", "info");
+      }
+      params.delete("billing");
+      params.delete("plan");
+      const next = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+      window.history.replaceState({}, document.title, next);
+    } catch (_err) {
+      // ignore URL parsing errors
+    }
   }
 
   function renderAdminModal(data) {
@@ -397,6 +717,8 @@
       ["User Profiles", String(stats.user_profiles || 0)],
       ["Active Users (7d / 30d)", String(saas.active_users_7d || 0) + " / " + String(saas.active_users_30d || 0)],
       ["Active Plans (F / P / T)", String(plans.free || 0) + " / " + String(plans.pro || 0) + " / " + String(plans.team || 0)],
+      ["Est. MRR (INR / USD)", "₹" + String(saas.estimated_mrr_inr || 0) + " / $" + String(saas.estimated_mrr_usd || 0)],
+      ["Paid Conversion", String(saas.conversion_rate_pct || 0) + "% (" + String(saas.active_paid_users || 0) + " paid)"],
       ["Shared Catalog Jobs", String(stats.jobs || 0)],
       ["Tracked Jobs", String(stats.user_tracked_jobs || 0)],
       ["Pipeline Runs", String(stats.user_pipeline_runs || 0)],
@@ -756,6 +1078,10 @@
         else if (action === "export-data") window.JobHunterV2.exportAccountData();
         else if (action === "delete-account") window.JobHunterV2.deleteAccountData();
         else if (action === "open-catalog") openCatalogPreviewModal();
+        else if (action === "upgrade-plan") startCheckout(btn.getAttribute("data-plan") || "pro");
+        else if (action === "cancel-plan") cancelSubscription();
+        else if (action === "manage-billing") openBillingPortal();
+        else if (action === "billing-history") toggleBillingHistory();
         return;
       }
       const trigger = evt.target && evt.target.closest ? evt.target.closest('[data-action="open-profile-modal"], [data-action="wizard-goto"], [data-action="wizard-next"]') : null;
@@ -774,15 +1100,22 @@
     bindPasswordSafetyMeter();
   }
 
+  document.addEventListener("jh:plan-limit", function (evt) {
+    const detail = evt && evt.detail ? evt.detail : {};
+    showUpgradeModal(detail.message || "", detail.plan || "pro");
+  });
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
       ensureLegalFooter();
       bindDelegatedControls();
       maybeShowAdminPill();
+      handleBillingRedirectParams();
     });
   } else {
     ensureLegalFooter();
     bindDelegatedControls();
     maybeShowAdminPill();
+    handleBillingRedirectParams();
   }
 })();

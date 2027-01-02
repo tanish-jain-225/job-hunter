@@ -48,7 +48,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  [{mark:4s}] {chk.get('name')}")
         if remote:
             print("Remote verification:", json.dumps(remote.get("checks", {}), indent=2))
-    return 0 if report["local_preflight_ok"] else 1
+    remote_ok = True
+    if remote:
+        checks = remote.get("checks", {}) or {}
+        if isinstance(checks, dict):
+            for key in ("health_ok", "catalog_ok"):
+                if key in checks and checks[key] is False:
+                    remote_ok = False
+    return 0 if (report["local_preflight_ok"] and remote_ok) else 1
 
 
 if __name__ == "__main__":

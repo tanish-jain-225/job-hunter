@@ -140,17 +140,6 @@ def api_account_delete():
         )
 
     clean = email.lower()
-    cfg = cli._cfg(raise_on_error=False)
-    profile_path = get_user_profile_path(cfg.get("profile_file", "profile.json"), email)
-    seen_path = get_user_profile_path(cfg.get("seen_file", "state/seen.json"), email)
-    archive_path = seen_path.with_name(f"{seen_path.stem}_archive.txt")
-    for path in (profile_path, seen_path, archive_path):
-        try:
-            if path.is_file():
-                path.unlink()
-        except Exception as exc:
-            logger.warning("Could not remove local file %s: %s", path, exc)
-
     memory = SupabaseMemory(token=token)
     remote_deleted = False
     if memory.is_configured:
@@ -172,6 +161,17 @@ def api_account_delete():
                 ),
                 502,
             )
+
+    cfg = cli._cfg(raise_on_error=False)
+    profile_path = get_user_profile_path(cfg.get("profile_file", "profile.json"), email)
+    seen_path = get_user_profile_path(cfg.get("seen_file", "state/seen.json"), email)
+    archive_path = seen_path.with_name(f"{seen_path.stem}_archive.txt")
+    for path in (profile_path, seen_path, archive_path):
+        try:
+            if path.is_file():
+                path.unlink()
+        except Exception as exc:
+            logger.warning("Could not remove local file %s: %s", path, exc)
 
     # Clear all local & in-memory state for this user
     invalidate_user_cache(clean)
@@ -216,10 +216,12 @@ def api_email_verify_request():
 
     app_name = branding.get_app_name()
     try:
-        token_str = email_providers.sign_action_token("verify_email", email, ttl_seconds=86400 * 2)
+        verify_url = email_providers.build_verify_url(email)
+        if not verify_url:
+            token_str = email_providers.sign_action_token("verify_email", email, ttl_seconds=86400 * 2)
+            verify_url = f"/api/email/verify?token={token_str}"
     except RuntimeError as exc:
         return jsonify({"status": "error", "message": str(exc)}), 500
-    verify_url = email_providers.build_verify_url(email) or f"/api/email/verify?token={token_str}"
     safe_url = html.escape(verify_url, quote=True)
     body = (
         f"<p>Verify your email for {html.escape(app_name)} daily briefings:</p>"
@@ -318,20 +320,25 @@ def api_create_run():
     if not email:
         return jsonify({"status": "error", "message": "Authentication required."}), 401
 
+    from datetime import datetime, timezone
     from ... import billing
 
     if billing.is_billing_enabled():
-        memory = SupabaseMemory()
-        sub = memory.get_user_subscription(email) if memory.is_configured else {}
-        plan = str((sub or {}).get("plan") or "free")
-        recent_count = len(runs.list_runs(email, limit=100))
-        allowed, reason = billing.check_entitlement(plan, "max_daily_runs", recent_count)
+        _, token = get_current_user_context()
+        memory = SupabaseMemory(token=token)
+        sub = memory.get_user_subscription(email, token=token) if memory.is_configured else {}
+        plan = billing.effective_plan_from_subscription(sub)
+        today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT00:00:00+00:00")
+        today_runs = [r for r in runs.list_runs(email, limit=100, since_iso=today_iso) if r.get("status") != "dispatch_failed"]
+        allowed, reason = billing.check_entitlement(plan, "max_daily_runs", len(today_runs))
         if not allowed:
-            return jsonify({"status": "error", "message": reason}), 402
+            return jsonify({"status": "error", "code": "PLAN_LIMIT_REACHED", "message": reason}), 402
 
     idem_key = request.headers.get("Idempotency-Key") or None
     data = request.get_json(silent=True) or {}
     run, created = runs.create_run(email, idempotency_key=idem_key, payload=data if isinstance(data, dict) else {})
+    if run.get("status") == "dispatch_failed":
+        return jsonify({"status": "error", "code": "DISPATCH_FAILED", "message": run.get("error") or "Run dispatch failed.", "run": run}), 502
     if created:
         capture_event(
             "scan_triggered",
@@ -370,9 +377,13 @@ def api_get_run(run_id: str):
 def api_qstash_webhook():
     """Receive QStash signed callback, dispatch run when configured, and update status."""
     signing_key = (os.environ.get("QSTASH_CURRENT_SIGNING_KEY") or os.environ.get("QSTASH_SIGNING_KEY") or "").strip()
+    next_key = (os.environ.get("QSTASH_NEXT_SIGNING_KEY") or "").strip()
     sig = request.headers.get("Upstash-Signature") or request.headers.get("X-QStash-Signature") or ""
     raw_body = request.get_data() or b""
-    if not signing_key or not runs.verify_qstash_signature(raw_body, sig, signing_key):
+    sig_ok = bool(signing_key and runs.verify_qstash_signature(raw_body, sig, signing_key)) or bool(
+        next_key and runs.verify_qstash_signature(raw_body, sig, next_key)
+    )
+    if not sig_ok:
         return jsonify({"status": "error", "message": "Invalid QStash signature."}), 401
 
     payload = request.get_json(silent=True) or {}
@@ -389,7 +400,7 @@ def api_qstash_webhook():
         return jsonify({"status": "error", "message": "Run not found."}), 404
 
     dispatched = False
-    target_status = "running"
+    target_status = "queued"
     dispatch_error: str | None = None
     has_gh_dispatch = bool(
         (
@@ -405,19 +416,22 @@ def api_qstash_webhook():
         ok, detail = runs._dispatch_github_actions(existing)
         if ok:
             dispatched = True
+            target_status = "running"
         else:
             target_status = "dispatch_failed"
             dispatch_error = detail
 
+    persisted_attempts = int(existing.get("attempt_count") or 0)
     updated = runs.update_run(
         run_id,
         status=target_status,
-        attempt_count=attempt_count + 1,
+        attempt_count=max(persisted_attempts, attempt_count) + 1,
         error=dispatch_error,
     )
     if not updated:
         return jsonify({"status": "error", "message": "Run not found."}), 404
-    return jsonify({"status": "success", "dispatched": dispatched, "run": updated})
+    status_code = 502 if target_status == "dispatch_failed" else 200
+    return jsonify({"status": "success" if status_code == 200 else "error", "dispatched": dispatched, "run": updated}), status_code
 
 
 @account_bp.route("/api/admin/overview", methods=["GET"])

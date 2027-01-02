@@ -191,13 +191,17 @@ DROP POLICY IF EXISTS "Allow user to manage own profile" ON public.user_profiles
 CREATE POLICY "Allow user to manage own profile"
     ON public.user_profiles FOR ALL
     USING (
-        (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
-        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(email))
+        (
+            lower((select auth.jwt()) ->> 'email') = lower(email)
+            AND (auth_user_id IS NULL OR auth_user_id = (select auth.uid()))
+        )
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     )
     WITH CHECK (
-        (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
-        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(email))
+        (
+            lower((select auth.jwt()) ->> 'email') = lower(email)
+            AND (auth_user_id IS NULL OR auth_user_id = (select auth.uid()))
+        )
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     );
 
@@ -206,13 +210,17 @@ DROP POLICY IF EXISTS "Allow user to access own tracked jobs" ON public.user_tra
 CREATE POLICY "Allow user to access own tracked jobs"
     ON public.user_tracked_jobs FOR ALL
     USING (
-        (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
-        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(user_email))
+        (
+            lower((select auth.jwt()) ->> 'email') = lower(user_email)
+            AND (auth_user_id IS NULL OR auth_user_id = (select auth.uid()))
+        )
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     )
     WITH CHECK (
-        (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
-        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(user_email))
+        (
+            lower((select auth.jwt()) ->> 'email') = lower(user_email)
+            AND (auth_user_id IS NULL OR auth_user_id = (select auth.uid()))
+        )
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     );
 
@@ -221,13 +229,17 @@ DROP POLICY IF EXISTS "Allow user to access own pipeline runs" ON public.user_pi
 CREATE POLICY "Allow user to access own pipeline runs"
     ON public.user_pipeline_runs FOR ALL
     USING (
-        (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
-        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(user_email))
+        (
+            lower((select auth.jwt()) ->> 'email') = lower(user_email)
+            AND (auth_user_id IS NULL OR auth_user_id = (select auth.uid()))
+        )
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     )
     WITH CHECK (
-        (auth_user_id IS NOT NULL AND auth_user_id = (select auth.uid()))
-        OR (auth_user_id IS NULL AND lower((select auth.jwt()) ->> 'email') = lower(user_email))
+        (
+            lower((select auth.jwt()) ->> 'email') = lower(user_email)
+            AND (auth_user_id IS NULL OR auth_user_id = (select auth.uid()))
+        )
         OR ((select auth.jwt()) ->> 'role') = 'service_role'
     );
 
@@ -240,6 +252,20 @@ ALTER TABLE public.user_profiles
     ADD COLUMN IF NOT EXISTS email_suppressed BOOLEAN DEFAULT FALSE,
     ADD COLUMN IF NOT EXISTS email_suppressed_reason TEXT DEFAULT '',
     ADD COLUMN IF NOT EXISTS plan_tier TEXT DEFAULT 'free';
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'chk_user_profiles_plan_tier'
+          AND conrelid = 'public.user_profiles'::regclass
+    ) THEN
+        ALTER TABLE public.user_profiles
+            ADD CONSTRAINT chk_user_profiles_plan_tier
+            CHECK (plan_tier IN ('free', 'pro', 'team'));
+    END IF;
+END;
+$$;
 
 ALTER TABLE public.user_tracked_jobs
     ADD COLUMN IF NOT EXISTS auth_user_id UUID;
@@ -255,7 +281,19 @@ ALTER TABLE public.user_pipeline_runs
 CREATE INDEX IF NOT EXISTS idx_user_profiles_auth_user_id ON public.user_profiles (auth_user_id);
 CREATE INDEX IF NOT EXISTS idx_user_tracked_jobs_auth_user_id ON public.user_tracked_jobs (auth_user_id);
 CREATE INDEX IF NOT EXISTS idx_user_pipeline_runs_auth_user_id ON public.user_pipeline_runs (auth_user_id);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_user_pipeline_runs_run_id ON public.user_pipeline_runs (run_id) WHERE run_id IS NOT NULL;
+DROP INDEX IF EXISTS public.idx_user_pipeline_runs_run_id;
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'uq_user_pipeline_runs_run_id'
+          AND conrelid = 'public.user_pipeline_runs'::regclass
+    ) THEN
+        ALTER TABLE public.user_pipeline_runs
+            ADD CONSTRAINT uq_user_pipeline_runs_run_id UNIQUE (run_id);
+    END IF;
+END;
+$$;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_user_pipeline_runs_idempotency ON public.user_pipeline_runs (lower(user_email), idempotency_key) WHERE idempotency_key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS public.jobs (
@@ -407,7 +445,9 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 
 GRANT ALL ON TABLE public.user_profiles TO authenticated, service_role;
 GRANT ALL ON TABLE public.user_tracked_jobs TO authenticated, service_role;
-GRANT ALL ON TABLE public.user_pipeline_runs TO authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.user_pipeline_runs TO authenticated;
+GRANT ALL ON TABLE public.user_pipeline_runs TO service_role;
+REVOKE DELETE ON TABLE public.user_pipeline_runs FROM authenticated;
 GRANT SELECT ON public.jobs TO authenticated;
 GRANT ALL ON public.jobs TO service_role;
 GRANT ALL ON public.user_job_feedback TO authenticated, service_role;
@@ -423,6 +463,60 @@ DROP TRIGGER IF EXISTS set_user_subscriptions_updated_at ON public.user_subscrip
 CREATE TRIGGER set_user_subscriptions_updated_at
     BEFORE UPDATE ON public.user_subscriptions
     FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+-- Prevent anon/authenticated roles from mutating privileged columns directly via PostgREST.
+CREATE OR REPLACE FUNCTION public.guard_user_profile_plan_tier()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+BEGIN
+    IF current_user IN ('anon', 'authenticated') THEN
+        IF TG_OP = 'INSERT' THEN
+            IF COALESCE(lower(NEW.plan_tier), 'free') <> 'free' THEN
+                RAISE EXCEPTION 'Only service_role may assign a paid plan_tier'
+                    USING ERRCODE = '42501';
+            END IF;
+            IF NEW.auth_user_id IS NOT NULL AND NEW.auth_user_id <> auth.uid() THEN
+                RAISE EXCEPTION 'Cannot bind profile to another auth_user_id'
+                    USING ERRCODE = '42501';
+            END IF;
+            IF COALESCE(NEW.notification_email_verified, FALSE) IS TRUE THEN
+                RAISE EXCEPTION 'Only service_role may set notification_email_verified'
+                    USING ERRCODE = '42501';
+            END IF;
+            IF COALESCE(NEW.email_suppressed, FALSE) IS TRUE THEN
+                RAISE EXCEPTION 'Only service_role may set email_suppressed'
+                    USING ERRCODE = '42501';
+            END IF;
+        ELSIF TG_OP = 'UPDATE' THEN
+            IF NEW.plan_tier IS DISTINCT FROM OLD.plan_tier THEN
+                RAISE EXCEPTION 'Only service_role may modify plan_tier'
+                    USING ERRCODE = '42501';
+            END IF;
+            IF NEW.auth_user_id IS DISTINCT FROM OLD.auth_user_id THEN
+                RAISE EXCEPTION 'Only service_role may modify auth_user_id'
+                    USING ERRCODE = '42501';
+            END IF;
+            IF NEW.notification_email_verified IS DISTINCT FROM OLD.notification_email_verified THEN
+                RAISE EXCEPTION 'Only service_role may modify notification_email_verified'
+                    USING ERRCODE = '42501';
+            END IF;
+            IF NEW.email_suppressed IS DISTINCT FROM OLD.email_suppressed THEN
+                RAISE EXCEPTION 'Only service_role may modify email_suppressed'
+                    USING ERRCODE = '42501';
+            END IF;
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_guard_user_profile_plan_tier ON public.user_profiles;
+CREATE TRIGGER trg_guard_user_profile_plan_tier
+    BEFORE INSERT OR UPDATE ON public.user_profiles
+    FOR EACH ROW EXECUTE FUNCTION public.guard_user_profile_plan_tier();
 
 DROP TRIGGER IF EXISTS set_usage_ledger_updated_at ON public.usage_ledger;
 CREATE TRIGGER set_usage_ledger_updated_at

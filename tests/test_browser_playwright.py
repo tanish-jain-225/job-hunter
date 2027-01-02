@@ -198,6 +198,24 @@ def test_landing_page_unauthenticated_render(playwright_browser, live_server):
         title_text = page.inner_text(".landing-hero-title")
         assert "Stop sifting through irrelevant job listings" in title_text
 
+        # Legal links must be visible in landing footer when logged out
+        assert page.is_visible('.landing-footer a[href="/privacy"]')
+        assert page.is_visible('.landing-footer a[href="/terms"]')
+        assert page.is_visible('.landing-footer a[href="/data-deletion"]')
+        assert page.is_visible('#landing-nav-links a[href="#pricing-section"]')
+
+        # Multi-viewport responsive check (zero horizontal overflow across 375px / 768px / 1280px)
+        for vw, vh in ((375, 812), (768, 1024), (1280, 800)):
+            page.set_viewport_size({"width": vw, "height": vh})
+            page.wait_for_timeout(120)
+            overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            assert overflow <= 2, f"Horizontal overflow {overflow}px at {vw}x{vh}"
+
+        # Auth tab aria-selected toggles dynamically
+        page.click("#tab-signup")
+        assert page.get_attribute("#tab-signup", "aria-selected") == "true"
+        assert page.get_attribute("#tab-signin", "aria-selected") == "false"
+
         # Verify auth tab switching & signup password strength meter
         page.click("#tab-signup")
         page.wait_for_timeout(150)
