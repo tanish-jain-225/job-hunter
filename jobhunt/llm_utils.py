@@ -75,8 +75,8 @@ def repair_truncated_json(text: str) -> Any | None:
             candidate = re.sub(r",\s*$", "", candidate) + "]"
             try:
                 return json.loads(candidate, strict=False)
-            except Exception:
-                pass
+            except Exception as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     # If it starts with { but doesn't end with }
     if trimmed.startswith("{") and not trimmed.endswith("}"):
@@ -85,8 +85,8 @@ def repair_truncated_json(text: str) -> Any | None:
             candidate = trimmed[:last_comma].strip() + "}"
             try:
                 return json.loads(candidate, strict=False)
-            except Exception:
-                pass
+            except Exception as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
         for close_attempt in ['"}', '"]}', '}', ']']:
             try:
                 return json.loads(trimmed + close_attempt, strict=False)
@@ -120,16 +120,16 @@ def parse_json(raw: str) -> Any:
     # Fast path: direct valid JSON
     try:
         return json.loads(cleaned, strict=False)
-    except (json.JSONDecodeError, TypeError):
-        pass
+    except (json.JSONDecodeError, TypeError) as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     # Strip single-line & multi-line comments and sanitize trailing commas e.g. {"a": 1,} -> {"a": 1}
     comment_stripped = strip_json_comments(cleaned)
     sanitized = re.sub(r",\s*([\]}])", r"\1", comment_stripped).strip()
     try:
         return json.loads(sanitized, strict=False)
-    except (json.JSONDecodeError, TypeError):
-        pass
+    except (json.JSONDecodeError, TypeError) as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     # If the reply was an array cut off mid-output (starts with [ but missing closing ]),
     # prioritize repairing the array so we return a list rather than an isolated inner dict.
@@ -160,8 +160,8 @@ def parse_json(raw: str) -> Any:
     py_literal_fixed = re.sub(r'("(?:\\.|[^"\\])*")|\b(True|False|None)\b', _replace_py_literal, sanitized)
     try:
         return json.loads(py_literal_fixed, strict=False)
-    except (json.JSONDecodeError, TypeError):
-        pass
+    except (json.JSONDecodeError, TypeError) as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     # Safe fallback for Python dict/list literals with single quotes
     if (sanitized.startswith("{") and sanitized.endswith("}")) or (sanitized.startswith("[") and sanitized.endswith("]")):
@@ -171,8 +171,8 @@ def parse_json(raw: str) -> Any:
             val = ast.literal_eval(sanitized)
             if isinstance(val, (dict, list)):
                 return val
-        except Exception:
-            pass
+        except Exception as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     # Attempt truncated JSON recovery for models cut off by max output token ceilings
     repaired = repair_truncated_json(sanitized)
@@ -277,8 +277,8 @@ def extract_text_from_pdf(pdf_bytes: bytes | None) -> str:
                                 uri = str(obj["/A"]["/URI"]).strip()
                                 if uri and uri not in extracted_links and not uri.startswith("javascript:"):
                                     extracted_links.append(uri)
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
         if extracted_links:
             pages_text.append("Links & Profiles:\n" + "\n".join(f"- {link}" for link in extracted_links))
         res = "\n\n".join(pages_text).strip()
@@ -296,8 +296,8 @@ def extract_text_from_pdf(pdf_bytes: bytes | None) -> str:
         ):
             decoded = clean_pdf_extracted_text(decoded)
             return decoded[:MAX_RESUME_TEXT_CHARS]
-    except Exception:
-        pass
+    except Exception as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
     return ""
 
 
@@ -593,8 +593,8 @@ def calculate_timeline_yoe(
             m_g = re.search(r"\b(20\d\d)\b", str(graduation_year))
             if m_g:
                 grad_yr = int(m_g.group(1))
-        except Exception:
-            pass
+        except Exception as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     if grad_yr is None and resume_text:
         m_edu = re.search(
@@ -662,8 +662,8 @@ def calculate_timeline_yoe(
                 elif grad_yr and grad_yr == current_yr and claimed > 1.0:
                     claimed = 0.5
                 return round(claimed, 1)
-            except ValueError:
-                pass
+            except ValueError as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     if not full_time_intervals:
         return 0.0

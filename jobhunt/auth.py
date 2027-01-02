@@ -65,8 +65,8 @@ def _load_env_if_needed() -> None:
 
         cli._load_env()
         _ENV_LOADED = True
-    except Exception:
-        pass
+    except Exception as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
 
 def get_supabase_config() -> dict[str, Any]:
@@ -115,8 +115,8 @@ def _parse_supabase_cookie_val(val: str) -> Optional[str]:
             return str(c_data["access_token"])
         elif isinstance(c_data, list) and len(c_data) > 0 and isinstance(c_data[0], str):
             return str(c_data[0])
-    except Exception:
-        pass
+    except Exception as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
     return None
 
 
@@ -226,9 +226,9 @@ def verify_token(token: str) -> Optional[Dict[str, Any]]:
                 _prune_token_cache_locked(now)
                 _TOKEN_CACHE[token_hash] = (user_data, cache_exp)
             return user_data
-        except Exception:
+        except Exception as _exc:
             # Fall through to Supabase Auth API verification
-            pass
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     # 2. Verify with Supabase Auth endpoint (GET /auth/v1/user)
     if url and anon_key:

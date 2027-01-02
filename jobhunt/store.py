@@ -113,8 +113,8 @@ def _atomic_write_text(target: Path, content: str) -> None:
         if tmp.exists():
             try:
                 tmp.unlink()
-            except OSError:
-                pass
+            except OSError as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
 
 __all__ = [
@@ -280,8 +280,8 @@ class Store:
         if digest in self._seen_archive_set:
             try:
                 self._seen_archive_digests.remove(digest)
-            except ValueError:
-                pass
+            except ValueError as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
         else:
             self._seen_archive_set.add(digest)
         self._seen_archive_digests.append(digest)
@@ -644,8 +644,8 @@ class Store:
                 if tmp_csv.exists():
                     try:
                         tmp_csv.unlink()
-                    except OSError:
-                        pass
+                    except OSError as _exc:
+                        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
             return target_path
 
     def prune_old_jobs(self) -> None:
@@ -701,8 +701,8 @@ class Store:
                     if self.use_service_key:
                         del_kwargs["use_service_key"] = True
                     self.memory.delete_user_job(self.user_email, jid, **del_kwargs)
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
         if purged > 0:
             logger.info(

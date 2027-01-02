@@ -126,8 +126,8 @@ def api_sync():
         if raw_threshold is not None:
             try:
                 user_score_threshold = float(raw_threshold)
-            except (ValueError, TypeError):
-                pass
+            except (ValueError, TypeError) as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     for jid, item in st.data.items():
         score = item.get("score") or 0.0
@@ -335,8 +335,8 @@ def api_sync():
                         pipe_state["message"] = run_logs
                         pipe_state.pop("dispatched_at", None)
                         set_user_pipeline_state(email, running=False, step="error", message=run_logs, exit_code=1)
-        except Exception:
-            pass
+        except Exception as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     version = get_store_version(st)
 
@@ -480,8 +480,8 @@ def api_digest():
         if raw is not None and str(raw).strip() != "":
             try:
                 min_score_target = float(raw)
-            except (ValueError, TypeError):
-                pass
+            except (ValueError, TypeError) as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     jobs_list: list[Job] = []
     # If the latest pipeline run completed with 0 shortlisted jobs, STRICTLY preserve 0 matches.
@@ -543,8 +543,8 @@ def api_digest():
     if not email:
         try:
             digest.write(html_content, digest_file)
-        except Exception:
-            pass
+        except Exception as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     # Cache this dynamically generated briefing into user profile in Supabase
     if email and memory.is_configured:
@@ -557,8 +557,8 @@ def api_digest():
                 "latest_digest_job_ids": [j.job_id for j in jobs_list],
             }
             memory.update_user_profile_json(email, digest_meta, token=token, use_service_key=False)
-        except Exception:
-            pass
+        except Exception as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     return html_content, 200, {"Content-Type": "text/html"}
 
@@ -887,8 +887,8 @@ def api_run():
             )
             try:
                 st.export_csv(cfg.get("tracker_csv", "out/tracker.csv"))
-            except Exception:
-                pass
+            except Exception as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
         else:
             set_user_pipeline_state(
                 email,

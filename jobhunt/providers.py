@@ -27,6 +27,10 @@ from typing import Any
 
 import requests
 
+import logging
+logger = logging.getLogger(__name__)
+
+
 TIMEOUT = 60
 
 
@@ -234,15 +238,15 @@ def _parse_retry_after(
     if retry_after is not None:
         try:
             return max(float(str(retry_after).strip()), minimum)
-        except (ValueError, TypeError):
-            pass
+        except (ValueError, TypeError) as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
     if body_text:
         m = re.search(r'(?:retryDelay["\s:]+|retry in\s+)(\d+(?:\.\d+)?)s', body_text, re.I)
         if m:
             try:
                 return max(float(m.group(1)), minimum)
-            except (ValueError, TypeError):
-                pass
+            except (ValueError, TypeError) as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
     return default
 
 

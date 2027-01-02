@@ -120,8 +120,8 @@ def create_app(
     try:
         from werkzeug.middleware.proxy_fix import ProxyFix
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)  # type: ignore[method-assign]
-    except Exception:
-        pass
+    except Exception as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     # Rate limiting — gracefully degrades if flask-limiter is not installed.
     # Protects free-tier LLM quota from runaway clients or accidental loops.
@@ -165,8 +165,8 @@ def create_app(
                 filepath = Path(app.static_folder or "") / filename
                 if filepath.is_file():
                     return str(int(filepath.stat().st_mtime))
-            except Exception:
-                pass
+            except Exception as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
             return "103"
 
         return {

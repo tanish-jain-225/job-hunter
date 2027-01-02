@@ -652,20 +652,20 @@ def api_resume_upload():
             if yoe_match:
                 try:
                     derived_years = float(yoe_match.group(1))
-                except ValueError:
-                    pass
+                except ValueError as _exc:
+                    logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
             if derived_years == 0.0:
                 yoe_match_2 = re.search(r"(?i)(?:total\s+)?(?:experience|exp):\s*(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)", resume_text)
                 if yoe_match_2:
                     try:
                         derived_years = float(yoe_match_2.group(1))
-                    except ValueError:
-                        pass
+                    except ValueError as _exc:
+                        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
         if not is_student_or_fresher and derived_years == 0.0 and (existing.get("experience_years") or existing.get("years_experience")):
             try:
                 derived_years = float(existing.get("experience_years") or existing.get("years_experience") or 0.0)
-            except (ValueError, TypeError):
-                pass
+            except (ValueError, TypeError) as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
         if is_student_or_fresher:
             derived_years = 0.0
@@ -741,24 +741,24 @@ def api_resume_upload():
             if c_ctc:
                 try:
                     derived_current_ctc = float(c_ctc.group(1))
-                except ValueError:
-                    pass
+                except ValueError as _exc:
+                    logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
             e_ctc = re.search(r"(?i)(?:expected\s*ctc|exp\s*ctc|ectc|expected\s*salary|expected\s*pkg|expected\s*package)\s*[:\-]?\s*(?:inr|rs\.?|₹)?\s*(\d+(?:\.\d+)?)\s*(?:lpa|lakhs?|lacs?|l\b)?", resume_text)
             if e_ctc:
                 try:
                     derived_expected_ctc = float(e_ctc.group(1))
-                except ValueError:
-                    pass
+                except ValueError as _exc:
+                    logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
         if derived_current_ctc == 0.0 and existing.get("current_ctc_lpa"):
             try:
                 derived_current_ctc = float(existing["current_ctc_lpa"])
-            except (ValueError, TypeError):
-                pass
+            except (ValueError, TypeError) as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
         if derived_expected_ctc == 0.0 and existing.get("expected_ctc_lpa"):
             try:
                 derived_expected_ctc = float(existing["expected_ctc_lpa"])
-            except (ValueError, TypeError):
-                pass
+            except (ValueError, TypeError) as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
         derived_projects = parse_projects_smart(resume_text) if resume_text else []
         derived_summary = parse_summary_smart(resume_text) if resume_text else ""

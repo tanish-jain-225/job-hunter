@@ -35,8 +35,8 @@ def api_config():
 
             data = yaml.safe_load(companies_file.read_text(encoding="utf-8")) or {}
             company_count = len(data.get("companies", [])) if isinstance(data, dict) else len(data)
-        except Exception:
-            pass
+        except Exception as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     return jsonify(
         {
@@ -309,8 +309,8 @@ def api_stats():
                 if raw is not None:
                     try:
                         user_threshold = float(raw)
-                    except (ValueError, TypeError):
-                        pass
+                    except (ValueError, TypeError) as _exc:
+                        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     total_count = len(st.data)
     shortlisted_count = sum(1 for v in st.data.values() if (v.get("score") or 0.0) >= user_threshold)
@@ -400,8 +400,8 @@ def api_jobs():
                 if raw is not None:
                     try:
                         shortlist_threshold = float(raw)
-                    except (ValueError, TypeError):
-                        pass
+                    except (ValueError, TypeError) as _exc:
+                        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     jobs_list = []
     for job_id, data in st.data.items():
@@ -741,8 +741,8 @@ def api_add():
             llm.draft([temp_job], user_prof, provider=d_provider, model=d_model, delay_seconds=0)
             if temp_job.draft:
                 draft = temp_job.draft
-        except Exception:
-            pass
+        except Exception as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     cfg = cli._cfg(raise_on_error=False)
     seen_file = cfg.get("seen_file", "state/seen.json")

@@ -10,6 +10,10 @@ import threading
 import time
 from email.message import EmailMessage
 
+import logging
+logger = logging.getLogger(__name__)
+
+
 # Dynamic operational limits: 50,000 allows seamless scaling from Free Gmail (500/day)
 # to Google Workspace (2,000/day) and Paid SMTP Relays (SES/Resend/SendGrid) with zero code edits.
 MAX_DAILY_SEND: int = int(os.environ.get("MAX_DAILY_SEND") or 50000)
@@ -78,8 +82,8 @@ def build_message(subject: str, html_body: str, to_addr: str, from_addr: str) ->
             https_unsub = build_unsubscribe_url(safe_to)
             if https_unsub:
                 unsub_header = f"<{https_unsub}>, <mailto:{safe_from}?subject=Unsubscribe>"
-        except Exception:
-            pass
+        except Exception as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
     msg["List-Unsubscribe"] = unsub_header
     msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 
@@ -195,8 +199,8 @@ class SMTPSession:
             if self.server is not None:
                 try:
                     self.server.quit()
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
                 finally:
                     self.server = None
 

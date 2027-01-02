@@ -37,6 +37,10 @@ from .parsers import (
     parse_pinpoint,
 )
 
+import logging
+logger = logging.getLogger(__name__)
+
+
 UA = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) jobhunt/1.0 (personal career intelligence agent)",
     "Accept": "application/json, text/plain, */*",
@@ -263,8 +267,8 @@ def _save_disk_ats_cache(cache_key: str, jobs: Sequence[Job]) -> None:
         tmp_path = cache_path.with_name(f"{cache_path.name}.{os.getpid()}.{time.time_ns()}.tmp")
         tmp_path.write_text(json.dumps(payload), encoding="utf-8")
         tmp_path.replace(cache_path)
-    except Exception:
-        pass
+    except Exception as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
 
 def fetch_all(

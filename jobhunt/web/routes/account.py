@@ -180,19 +180,19 @@ def api_account_delete():
         _EMAIL_SUPPRESSIONS.pop(clean, None)
     try:
         runs.delete_user_runs(clean)
-    except Exception:
-        pass
+    except Exception as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
     try:
         from .jobs import clear_user_feedback
 
         clear_user_feedback(clean)
-    except Exception:
-        pass
+    except Exception as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
     try:
         clear_user_pipeline_logs(clean)
         set_user_pipeline_state(clean, running=False)
-    except Exception:
-        pass
+    except Exception as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     capture_event("account_deleted", _hash_email(email))
     app_name = branding.get_app_name()

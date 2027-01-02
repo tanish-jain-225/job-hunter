@@ -16,6 +16,10 @@ from typing import Any
 from .fetch import Job
 from .providers import LLMError, Provider, UnsupportedDocument, get_fallback_provider, resolve
 
+import logging
+logger = logging.getLogger(__name__)
+
+
 # Regex helpers for parsing structured JSON responses
 
 DRAFT_KEYS = (
@@ -80,8 +84,8 @@ def _provider_complete(
                 json_mode=json_mode,
                 api_key=api_key,
             )
-        except TypeError:
-            pass
+        except TypeError as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
     return provider.complete(
         model,
         system,
@@ -109,8 +113,8 @@ def _provider_complete_document(
                 max_tokens,
                 api_key=api_key,
             )
-        except TypeError:
-            pass
+        except TypeError as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
     return provider.complete_document(
         model,
         prompt,
@@ -365,8 +369,8 @@ def build_profile(
                 g_m = re.search(r"\b(20\d\d)\b", str(grad_yr))
                 if g_m and int(g_m.group(1)) >= 2025:
                     is_student_or_fresher = True
-            except Exception:
-                pass
+            except Exception as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
         if not is_student_or_fresher and effective_text:
             m_edu = re.search(
                 r"(?i)\b(?:final[- ]year|student|undergraduate|fresher|pre[- ]final)\b",
@@ -543,8 +547,8 @@ def build_profile(
         if c_ctc:
             try:
                 profile["current_ctc_lpa"] = float(c_ctc.group(1))
-            except ValueError:
-                pass
+            except ValueError as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     if profile.get("expected_ctc_lpa") == 0.0 and effective_text:
         e_ctc = re.search(
@@ -554,8 +558,8 @@ def build_profile(
         if e_ctc:
             try:
                 profile["expected_ctc_lpa"] = float(e_ctc.group(1))
-            except ValueError:
-                pass
+            except ValueError as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     if profile.get("expected_ctc_lpa") and not profile.get("min_salary_lpa"):
         profile["min_salary_lpa"] = profile["expected_ctc_lpa"]
@@ -653,8 +657,8 @@ def _parse_score(val: Any) -> float:
     if m:
         try:
             return max(0.0, min(10.0, float(m.group(1))))
-        except (ValueError, TypeError):
-            pass
+        except (ValueError, TypeError) as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
     return 0.0
 
 

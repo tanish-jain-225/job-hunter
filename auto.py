@@ -20,6 +20,10 @@ import sys
 import webbrowser
 from pathlib import Path
 
+import logging
+logger = logging.getLogger(__name__)
+
+
 # Force UTF-8 stdout encoding on Windows
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -66,8 +70,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(" Please untrack it immediately by running:")
                 print("     git rm --cached .env")
                 print("!" * 65)
-        except Exception:
-            pass
+        except Exception as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     # 1. Check profile.json
     profile_path = ROOT / "profile.json"
@@ -120,8 +124,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n[3/3] Opening {digest_path} in your browser...")
         try:
             webbrowser.open(digest_path.as_uri())
-        except Exception:
-            pass
+        except Exception as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     print("\n" + "=" * 65)
     print(" AUTOMATION COMPLETE!")

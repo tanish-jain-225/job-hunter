@@ -134,6 +134,11 @@ def test_auth_dev_mode_unsigned_jwt_fallback(monkeypatch):
         "unused-development-signing-key-32-bytes",
         algorithm="HS256",
     )
+    # Unsigned fallback is blocked unless ALLOW_INSECURE_DEV_AUTH=true is explicitly set in local dev
+    monkeypatch.delenv("ALLOW_INSECURE_DEV_AUTH", raising=False)
+    assert auth.verify_token(token) is None
+
+    monkeypatch.setenv("ALLOW_INSECURE_DEV_AUTH", "true")
     user = auth.verify_token(token)
     assert user == {"id": "dev-id", "email": "dev@example.com", "role": "authenticated"}
 

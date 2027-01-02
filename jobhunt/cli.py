@@ -25,6 +25,10 @@ from .memory import SupabaseMemory
 from .providers import LLMError, resolve
 from .store import Store, extract_seen_archive
 
+import logging
+logger = logging.getLogger(__name__)
+
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -174,8 +178,8 @@ def _select_shortlist(jobs: list, cfg: dict, profile: dict | None = None) -> tup
         if raw_min is not None:
             try:
                 threshold = float(raw_min)
-            except (ValueError, TypeError):
-                pass
+            except (ValueError, TypeError) as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     scored = [j for j in jobs if j.score is not None]
     shortlist = [j for j in scored if float(j.score) >= threshold]
@@ -305,8 +309,8 @@ def run_pipeline(
                 from .web.state import publish_user_pipeline_log
 
                 publish_user_pipeline_log(user_email, msg)
-            except Exception:
-                pass
+            except Exception as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     if getattr(args, "strict_llm", False):
         os.environ["STRICT_LLM"] = "true"
@@ -405,8 +409,8 @@ def run_pipeline(
                         "latest_digest_job_ids": [],
                     }
                     memory.update_user_profile_json(user_email, digest_meta, token=token, use_service_key=not bool(token))
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
                 try:
                     memory.record_pipeline_run(
                         user_email,
@@ -419,8 +423,8 @@ def run_pipeline(
                         },
                         token=token,
                     )
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
             return 0
 
         # 3. Screen
@@ -447,8 +451,8 @@ def run_pipeline(
                         },
                         token=token,
                     )
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
             return 1
 
         # 4. Shortlist + draft
@@ -476,8 +480,8 @@ def run_pipeline(
                     "latest_digest_job_ids": [j.job_id for j in shortlist],
                 }
                 memory.update_user_profile_json(user_email, digest_meta, token=token, use_service_key=not bool(token))
-            except Exception:
-                pass
+            except Exception as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
             try:
                 memory.record_pipeline_run(
                     user_email,
@@ -490,8 +494,8 @@ def run_pipeline(
                     },
                     token=token,
                 )
-            except Exception:
-                pass
+            except Exception as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
         return 0
     finally:

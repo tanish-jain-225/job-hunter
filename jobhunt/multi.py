@@ -24,6 +24,10 @@ from pathlib import Path
 from typing import Any
 import requests
 
+import logging
+logger = logging.getLogger(__name__)
+
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(line_buffering=True, encoding="utf-8", errors="replace")
 
@@ -371,8 +375,8 @@ def _process_single_user(
 
             try:
                 memory.prune_pipeline_runs(user_email, keep_days=30, use_service_key=True)
-            except Exception:
-                pass
+            except Exception as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
         return len(user_candidates), len(shortlist), 1 if dispatched else 0
     except Exception as err:
@@ -390,8 +394,8 @@ def _process_single_user(
                     memory.record_pipeline_run(user_email, fail_payload, use_service_key=True)
                 except TypeError:
                     memory.record_pipeline_run(user_email, fail_payload)
-            except Exception:
-                pass
+            except Exception as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
         return 0, 0, 0
 
 

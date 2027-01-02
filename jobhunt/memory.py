@@ -23,6 +23,10 @@ import requests
 from .auth import get_supabase_config
 from .memory_codec import create_blank_profile
 
+import logging
+logger = logging.getLogger(__name__)
+
+
 __all__ = [
     "SupabaseMemory",
     "merge_db_profile_row",
@@ -1074,8 +1078,8 @@ class SupabaseMemory:
                         params={"email": f"eq.{clean_email}"},
                         timeout=self.timeout,
                     )
-                except Exception:
-                    pass
+                except Exception as _exc:
+                    logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
             # 4. Delete Supabase Auth user via Admin API when service key and UID exist.
             if self.service_key and auth_uid:
@@ -1611,5 +1615,5 @@ class SupabaseMemory:
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }
             _get_session().post(endpoint, headers=headers, json=payload, timeout=self.timeout)
-        except Exception:
-            pass
+        except Exception as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)

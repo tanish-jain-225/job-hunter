@@ -46,8 +46,8 @@ def get_project_root() -> Path:
         import jobhunt
 
         candidates.append(Path(jobhunt.__file__).resolve().parent.parent)
-    except Exception:
-        pass
+    except Exception as _exc:
+        logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     for candidate in candidates:
         if (candidate / "templates" / "index.html").is_file():
@@ -92,8 +92,8 @@ def get_user_profile(cfg: dict, email: str | None, token: str | None) -> dict:
                 profile = json.loads(profile_path.read_text(encoding="utf-8"))
                 if isinstance(profile, dict):
                     return profile
-            except (OSError, ValueError):
-                pass
+            except (OSError, ValueError) as _exc:
+                logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
         # An authenticated user must never receive the generic local profile.
         return {}
@@ -152,8 +152,8 @@ def get_user_pipeline_state(email: str | None, token: str | None = None) -> dict
                             if latest.get("logs"):
                                 cur["message"] = latest.get("logs")
                             state = dict(cur)
-        except Exception:
-            pass
+        except Exception as _exc:
+            logger.debug("Ignored %s: %s", type(_exc).__name__, _exc)
 
     return state
 
