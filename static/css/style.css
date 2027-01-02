@@ -5659,3 +5659,73 @@ html body [style*="display:none"].app-view-hidden,
     scroll-behavior: auto !important;
   }
 }
+
+/* Dynamic Landing Pricing Grid (v3.0.0) */
+.jh-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.jh-pricing-card {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.jh-pricing-featured {
+  border-color: var(--primary, #4f46e5);
+  box-shadow: 0 8px 24px rgba(79, 70, 229, 0.12);
+}
+
+.jh-pricing-tier {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--primary, #4f46e5);
+}
+
+.jh-pricing-price {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--ink, #0f172a);
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.jh-pricing-price span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted, #64748b);
+}
+
+.jh-pricing-price small {
+  width: 100%;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted, #64748b);
+}
+
+.jh-pricing-features {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--ink-soft, #334155);
+}
+
+.jh-pricing-features li::before {
+  content: "✓ ";
+  color: var(--success, #16a34a);
+  font-weight: 700;
+}

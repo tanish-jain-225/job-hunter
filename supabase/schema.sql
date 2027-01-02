@@ -381,6 +381,25 @@ CREATE POLICY "Service role manages audit events"
     USING (true)
     WITH CHECK (true);
 
+CREATE TABLE IF NOT EXISTS public.billing_webhook_events (
+    id BIGSERIAL PRIMARY KEY,
+    provider TEXT NOT NULL CHECK (provider IN ('razorpay', 'stripe')),
+    event_id TEXT NOT NULL,
+    event_type TEXT NOT NULL DEFAULT '',
+    user_email TEXT DEFAULT '',
+    processed_at TIMESTAMPTZ DEFAULT NOW(),
+    CONSTRAINT uq_billing_webhook_event UNIQUE (provider, event_id)
+);
+CREATE INDEX IF NOT EXISTS idx_billing_webhook_events_processed_at
+    ON public.billing_webhook_events (processed_at DESC);
+ALTER TABLE public.billing_webhook_events ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Service role manages billing webhook events" ON public.billing_webhook_events;
+CREATE POLICY "Service role manages billing webhook events"
+    ON public.billing_webhook_events FOR ALL
+    TO service_role
+    USING (true)
+    WITH CHECK (true);
+
 -- ------------------------------------------------------------------------------
 -- 8. Grant Schema, Table, Sequence, and Function Access
 -- ------------------------------------------------------------------------------
@@ -393,7 +412,7 @@ GRANT SELECT ON public.jobs TO authenticated;
 GRANT ALL ON public.jobs TO service_role;
 GRANT ALL ON public.user_job_feedback TO authenticated, service_role;
 GRANT SELECT ON public.user_subscriptions, public.usage_ledger TO authenticated;
-GRANT ALL ON public.user_subscriptions, public.usage_ledger, public.email_suppressions, public.audit_events TO service_role;
+GRANT ALL ON public.user_subscriptions, public.usage_ledger, public.email_suppressions, public.audit_events, public.billing_webhook_events TO service_role;
 
 DROP TRIGGER IF EXISTS set_jobs_updated_at ON public.jobs;
 CREATE TRIGGER set_jobs_updated_at
@@ -416,6 +435,7 @@ GRANT ALL ON SEQUENCE public.user_job_feedback_id_seq TO authenticated, service_
 GRANT USAGE, SELECT ON SEQUENCE public.usage_ledger_id_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.usage_ledger_id_seq TO service_role;
 GRANT ALL ON SEQUENCE public.audit_events_id_seq TO service_role;
+GRANT ALL ON SEQUENCE public.billing_webhook_events_id_seq TO service_role;
 
 GRANT EXECUTE ON FUNCTION public.handle_updated_at() TO authenticated, service_role;
 

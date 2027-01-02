@@ -389,15 +389,22 @@
     card.appendChild(hdr);
 
     const stats = data.stats || {};
+    const saas = data.saas_metrics || {};
+    const plans = saas.plans || {};
     const rows = [
       ["Signed-in Admin", data.admin_email || "—"],
       ["Total Admins", String(data.admin_count || 0)],
       ["User Profiles", String(stats.user_profiles || 0)],
+      ["Active Users (7d / 30d)", String(saas.active_users_7d || 0) + " / " + String(saas.active_users_30d || 0)],
+      ["Active Plans (F / P / T)", String(plans.free || 0) + " / " + String(plans.pro || 0) + " / " + String(plans.team || 0)],
       ["Shared Catalog Jobs", String(stats.jobs || 0)],
       ["Tracked Jobs", String(stats.user_tracked_jobs || 0)],
       ["Pipeline Runs", String(stats.user_pipeline_runs || 0)],
       ["Email Suppressions", String(stats.email_suppressions || 0)],
+      ["Webhook Events", String(stats.billing_webhook_events || 0)],
+      ["Billing Mode", data.billing_enabled ? "Enabled" : "Free Beta"],
       ["Email Provider", String(data.email_provider || "—")],
+      ["Queue Backend", String(data.queue_backend || "—")],
       ["Rate Limiter", data.redis_configured ? "Upstash Redis" : "Memory"],
       ["Analytics", String(data.analytics_backend || "none")],
       ["LLMs Ready", (data.gemini_configured ? "Gemini" : "") + (data.groq_configured ? (data.gemini_configured ? " + Groq" : "Groq") : "") || "None"],

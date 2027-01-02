@@ -214,6 +214,7 @@ def test_runs_idempotency_and_qstash_signature(monkeypatch: pytest.MonkeyPatch):
 
     monkeypatch.delenv("QSTASH_TOKEN", raising=False)
     monkeypatch.setenv("GH_DISPATCH_TOKEN", "gh_tok")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "acme/job-hunter")
     assert runs.resolve_queue_backend() == "github_actions"
     with patch("jobhunt.runs.requests.post", return_value=MagicMock(status_code=204, text="")):
         rg, _ = runs.create_run("dave@example.com", idempotency_key="gh-1")

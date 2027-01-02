@@ -1,15 +1,24 @@
 # 🚀 Release Notes — Job Hunter
 
 <p align="center">
-  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.5.0"><img src="https://img.shields.io/badge/Release-v2.5.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v2.5.0"></a>
+  <a href="https://github.com/tanish-jain-225/job-hunter/releases/tag/v3.0.0"><img src="https://img.shields.io/badge/Release-v3.0.0-0ea5e9?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v3.0.0"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter/actions"><img src="https://img.shields.io/badge/tests-732%20passed-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests"></a>
   <a href="https://github.com/tanish-jain-225/job-hunter"><img src="https://img.shields.io/badge/coverage-90%25-brightgreen?style=for-the-badge&logo=pytest&logoColor=white" alt="Coverage"></a>
   <a href="https://python.org"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python Version"></a>
 </p>
 
-> **Current Release**: `v2.5.0` | **Release Date**: January 2, 2027
+> **Current Release**: `v3.0.0` | **Release Date**: January 2, 2027
 >
-> **Quick Links**: [GitHub Release v2.5.0](https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.5.0) &bull; [Operations Runbook](docs/OPERATIONS.md) &bull; [Zero-Cost Setup](docs/ZERO_COST_ENV_SETUP.md) &bull; [Changelog](CHANGELOG.md) &bull; [System Architecture](docs/ARCHITECTURE.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+> **Quick Links**: [GitHub Release v3.0.0](https://github.com/tanish-jain-225/job-hunter/releases/tag/v3.0.0) &bull; [Go-To-Market](docs/GO_TO_MARKET.md) &bull; [Buyer Handoff](docs/BUYER_HANDOFF.md) &bull; [Changelog](CHANGELOG.md) &bull; [Live Demo](https://job-hunter-web-board.vercel.app)
+
+---
+
+## [v3.0.0] - 2027-01-02
+
+### Commercial SaaS Edition (`$0/mo` Free Mode Default)
+* **Monetization & Idempotency**: Live Razorpay Order (INR) and Stripe Checkout/Portal (USD) REST integrations, migration `006_billing_webhook_idempotency.sql` applied live on Supabase, webhook replay/duplicate protection, and plan priority/quotas in `multi.py`.
+* **Ops, Analytics & UX**: Real QStash dispatch, hashed funnel events (`capture_event`), zero-PII SaaS KPIs in Admin Overview, dynamic landing pricing driven by `PLAN_LIMITS`, twice-daily free `.github/workflows/uptime.yml` probe, and `docs/GO_TO_MARKET.md`.
+* **Verification**: Full unit, E2E, concurrency, replay, and 9-parser fuzz test suite passing.
 
 ---
 

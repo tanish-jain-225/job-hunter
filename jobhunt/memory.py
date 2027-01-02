@@ -1568,6 +1568,45 @@ class SupabaseMemory:
         except Exception:
             return []
 
+    def record_billing_webhook_event(
+        self,
+        provider: str,
+        event_id: str,
+        event_type: str = "",
+        user_email: str = "",
+    ) -> str:
+        """Atomically record a billing webhook event_id for idempotency.
+
+        Returns 'recorded', 'duplicate', or 'error' (or 'unconfigured').
+        """
+        if not self.is_configured or not self.service_key:
+            return "unconfigured"
+        if not provider or not event_id:
+            return "error"
+        try:
+            headers = self._headers(use_service_key=True)
+            headers["Prefer"] = "resolution=ignore-duplicates,return=representation"
+            resp = _get_session().post(
+                f"{self.url}/rest/v1/billing_webhook_events",
+                headers=headers,
+                json={
+                    "provider": provider.lower().strip(),
+                    "event_id": event_id.strip()[:160],
+                    "event_type": event_type.strip()[:100],
+                    "user_email": user_email.lower().strip()[:255],
+                },
+                timeout=self.timeout,
+            )
+            if resp.status_code == 409:
+                return "duplicate"
+            if resp.status_code in (200, 201):
+                rows = resp.json()
+                return "recorded" if (isinstance(rows, list) and len(rows) > 0) else "duplicate"
+            return "error"
+        except Exception as exc:
+            logger.debug("record_billing_webhook_event failed: %s", exc)
+            return "error"
+
     def get_platform_stats(self) -> Dict[str, int]:
         """Return aggregate zero-PII table counts for admin overview (service role)."""
         tables = (
@@ -1576,6 +1615,7 @@ class SupabaseMemory:
             "user_pipeline_runs",
             "jobs",
             "email_suppressions",
+            "billing_webhook_events",
         )
         counts: Dict[str, int] = {t: 0 for t in tables}
         if not self.is_configured or not self.service_key:
@@ -1598,6 +1638,49 @@ class SupabaseMemory:
             except Exception:
                 continue
         return counts
+
+    def get_saas_admin_metrics(self) -> Dict[str, Any]:
+        """Return zero-PII SaaS plan breakdown & active user aggregates (service role)."""
+        metrics: Dict[str, Any] = {
+            "active_users_7d": 0,
+            "active_users_30d": 0,
+            "plans": {"free": 0, "pro": 0, "team": 0},
+        }
+        if not self.is_configured or not self.service_key:
+            return metrics
+        headers = self._headers(use_service_key=True)
+        now = datetime.now(timezone.utc)
+        for days, key in ((7, "active_users_7d"), (30, "active_users_30d")):
+            try:
+                cutoff = (now - timedelta(days=days)).isoformat()
+                h = dict(headers)
+                h["Prefer"] = "count=exact"
+                resp = _get_session().get(
+                    f"{self.url}/rest/v1/user_profiles",
+                    headers=h,
+                    params={"select": "email", "updated_at": f"gte.{cutoff}", "limit": "0"},
+                    timeout=self.timeout,
+                )
+                cr = str(resp.headers.get("Content-Range") or "")
+                if "/" in cr and cr.rsplit("/", 1)[-1].strip().isdigit():
+                    metrics[key] = int(cr.rsplit("/", 1)[-1].strip())
+            except Exception as exc:
+                logger.debug("Active user metric %s failed: %s", key, exc)
+        try:
+            resp = _get_session().get(
+                f"{self.url}/rest/v1/user_subscriptions",
+                headers=headers,
+                params={"select": "plan,status"},
+                timeout=self.timeout,
+            )
+            if resp.status_code == 200 and isinstance(resp.json(), list):
+                for row in resp.json():
+                    plan = str(row.get("plan") or "free").lower()
+                    if row.get("status") in ("active", "trialing") and plan in metrics["plans"]:
+                        metrics["plans"][plan] += 1
+        except Exception as exc:
+            logger.debug("Plan breakdown metric failed: %s", exc)
+        return metrics
 
     # --------------------------------------------------------------------------
     # 5. Internal Helpers

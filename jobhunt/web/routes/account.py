@@ -332,6 +332,12 @@ def api_create_run():
     idem_key = request.headers.get("Idempotency-Key") or None
     data = request.get_json(silent=True) or {}
     run, created = runs.create_run(email, idempotency_key=idem_key, payload=data if isinstance(data, dict) else {})
+    if created:
+        capture_event(
+            "scan_triggered",
+            "sha256:" + hashlib.sha256(email.lower().strip().encode("utf-8")).hexdigest()[:32],
+            {"queue_backend": run.get("queue_backend")},
+        )
     return jsonify({"status": "success", "created": created, "run": run}), 202 if created else 200
 
 
@@ -362,7 +368,7 @@ def api_get_run(run_id: str):
 
 @account_bp.route("/api/webhooks/qstash", methods=["POST"])
 def api_qstash_webhook():
-    """Receive QStash signed callback and update run status."""
+    """Receive QStash signed callback, dispatch run when configured, and update status."""
     signing_key = (os.environ.get("QSTASH_CURRENT_SIGNING_KEY") or os.environ.get("QSTASH_SIGNING_KEY") or "").strip()
     sig = request.headers.get("Upstash-Signature") or request.headers.get("X-QStash-Signature") or ""
     raw_body = request.get_data() or b""
@@ -377,22 +383,54 @@ def api_qstash_webhook():
         attempt_count = int(payload.get("attempt_count", 0))
     except (TypeError, ValueError):
         return jsonify({"status": "error", "message": "attempt_count must be an integer."}), 400
-    updated = runs.update_run(run_id, status="running", attempt_count=attempt_count + 1)
+
+    existing = runs.get_run(run_id)
+    if not existing:
+        return jsonify({"status": "error", "message": "Run not found."}), 404
+
+    dispatched = False
+    target_status = "running"
+    dispatch_error: str | None = None
+    has_gh_dispatch = bool(
+        (
+            os.environ.get("GH_DISPATCH_TOKEN")
+            or os.environ.get("GITHUB_DISPATCH_TOKEN")
+            or os.environ.get("GH_TOKEN")
+            or os.environ.get("GITHUB_TOKEN")
+            or ""
+        ).strip()
+        and branding.get_github_repo()
+    )
+    if has_gh_dispatch and existing.get("status") == "queued":
+        ok, detail = runs._dispatch_github_actions(existing)
+        if ok:
+            dispatched = True
+        else:
+            target_status = "dispatch_failed"
+            dispatch_error = detail
+
+    updated = runs.update_run(
+        run_id,
+        status=target_status,
+        attempt_count=attempt_count + 1,
+        error=dispatch_error,
+    )
     if not updated:
         return jsonify({"status": "error", "message": "Run not found."}), 404
-    return jsonify({"status": "success", "run": updated})
+    return jsonify({"status": "success", "dispatched": dispatched, "run": updated})
 
 
 @account_bp.route("/api/admin/overview", methods=["GET"])
 @require_admin
 def api_admin_overview():
-    """Admin-only operational summary restricted to ADMIN_EMAILS."""
+    """Admin-only operational & SaaS KPI summary restricted to ADMIN_EMAILS."""
     from ... import billing, runs as run_mod
     from ...auth import get_admin_emails
 
     is_vercel = os.environ.get("VERCEL") == "1"
     memory = SupabaseMemory()
     stats = memory.get_platform_stats() if memory.is_configured else {}
+    saas_metrics = memory.get_saas_admin_metrics() if memory.is_configured else {}
 
     return jsonify(
         {
@@ -412,5 +450,6 @@ def api_admin_overview():
             "groq_configured": bool((os.environ.get("GROQ_API_KEY") or "").strip()),
             "gemini_configured": bool((os.environ.get("GEMINI_API_KEY") or "").strip()),
             "stats": stats,
+            "saas_metrics": saas_metrics,
         }
     )

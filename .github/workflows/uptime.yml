@@ -1,0 +1,42 @@
+name: Production Uptime Probe
+
+on:
+  schedule:
+    # Twice daily read-only synthetic probe ($0/mo)
+    - cron: '17 3,15 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Probe Health & Public Catalog
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check live /api/health and /api/catalog/preview
+        env:
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request
+
+          base = os.environ.get("APP_BASE_URL", "").strip().rstrip("/")
+          if not base:
+              print("APP_BASE_URL secret not set; skipping uptime probe.")
+              sys.exit(0)
+
+          with urllib.request.urlopen(f"{base}/api/health?deep=1", timeout=20) as r:
+              health = json.loads(r.read().decode("utf-8"))
+              assert r.status == 200 and health.get("status") == "healthy", health
+              assert health.get("database_status") == "connected", health
+
+          with urllib.request.urlopen(f"{base}/api/catalog/preview?limit=3", timeout=20) as r:
+              preview = json.loads(r.read().decode("utf-8"))
+              assert r.status == 200 and len(preview.get("jobs", [])) > 0, preview
+
+          print(f"OK: {base} healthy (v{health.get('version')}, db={health.get('database_status')}, catalog={preview.get('source')})")
+          PY

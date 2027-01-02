@@ -242,6 +242,35 @@
     </div>
   </div>
 
+  <!-- Dynamic Pricing Section (driven directly from billing.PLAN_LIMITS) -->
+  <div class="landing-section" id="pricing-section">
+    <div class="section-header">
+      <h2 class="section-title">{% if billing_enabled %}Simple, Transparent Plans{% else %}Free Open Beta — $0/month{% endif %}</h2>
+      <p class="section-subtitle">{% if billing_enabled %}Start free and upgrade only when you want more custom boards and daily AI screenings.{% else %}All features are unlocked free today while in open beta. Paid tiers activate only when billing is enabled.{% endif %}</p>
+    </div>
+    <div class="jh-pricing-grid">
+      {% for key, plan in plans.items() %}
+      <div class="jh-pricing-card{% if key == 'pro' %} jh-pricing-featured{% endif %}">
+        <div class="jh-pricing-tier">{{ plan.name }}</div>
+        <div class="jh-pricing-price">
+          {% if billing_enabled and plan.price_usd_monthly > 0 %}
+            ${{ plan.price_usd_monthly }}<span>/mo</span>
+            <small>₹{{ plan.price_inr_monthly }}/mo</small>
+          {% else %}
+            $0<span>/mo</span>
+          {% endif %}
+        </div>
+        <ul class="jh-pricing-features">
+          <li>Up to {{ plan.max_custom_companies }} custom ATS boards</li>
+          <li>{{ plan.max_daily_screenings }} AI screenings / day</li>
+          <li>{{ plan.max_daily_runs }} cloud scans / day</li>
+          <li>{% if plan.priority_queue %}Priority batch queue{% else %}Standard batch queue{% endif %}</li>
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
   <!-- Landing Footer -->
   <footer class="landing-footer">
     <div class="footer-content">

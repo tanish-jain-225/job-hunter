@@ -164,6 +164,13 @@ def _process_single_user(
 
         if unseen_jobs:
             max_jobs_to_screen = int(os.environ.get("MAX_JOBS_TO_SCREEN") or cfg.get("max_jobs_to_screen", 10))
+            from . import billing
+
+            if billing.is_billing_enabled():
+                user_plan = str(user.get("plan_tier") or "free").strip().lower()
+                plan_cap = billing.get_plan_limits(user_plan).get("max_daily_screenings")
+                if isinstance(plan_cap, int) and plan_cap > 0:
+                    max_jobs_to_screen = plan_cap
             if len(unseen_jobs) > max_jobs_to_screen:
                 # Pass 1: Instant keyword pre-ranking across ALL unseen jobs (0.01s)
                 llm.keyword_screen(unseen_jobs, profile_dict)
@@ -571,6 +578,16 @@ def run_multi_user_pipeline(
             len(_get_active_api_keys("anthropic")),
         )
         worker_count = min(6, max(2, key_pool_size * 2))
+
+    # Order users by plan priority when commercial billing is enabled
+    from . import billing
+
+    if billing.is_billing_enabled() and len(users_to_process) > 1:
+        _priority_rank = {"team": 0, "pro": 1, "free": 2}
+        users_to_process = sorted(
+            users_to_process,
+            key=lambda u: _priority_rank.get(str(u.get("plan_tier") or "free").strip().lower(), 2),
+        )
 
     batch_state: dict[str, Any] = {
         "lock": threading.Lock(),

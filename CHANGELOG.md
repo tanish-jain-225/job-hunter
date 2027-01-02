@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [3.0.0] — 2027-01-02
+
+### Commercial SaaS Readiness (`$0/mo` Free Mode Preserved)
+- **Real Razorpay & Stripe checkout + Stripe portal (`jobhunt/billing.py`, `jobhunt/web/routes/billing.py`)**: Pure-`requests` order/session creation (no heavy SDKs), self-serve `POST /api/billing/portal`, and `plan_tier` priority + daily screening caps in `jobhunt/multi.py` when `BILLING_ENABLED=true`.
+- **Webhook idempotency migration (`supabase/migrations/006_billing_webhook_idempotency.sql`)**: Applied live on Supabase with RLS enabled and `UNIQUE (provider, event_id)`; blocks duplicate/replayed mutations.
+- **Real QStash dispatch & SaaS KPIs (`jobhunt/web/routes/account.py`, `jobhunt/memory.py`, `static/js/modules/product_v2.js`)**: Verified QStash callbacks dispatch queued runs via GitHub Actions; hashed `capture_event()` hooks on run/checkout/subscription events; zero-PII active user (`7d`/`30d`) and plan counts in Admin Overview.
+- **Dynamic landing pricing & uptime probe (`templates/partials/landing.html`, `static/css/style.css`, `.github/workflows/uptime.yml`, `docs/GO_TO_MARKET.md`)**: Pricing grid rendered directly from `billing.PLAN_LIMITS` (shows Free Open Beta when `BILLING_ENABLED=false`); twice-daily synthetic health + catalog probe workflow.
+- **New tests (`tests/test_scale_and_billing.py`)**: Checkout, portal, webhook dedupe/replay, QStash dispatch, 20x concurrent idempotent runs, tenant isolation, and hostile JSON fuzzing across all 9 ATS parsers.
+
+---
+
 ## [2.5.0] — 2027-01-02
 
 ### Security, Privacy & Turnkey Sell-Readiness
@@ -54,6 +65,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 Older releases (v1.0.0–v2.2.0) are archived in [docs/archive/CHANGELOG_PRE_V2_3.md](docs/archive/CHANGELOG_PRE_V2_3.md).
 
+[3.0.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v3.0.0
 [2.5.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.5.0
 [2.4.1]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.1
 [2.4.0]: https://github.com/tanish-jain-225/job-hunter/releases/tag/v2.4.0
