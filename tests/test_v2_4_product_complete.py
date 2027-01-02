@@ -213,3 +213,54 @@ def test_account_delete_returns_502_on_remote_failure(monkeypatch: pytest.Monkey
         resp = client.delete("/api/account", json={"confirm": "DELETE"})
         assert resp.status_code == 502
         assert resp.get_json()["remote_deleted"] is False
+
+
+def test_catalog_preview_supabase_fallback_and_jobs_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "anon")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "svc")
+
+    sample_rows = [
+        {
+            "job_id": "gh:acme:1",
+            "company": "Acme",
+            "ats": "greenhouse",
+            "title": "Software Engineer",
+            "location": "Remote",
+            "url": "https://boards.greenhouse.io/acme/jobs/1",
+            "posted_at": "2027-01-01T12:00:00+00:00",
+            "is_active": True,
+        }
+    ]
+    mem = SupabaseMemory()
+    fake = MagicMock()
+    fake.get.return_value = MagicMock(status_code=200, json=lambda: sample_rows)
+    with patch("jobhunt.memory._get_session", return_value=fake):
+        rows = mem.get_public_catalog_jobs(limit=25)
+    assert len(rows) == 1
+    assert rows[0]["job_id"] == "gh:acme:1"
+    call_params = fake.get.call_args.kwargs["params"]
+    assert call_params["is_active"] == "eq.true"
+    assert "user_email" not in call_params["select"]
+
+    with patch("jobhunt.catalog._load_supabase_catalog_jobs", return_value=sample_rows):
+        preview = catalog.preview_catalog_matches(
+            {"max_age_days": 365},
+            limit=25,
+            root_dir=tmp_path,
+        )
+    assert preview["source"] == "supabase"
+    assert preview["jobs"] == preview["sample"]
+    assert len(preview["jobs"]) == 1
+
+    app = create_app()
+    client = app.test_client()
+    with patch("jobhunt.catalog._load_local_catalog_jobs", return_value=([], "")), patch(
+        "jobhunt.catalog._load_supabase_catalog_jobs", return_value=sample_rows
+    ):
+        resp = client.get("/api/catalog/preview?limit=25&max_age_days=365")
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert body["source"] == "supabase"
+    assert len(body["jobs"]) == 1
+    assert len(body["sample"]) == 1

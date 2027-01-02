@@ -935,7 +935,9 @@ def api_catalog_preview():
     raw_titles = request.args.get("titles", "").strip()
     raw_locs = request.args.get("locations", "").strip()
     raw_max_age = request.args.get("max_age_days", "28").strip()
+    raw_limit = request.args.get("limit", "10").strip()
     max_age = int(raw_max_age) if raw_max_age.isdigit() else 28
+    limit = int(raw_limit) if raw_limit.isdigit() else 10
     filters: dict[str, Any] = {
         "max_age_days": max(1, min(max_age, 365)),
         "allow_remote": request.args.get("allow_remote", "true").lower() != "false",
@@ -944,7 +946,7 @@ def api_catalog_preview():
         filters["include_titles"] = [t.strip() for t in raw_titles.split(",") if t.strip()]
     if raw_locs:
         filters["locations"] = [loc.strip() for loc in raw_locs.split(",") if loc.strip()]
-    preview = preview_catalog_matches(filters, limit=10)
+    preview = preview_catalog_matches(filters, limit=max(1, min(limit, 120)))
     return jsonify({"status": "success", **preview})
 
 

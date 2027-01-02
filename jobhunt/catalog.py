@@ -203,6 +203,30 @@ def _load_local_catalog_jobs(root_dir: Path | None = None) -> tuple[list[dict[st
                     return data["jobs"], str(rel)
             except Exception:
                 continue
+    return [], ""
+
+
+def _load_supabase_catalog_jobs(limit: int = 300) -> list[dict[str, Any]]:
+    try:
+        from .memory import SupabaseMemory
+
+        mem = SupabaseMemory()
+        if not mem.is_configured or not mem.service_key:
+            return []
+        return mem.get_public_catalog_jobs(limit=limit)
+    except Exception:
+        return []
+
+
+def _load_catalog_jobs(root_dir: Path | None = None, *, limit: int = 300) -> tuple[list[dict[str, Any]], str]:
+    local_jobs, local_source = _load_local_catalog_jobs(root_dir=root_dir)
+    if local_jobs:
+        return local_jobs, local_source
+
+    supa_jobs = _load_supabase_catalog_jobs(limit=limit)
+    if supa_jobs:
+        return supa_jobs, "supabase"
+
     from .mock import fetch_all_mock
 
     mock_jobs = [
@@ -228,10 +252,10 @@ def preview_catalog_matches(
     limit: int = 10,
     root_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Run zero-LLM deterministic prefilter preview against cached catalog jobs."""
+    """Run zero-LLM deterministic prefilter preview against cached or Supabase catalog jobs."""
     source = "provided"
     if raw_jobs is None:
-        raw_jobs, source = _load_local_catalog_jobs(root_dir=root_dir)
+        raw_jobs, source = _load_catalog_jobs(root_dir=root_dir, limit=max(300, limit))
 
     job_objs: list[Job] = []
     for item in raw_jobs:
@@ -256,7 +280,7 @@ def preview_catalog_matches(
     exclusion_pct = round((excluded / total) * 100.0, 2) if total > 0 else 0.0
 
     preview_items = []
-    for j in matched[: max(1, min(limit, 50))]:
+    for j in matched[: max(1, min(limit, 120))]:
         days_open = compute_days_open(j.posted_at)
         preview_items.append(
             {
@@ -278,6 +302,7 @@ def preview_catalog_matches(
         "excluded_count": excluded,
         "exclusion_pct": exclusion_pct,
         "sample": preview_items,
+        "jobs": preview_items,
     }
 
 

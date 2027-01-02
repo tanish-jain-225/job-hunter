@@ -546,7 +546,7 @@ def test_pipeline_stage_filters_kit_and_inline_transitions(browser_page, live_se
     assert del_job_id is not None
     page.once("dialog", lambda dialog: dialog.accept())
     first_del_btn.click()
-    page.wait_for_timeout(500)
+    page.wait_for_selector(f"[id='job-card-{del_job_id}']", state="detached", timeout=5000)
     assert page.query_selector(f"[id='job-card-{del_job_id}']") is None
 
     assert len(page_errors) == 0, f"Page errors: {page_errors}"

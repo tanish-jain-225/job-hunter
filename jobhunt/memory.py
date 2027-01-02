@@ -1540,6 +1540,30 @@ class SupabaseMemory:
         except Exception:
             return []
 
+    def get_public_catalog_jobs(self, limit: int = 300) -> List[Dict[str, Any]]:
+        """Read non-PII active postings from shared public.jobs catalog (service role)."""
+        if not self.is_configured or not self.service_key:
+            return []
+        try:
+            capped = max(1, min(int(limit), 500))
+            resp = _get_session().get(
+                f"{self.url}/rest/v1/jobs",
+                headers=self._headers(use_service_key=True),
+                params={
+                    "is_active": "eq.true",
+                    "select": "job_id,company,ats,title,location,url,posted_at,is_active",
+                    "order": "posted_at.desc.nullslast",
+                    "limit": str(capped),
+                },
+                timeout=self.timeout,
+            )
+            if resp.status_code != 200:
+                return []
+            rows = resp.json()
+            return rows if isinstance(rows, list) else []
+        except Exception:
+            return []
+
     def get_platform_stats(self) -> Dict[str, int]:
         """Return aggregate zero-PII table counts for admin overview (service role)."""
         tables = (
