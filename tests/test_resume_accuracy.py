@@ -84,9 +84,9 @@ def test_calculate_timeline_yoe_excludes_internships():
 def test_calculate_timeline_yoe_clamps_freshers_and_students():
     """Verify students and freshers graduating in 2025/2026/2027 are clamped to 0.0 YoE."""
     resume_text = """
-    Tanish Sanghvi
+    Aarav Patel
     Final-year Automation and Robotics Engineering student (Class of 2027)
-    VESIT, Mumbai (Aug 2023 - May 2027)
+    State Institute of Technology, Mumbai (Aug 2023 - May 2027)
     Built 4 years of college projects in Python and React.
     """
     yoe = calculate_timeline_yoe(None, graduation_year=2027, resume_text=resume_text)
@@ -137,12 +137,12 @@ def test_sanitize_candidate_name_strips_headers_and_noise():
     """Verify name sanitization extracts real candidate names and rejects document titles and contact info."""
     lines = [
         "RESUME",
-        "Tanish Sanghvi | Software Engineer | tanish@example.com | +91 7021341948",
-        "Dombivli, Maharashtra, India",
+        "Aarav Patel | Software Engineer | aarav.patel@example.com | +91 9876543210",
+        "Pune, Maharashtra, India",
         "Summary of Qualifications",
     ]
     name = sanitize_candidate_name(None, text_lines=lines)
-    assert name == "Tanish Sanghvi"
+    assert name == "Aarav Patel"
 
     # Direct dirty raw names
     assert sanitize_candidate_name("Resume - John Doe") == "John Doe"
@@ -175,8 +175,8 @@ def test_synthesize_headline_for_backend_engineer():
 def test_end_to_end_student_resume_upload_clamping(client, mock_supabase_env):
     """End-to-end integration test verifying a student resume upload produces 0.0 YoE, fresher level, and immediate notice."""
     student_resume = """
-    Tanish Sanghvi | Software Engineer | tanishjain@example.com | +91 7021341948
-    Dombivli, Maharashtra, India
+    Aarav Patel | Software Engineer | aarav.patel@example.com | +91 9876543210
+    Pune, Maharashtra, India
 
     PROFESSIONAL SUMMARY
     Final-year Automation and Robotics Engineering student (Class of 2027) with hands-on experience building full-stack web applications.
@@ -188,7 +188,7 @@ def test_end_to_end_student_resume_upload_clamping(client, mock_supabase_env):
     Developer Tools: Docker, Git, GitHub Actions
 
     EDUCATION
-    VESIT, Mumbai - B.E. Automation and Robotics Engineering (Aug 2023 - May 2027)
+    State Institute of Technology, Mumbai - B.E. Automation and Robotics Engineering (Aug 2023 - May 2027)
     """
 
     with (
@@ -197,7 +197,7 @@ def test_end_to_end_student_resume_upload_clamping(client, mock_supabase_env):
     ):
         res = client.post(
             "/api/resume/upload",
-            json={"resume_text": student_resume, "filename": "tanish_resume.txt"},
+            json={"resume_text": student_resume, "filename": "candidate_resume.txt"},
             headers={"Authorization": "Bearer mock-token"},
         )
         assert res.status_code == 200
@@ -205,7 +205,7 @@ def test_end_to_end_student_resume_upload_clamping(client, mock_supabase_env):
         assert data["status"] == "success"
 
         prof = data["profile"]
-        assert prof["name"] == "Tanish Sanghvi"
+        assert prof["name"] == "Aarav Patel"
         assert prof["experience_years"] == 0.0
         assert prof["years_experience"] == 0.0
         assert prof["experience_level"] == "fresher"
@@ -369,7 +369,7 @@ def test_parse_projects_smart_accuracy():
 def test_parse_summary_smart_accuracy():
     """Verify smart executive summary parser extracts career overview and excludes bullet points."""
     text = """
-    TANISH SANGHVI
+    AARAV PATEL
     Professional Summary
     Final-year Automation and Robotics Engineering student with hands-on project experience building full-stack applications.
     Worked with relational and NoSQL databases, authentication, schema validation and automated testing pipelines.
@@ -385,18 +385,18 @@ def test_parse_summary_smart_accuracy():
 def test_parse_contact_smart_accuracy():
     """Verify smart contact parser extracts phone numbers, emails, and LinkedIn / GitHub profile links."""
     text = """
-    TANISH SANGHVI
-    Dombivli, Maharashtra, India | +91-7021341948 | tanishjain020205@gmail.com
+    AARAV PATEL
+    Pune, Maharashtra, India | +91-9876543210 | aarav.patel@example.com
     Links & Profiles:
-    - https://www.linkedin.com/in/tanish-jain-tj02022005
-    - https://github.com/tanish-jain-225
-    - https://department-ledger-portal.vercel.app
+    - https://www.linkedin.com/in/aarav-patel-dev
+    - https://github.com/aarav-patel-dev
+    - https://portfolio-example.vercel.app
     """
     contacts = parse_contact_smart(text)
-    assert contacts["phone"] == "+91-7021341948"
-    assert contacts["email"] == "tanishjain020205@gmail.com"
-    assert "tanish-jain-225" in contacts["github"]
-    assert "tanish-jain-tj02022005" in contacts["linkedin"]
+    assert contacts["phone"] == "+91-9876543210"
+    assert contacts["email"] == "aarav.patel@example.com"
+    assert "aarav-patel-dev" in contacts["github"]
+    assert "aarav-patel-dev" in contacts["linkedin"]
 
 
 def test_detect_preferred_locations_smart_corridors():

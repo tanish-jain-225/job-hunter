@@ -53,7 +53,8 @@ def extract_text_from_docx(content: bytes) -> str:
             if "word/document.xml" not in zf.namelist():
                 raise ValueError("DOCX file is missing word/document.xml.")
 
-            xml_bytes = zf.read("word/document.xml")
+            with zf.open("word/document.xml") as doc_stream:
+                xml_bytes = doc_stream.read(MAX_DECOMPRESSED_BYTES + 1)
             if len(xml_bytes) > MAX_DECOMPRESSED_BYTES:
                 raise ValueError("DOCX document XML exceeds safe size limit.")
     except zipfile.BadZipFile as exc:

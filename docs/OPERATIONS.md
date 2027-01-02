@@ -23,8 +23,8 @@ Practical day-to-day operational procedures for running **Job Hunter** in produc
 ## 3. Dual-Admin Operations
 
 - Both operator emails are configured as equal app admins via comma-separated `ADMIN_EMAILS`.
-- Outbound SMTP sends from `SMTP_USER` (`job.hunter.web.board@gmail.com`) with mail forwarding enabled to the primary inbox.
-- On GitHub (personal repo plan limit), `tanish-jain-225` is `admin` owner and `jobhunterwebboard` is `write` collaborator + equal `CODEOWNER`.
+- Outbound SMTP sends from the configured `SMTP_USER` address (with optional forwarding to a primary operator inbox).
+- On GitHub (personal repo plan limit), one owner account holds `admin` while any co-operator can be added as `write` collaborator and equal `CODEOWNER`.
 
 ## 4. Common Incidents & Recovery
 

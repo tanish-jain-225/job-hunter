@@ -104,9 +104,14 @@ def create_app(
         static_folder=stat,
     )
 
-    app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY") or os.urandom(24).hex()
-    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
     is_prod = os.environ.get("VERCEL") == "1" or os.environ.get("FLASK_ENV") == "production"
+    secret_key = (os.environ.get("FLASK_SECRET_KEY") or "").strip()
+    if is_prod and len(secret_key) < 32:
+        raise RuntimeError(
+            "FLASK_SECRET_KEY must be set to at least 32 characters in production (VERCEL=1 or FLASK_ENV=production)."
+        )
+    app.config["SECRET_KEY"] = secret_key or os.urandom(24).hex()
+    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
     app.config["SESSION_COOKIE_SECURE"] = is_prod
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"

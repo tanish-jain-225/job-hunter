@@ -313,3 +313,106 @@ class TestSSRFSafeUrlAndSlug:
 
         resp_https = client.get("/", base_url="https://example.com")
         assert resp_https.headers.get("Strict-Transport-Security") == "max-age=31536000; includeSubDomains"
+
+
+class TestV25AdversarialHardening:
+    """Adversarial checks for DOCX streaming cap, strict URL sanitizer, SSRF hops, SECRET_KEY, and dev JWT gate."""
+
+    def test_docx_streaming_guard_rejects_spoofed_header_zip_bomb(self):
+        import io
+        import zipfile
+        from unittest.mock import MagicMock, patch
+
+        from jobhunt import docx_parser
+
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("word/document.xml", b"<w:document>" + b"A" * 1024 + b"</w:document>")
+        raw_zip = buf.getvalue()
+
+        # Even if ZIP central-directory header claims file_size=1, streaming read enforces cap
+        fake_info = MagicMock(filename="word/document.xml", file_size=1)
+        real_open = zipfile.ZipFile.open
+
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(docx_parser, "MAX_DECOMPRESSED_BYTES", 512)
+            with patch.object(zipfile.ZipFile, "infolist", return_value=[fake_info]):
+                with patch.object(zipfile.ZipFile, "open", real_open):
+                    with pytest.raises(ValueError, match="safe size limit"):
+                        docx_parser.extract_text_from_docx(raw_zip)
+
+    @pytest.mark.parametrize(
+        "bad_url",
+        [
+            "JavaScript:alert(1)",
+            "DATA:text/html,<script>alert(1)</script>",
+            "http://169.254.169.254/latest/meta-data/",
+            "http://127.0.0.1:8080/internal",
+            "http://10.0.0.5/secret",
+            "http://172.16.0.1/secret",
+            "http://192.168.1.1/admin",
+            "http://[::1]/admin",
+            'https://example.com/job" onclick="alert(1)',
+            "https://example.com/job\r\nHeader: x",
+        ],
+    )
+    def test_sanitize_job_url_blocks_schemes_private_ips_and_injection(self, bad_url: str):
+        from jobhunt.store_paths import sanitize_job_url
+
+        out = sanitize_job_url(bad_url, company="Acme", title="Engineer")
+        assert out.startswith("https://www.google.com/search?q=")
+
+    def test_verify_blocks_ssrf_redirect_to_metadata(self):
+        from unittest.mock import MagicMock
+
+        from jobhunt.verify import check_single_board
+
+        redir = MagicMock(status_code=302, headers={"Location": "http://169.254.169.254/latest/meta-data/"})
+        sess = MagicMock()
+        sess.get.return_value = redir
+        _, ok, reason = check_single_board({"ats": "greenhouse", "slug": "stripe"}, session=sess)
+        assert ok is False
+        assert reason == "Blocked unsafe redirect"
+        assert sess.get.call_args.kwargs["allow_redirects"] is False
+
+    def test_prod_secret_key_fail_fast_and_dev_jwt_blocked_in_prod(self, monkeypatch: pytest.MonkeyPatch):
+        import jwt as pyjwt
+
+        from jobhunt import auth
+
+        monkeypatch.setenv("FLASK_ENV", "production")
+        monkeypatch.delenv("FLASK_SECRET_KEY", raising=False)
+        with pytest.raises(RuntimeError, match="FLASK_SECRET_KEY"):
+            create_app()
+
+        monkeypatch.setenv("FLASK_SECRET_KEY", "short")
+        with pytest.raises(RuntimeError, match="FLASK_SECRET_KEY"):
+            create_app()
+
+        # Unsigned dev JWT must be hard-blocked in production even if opt-in flag is set
+        monkeypatch.setenv("ALLOW_INSECURE_DEV_AUTH", "true")
+        monkeypatch.delenv("SUPABASE_URL", raising=False)
+        monkeypatch.delenv("SUPABASE_ANON_KEY", raising=False)
+        monkeypatch.delenv("SUPABASE_JWT_SECRET", raising=False)
+        unsigned = pyjwt.encode({"sub": "u1", "email": "attacker@evil.test"}, "dev", algorithm="HS256")
+        assert auth.verify_token(unsigned) is None
+
+        # Outside prod, still blocked without explicit ALLOW_INSECURE_DEV_AUTH
+        monkeypatch.delenv("FLASK_ENV", raising=False)
+        monkeypatch.delenv("VERCEL", raising=False)
+        monkeypatch.delenv("ALLOW_INSECURE_DEV_AUTH", raising=False)
+        assert auth.verify_token(unsigned) is None
+
+    def test_cookie_auth_csrf_rejects_cross_origin_mutating_request(self, monkeypatch: pytest.MonkeyPatch):
+        from unittest.mock import patch
+
+        monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+        monkeypatch.setenv("SUPABASE_ANON_KEY", "anon")
+        monkeypatch.setenv("AUTH_REQUIRED", "true")
+        app = create_app()
+        client = app.test_client()
+        client.set_cookie("sb_access_token", "fake-jwt-cookie")
+        with patch("jobhunt.auth.verify_token", return_value={"email": "u@test.com"}):
+            resp = client.post("/api/companies/add", json={}, headers={"Origin": "https://evil.example"})
+            assert resp.status_code == 403
+            assert resp.get_json()["code"] == "CSRF_REJECTED"

@@ -146,9 +146,9 @@ def test_admin_emails_role_isolation(monkeypatch: pytest.MonkeyPatch):
     from jobhunt import auth
 
     _clear_all_env(monkeypatch)
-    monkeypatch.setenv("ADMIN_EMAILS", "job.hunter.web.board@gmail.com")
-    assert auth.is_admin_email("job.hunter.web.board@gmail.com") is True
-    assert auth.is_admin_email("JOB.HUNTER.WEB.BOARD@GMAIL.COM") is True
+    monkeypatch.setenv("ADMIN_EMAILS", "admin.ops@example.com")
+    assert auth.is_admin_email("admin.ops@example.com") is True
+    assert auth.is_admin_email("ADMIN.OPS@EXAMPLE.COM") is True
     assert auth.is_admin_email("regular.user@example.com") is False
     assert auth.is_admin_email("") is False
 

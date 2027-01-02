@@ -422,7 +422,7 @@ def test_resume_upload_unsupported_extension_rejection(client, mock_supabase_env
 def test_resume_upload_fallback_experience_and_clean_name(client, mock_supabase_env):
     """Verify smart fallback parses YoE accurately and sanitizes username without numeric suffixes."""
     raw_resume = """
-    Tanish Jain
+    Aarav Patel
     Full Stack Developer
     B.Tech Computer Science
     4 years of experience building scalable distributed systems in Python and React.
@@ -430,7 +430,7 @@ def test_resume_upload_fallback_experience_and_clean_name(client, mock_supabase_
     """
     with (
         patch("jobhunt.llm.build_profile", side_effect=Exception("LLM Timeout")),
-        patch("requests.get", return_value=MagicMock(status_code=200, json=lambda: [{"name": "Tanish Jain"}])),
+        patch("requests.get", return_value=MagicMock(status_code=200, json=lambda: [{"name": "Aarav Patel"}])),
     ):
         res = client.post(
             "/api/resume/upload",
@@ -441,7 +441,7 @@ def test_resume_upload_fallback_experience_and_clean_name(client, mock_supabase_
         data = res.get_json()
         assert data["status"] == "success"
         prof = data["profile"]
-        assert prof["name"] == "Tanish Jain"
+        assert prof["name"] == "Aarav Patel"
         assert prof["experience_years"] == 4.0
         assert prof["experience_level"] == "3-5"
         assert prof["seniority"] == "mid"

@@ -257,8 +257,10 @@ def verify_token(token: str) -> Optional[Dict[str, Any]]:
             logger.warning("[Auth] Supabase verification request failed: %s", e)
             return None
 
-    # 3. If no secret and no Supabase URL configured, fallback decode without signature if in dev mode
-    if jwt and not is_auth_required():
+    # 3. Unsigned JWT fallback is allowed ONLY in explicit local dev opt-in, never in production.
+    is_prod = os.environ.get("VERCEL") == "1" or os.environ.get("FLASK_ENV") == "production"
+    allow_dev = (os.environ.get("ALLOW_INSECURE_DEV_AUTH") or "").strip().lower() in ("1", "true", "yes")
+    if jwt and allow_dev and not is_prod and not is_auth_required():
         try:
             decoded = jwt.decode(token, options={"verify_signature": False})
             return {
@@ -266,8 +268,8 @@ def verify_token(token: str) -> Optional[Dict[str, Any]]:
                 "email": decoded.get("email", "dev@example.com"),
                 "role": "authenticated",
             }
-        except Exception:
-            pass
+        except (jwt.PyJWTError, ValueError, TypeError) as exc:
+            logger.debug("Ignored invalid unsigned dev JWT: %s", exc)
 
     return None
 

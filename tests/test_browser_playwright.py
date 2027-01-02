@@ -216,6 +216,18 @@ def test_landing_page_unauthenticated_render(playwright_browser, live_server):
         page.wait_for_timeout(150)
         assert page.is_visible("#form-signin")
 
+        # Verify hardened frontend resolveJobUrl rejects unsafe schemes & metadata hosts
+        unsafe_results = page.evaluate("""() => [
+            resolveJobUrl({url: 'JavaScript:alert(1)', company: 'Acme', title: 'Dev'}),
+            resolveJobUrl({url: 'DATA:text/html,<script>x</script>', company: 'Acme', title: 'Dev'}),
+            resolveJobUrl({url: 'http://169.254.169.254/latest/meta-data/', company: 'Acme', title: 'Dev'}),
+            resolveJobUrl({url: 'https://example.com/job" onclick="alert(1)', company: 'Acme', title: 'Dev'}),
+            resolveJobUrl({url: 'HTTPS://boards.greenhouse.io/acme/jobs/1'})
+        ]""")
+        for idx in range(4):
+            assert unsafe_results[idx].startswith("https://www.google.com/search?q="), unsafe_results[idx]
+        assert unsafe_results[4] == "https://boards.greenhouse.io/acme/jobs/1"
+
         assert len(page_errors) == 0, f"Page errors: {page_errors}"
     finally:
         try:

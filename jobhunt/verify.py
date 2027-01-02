@@ -11,25 +11,29 @@ import concurrent.futures
 import logging
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin
 
 import requests
 import yaml
 
+from .branding import user_agent
 from .fetch import REGISTERED_ATS
 from .parsers.utils import is_safe_url, is_valid_slug
 
 logger = logging.getLogger(__name__)
 
-UA = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/plain, */*",
-}
+
+def _verify_headers() -> dict[str, str]:
+    return {
+        "User-Agent": user_agent("JobHunterVerify"),
+        "Accept": "application/json, text/plain, */*",
+    }
 
 
 def check_single_board(
     company: dict, timeout: int = 10, session: requests.Session | None = None
 ) -> tuple[dict, bool, Any]:
-    """Check a single company's ATS board endpoint."""
+    """Check a single company's ATS board endpoint with SSRF redirect-hop checks."""
     ats = str(company.get("ats", "")).lower().strip()
     slug = str(company.get("slug", "")).strip()
 
@@ -46,14 +50,28 @@ def check_single_board(
     if not is_safe_url(url):
         return company, False, "Blocked unsafe URL"
     sess = session or requests
+    headers = _verify_headers()
 
     for attempt in range(2):
         try:
-            r = sess.get(url, headers=UA, timeout=timeout)
-            if r.status_code == 200:
+            current_url = url
+            r = None
+            for _hop in range(4):
+                r = sess.get(current_url, headers=headers, timeout=timeout, allow_redirects=False)
+                if r.status_code in (301, 302, 303, 307, 308):
+                    location = str(r.headers.get("Location") or "").strip()
+                    if not location:
+                        return company, False, r.status_code
+                    next_url = urljoin(current_url, location)
+                    if not is_safe_url(next_url):
+                        return company, False, "Blocked unsafe redirect"
+                    current_url = next_url
+                    continue
+                break
+            if r is not None and r.status_code == 200:
                 return company, True, 200
             if attempt == 1:
-                return company, False, r.status_code
+                return company, False, (r.status_code if r is not None else "Too many redirects")
         except Exception as e:
             if attempt == 1:
                 return company, False, str(e)[:40]

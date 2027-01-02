@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import logging
 import os
 import tempfile
@@ -13,6 +14,40 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 _WRITABLE_DIR_CACHE: set[Path] = set()
+_BLOCKED_HOSTS = frozenset({"localhost", "localhost.localdomain", "metadata.google.internal"})
+
+
+def _is_safe_job_link(candidate: str) -> str | None:
+    """Validate candidate URL strictly against scheme, control chars, and private/metadata hosts."""
+    if not candidate or any(ch in candidate for ch in ('"', "'", "<", ">", "\x00", "\r", "\n", "\t", " ")):
+        return None
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in candidate):
+        return None
+    parsed = urllib.parse.urlparse(candidate)
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+        return None
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if not host or host in _BLOCKED_HOSTS or host.endswith((".local", ".localhost", ".internal", ".arpa")):
+        return None
+    if parsed.username is not None or parsed.password is not None:
+        return None
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+    if ip is not None:
+        ip_v4 = getattr(ip, "ipv4_mapped", None)
+        target_ip = ip_v4 if ip_v4 is not None else ip
+        if (
+            target_ip.is_private
+            or target_ip.is_loopback
+            or target_ip.is_link_local
+            or target_ip.is_multicast
+            or target_ip.is_reserved
+            or target_ip.is_unspecified
+        ):
+            return None
+    return candidate
 
 
 def sanitize_job_url(
@@ -22,20 +57,26 @@ def sanitize_job_url(
     company: str = "",
     title: str = "",
 ) -> str:
-    """Ensure every job has a valid, working HTTP/HTTPS apply URL."""
+    """Ensure every job has a valid, safe HTTP/HTTPS apply URL."""
     clean = (url or "").strip()
     if clean and clean != "#":
-        if clean.startswith(("http://", "https://")):
-            return clean
-        if "." in clean and not clean.startswith(("/", "#", "javascript:")):
-            return f"https://{clean}"
+        low = clean.lower()
+        if not low.startswith(("javascript:", "data:", "vbscript:", "file:")):
+            if low.startswith(("http://", "https://")):
+                safe = _is_safe_job_link(clean)
+                if safe:
+                    return safe
+            elif "." in clean and not clean.startswith(("/", "#")):
+                safe = _is_safe_job_link(f"https://{clean}")
+                if safe:
+                    return safe
 
     effective_id = job_id or ""
     if ":" in effective_id:
         parts = effective_id.split(":", 2)
         ats_name = (ats or parts[0]).lower()
-        slug = parts[1] if len(parts) > 1 else ""
-        raw_id = parts[2] if len(parts) > 2 else ""
+        slug = urllib.parse.quote(parts[1] if len(parts) > 1 else "", safe="._-")
+        raw_id = urllib.parse.quote(parts[2] if len(parts) > 2 else "", safe="._-")
 
         if ats_name == "greenhouse" and slug and raw_id:
             return f"https://boards.greenhouse.io/{slug}/jobs/{raw_id}"

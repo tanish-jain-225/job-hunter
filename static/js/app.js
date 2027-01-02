@@ -1170,29 +1170,36 @@ function setFilter(filter) {
   fetchAndRenderJobs(false);
 }
 
-// URL resolver for jobs
+// URL resolver for jobs (strict scheme, control-char, and attribute-breakout hardening)
 function resolveJobUrl(j) {
   if (!j) return '#';
-  let url = (j.url || '').trim();
-  const lowerUrl = url.toLowerCase();
-  if (lowerUrl.startsWith('javascript:') || lowerUrl.startsWith('data:') || lowerUrl.startsWith('vbscript:')) {
-    url = '';
-  }
-  if (url && url !== '#') {
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      return url;
-    }
-    if (url.includes('.') && !url.startsWith('/')) {
-      return 'https://' + url;
+  const raw = String(j.url || '').trim();
+  const hasUnsafeChars = /[\s"'<>\x00-\x1f\x7f]/.test(raw);
+  if (raw && raw !== '#' && !hasUnsafeChars) {
+    const candidate = /^https?:\/\//i.test(raw)
+      ? raw
+      : (raw.includes('.') && !raw.startsWith('/') && !/^[a-z][a-z0-9+.-]*:/i.test(raw) ? 'https://' + raw : '');
+    if (candidate) {
+      try {
+        const parsed = new URL(candidate);
+        const host = (parsed.hostname || '').toLowerCase();
+        const isLocal = host === 'localhost' || host === '::1' || host === '[::1]' ||
+          /^127\./.test(host) || /^169\.254\./.test(host) || host.endsWith('.local') || host.endsWith('.internal');
+        if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && host && !isLocal && !parsed.username && !parsed.password) {
+          return parsed.href;
+        }
+      } catch (_err) {
+        // Invalid URL falls back cleanly below
+      }
     }
   }
 
-  const jobId = j.job_id || '';
+  const jobId = String(j.job_id || '');
   if (jobId.includes(':')) {
     const parts = jobId.split(':');
-    const ats = (j.ats || parts[0] || '').toLowerCase();
-    const slug = parts[1] || '';
-    const rawId = parts[2] || '';
+    const ats = String(j.ats || parts[0] || '').toLowerCase();
+    const slug = encodeURIComponent(parts[1] || '');
+    const rawId = encodeURIComponent(parts[2] || '');
 
     if (ats === 'greenhouse' && slug && rawId) {
       return `https://boards.greenhouse.io/${slug}/jobs/${rawId}`;
